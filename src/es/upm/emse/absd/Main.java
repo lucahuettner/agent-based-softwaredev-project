@@ -1,6 +1,7 @@
 package es.upm.emse.absd;
 
-import es.upm.emse.absd.agents.HelloAgent;
+import es.upm.emse.absd.agents.AdventurerAgent;
+import es.upm.emse.absd.agents.FairyAgent;
 import jade.core.Profile;
 import jade.core.ProfileImpl;
 import jade.wrapper.StaleProxyException;
@@ -57,9 +58,19 @@ public class Main {
 
     }
 
-    private static void loadHelloAgent(String tag) {
+    private static void loadFairy(String tag) {
         try {
-            cc.createNewAgent(tag, HelloAgent.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent(tag, FairyAgent.class.getName(), new Object[]{"0"}).start();
+        } catch (StaleProxyException e) {
+            System.err.println("Error creating agent!!!");
+            e.printStackTrace();
+            System.exit(1);
+        }
+    }
+
+    private static void loadAdventurer(String tag) {
+        try {
+            cc.createNewAgent(tag, AdventurerAgent.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating agent!!!");
             e.printStackTrace();
@@ -69,20 +80,20 @@ public class Main {
 
     private static void printHelp() {
         System.out.println("""
-            --------------------------------------
-            --- JADE Skeleton (gradle version) ---
-            --------------------------------------
+            -------------------------
+            --- JADE Conversation ---
+            -------------------------
             Agents:
-                + HelloAgent: An agent that prints its name when setups.
+                + FairyAgent: An agent that try to talk with his/her colleague.
+                + AdventurerAgent: An agent that responds when its called by its name.
             Parameters:
-                + tag: agent name
             """
         );
     }
 
     public static void main(String[] args) {
 
-        if (args.length != 1) {
+        if (args.length != 0) {
             printHelp();
             System.exit(0);
         }
@@ -91,7 +102,9 @@ public class Main {
         loadBoot();
         System.out.println("MAS loaded...");
 
-        loadHelloAgent(args[0]);
+        loadFairy("Navi");
+        //loadFairy("Taya");
+        loadAdventurer("Link");
 
     }
 

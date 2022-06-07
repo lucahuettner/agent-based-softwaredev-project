@@ -6,6 +6,24 @@ import jade.lang.acl.ACLMessage;
 
 public final class Utils {
 
+    public static final String TRIBE_0 = "Tribe-0";
+    public static final String TRIBE_1 = "Tribe-1";
+    public static final String TRIBE_2 = "Tribe-2";
+    public static final String TRIBE_3 = "Tribe-3";
+    public static final String TRIBE_4 = "Tribe-4";
+    public static final String TRIBE_5 = "Tribe-5";
+    public static final String TRIBE_6 = "Tribe-6";
+
+    public static final String ANSI_RESET = "\u001B[0m";
+    public static final String ANSI_BLACK = "\u001B[30m";
+    public static final String ANSI_RED = "\u001B[31m";
+    public static final String ANSI_GREEN = "\u001B[32m";
+    public static final String ANSI_YELLOW = "\u001B[33m";
+    public static final String ANSI_BLUE = "\u001B[34m";
+    public static final String ANSI_PURPLE = "\u001B[35m";
+    public static final String ANSI_CYAN = "\u001B[36m";
+    public static final String ANSI_WHITE = "\u001B[37m";
+
     private static int cidCnt = 0;
     private static String cidBase;
 

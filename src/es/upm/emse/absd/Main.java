@@ -1,78 +1,91 @@
 package es.upm.emse.absd;
 
-import es.upm.emse.absd.agents.AdventurerAgent;
-import es.upm.emse.absd.agents.FairyAgent;
+import static es.upm.emse.absd.Utils.*;
+
+import es.upm.emse.absd.team0.agents.platform.AgPlatform;
+import es.upm.emse.absd.team0.agents.tribe.AgTribe;
+import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;
 import jade.wrapper.StaleProxyException;
 
 /**
  * @author      Jose Maria Barambones <j.barambones@upm.es>
- * @version     1.0.2
+ * @version     1.1.2
  *
  * Main Class.
  */
 public class Main {
 
     private static jade.wrapper.AgentContainer cc;
-
-    public static final boolean log = false;
+    private static jade.core.Runtime rt;
 
     // Executed from Singletons.
     private static void loadBoot(){
 
-        // Get a hold on JADE runtime
-        jade.core.Runtime rt = jade.core.Runtime.instance();
-
-        // Exit the JVM when there are no more containers around
-        rt.setCloseVM(true);
-        System.out.println("Runtime created");
+        // Load JADE with GUI for debugging.
+        Boot.main(new String[] {"-gui"});
 
         // Create a default profile
-        Profile profile = new ProfileImpl(null, 1200, null);
-        //profile.setParameter("verbosity","5");
-        System.out.println("Profile created");
+        rt = jade.core.Runtime.instance();
 
-        System.out.println("Launching a whole in-process platform..."+profile);
+        System.out.println("Agent Containers created...");
 
+    }
 
-        try {
-            cc = rt.createMainContainer(profile);
-
-            System.out.println("Launching the rma agent on the main container ...");
-            cc.createNewAgent("rma","jade.tools.rma.rma", new Object[0]).start();
-
-        } catch (StaleProxyException e) {
-            System.err.println("Error during boot!!!");
-            e.printStackTrace();
-            System.exit(1);
-        }
-
-        // now set the default Profile to start a container
+    private static void loadMyPlatformAgents() {
+        // now set the profiles to start the containers
         ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
-        //System.out.println("Launching the agent container ..."+agentContainerProfile);
-
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, "Platform-Container");
         cc = rt.createAgentContainer(agentContainerProfile);
-        //System.out.println("Launching the agent container after ..."+agentContainerProfile);
-        System.out.println("Agent Container created");
 
-    }
-
-    private static void loadFairy(String tag) {
         try {
-            cc.createNewAgent(tag, FairyAgent.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("Link", AgPlatform.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
-            System.err.println("Error creating agent!!!");
+            System.err.println("Error creating platform agents!!!");
+            e.printStackTrace();
+            System.exit(1);
+        }
+    }
+    private static void loadMyTribeAgents() {
+        // now set the profiles to start the containers
+        ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_0);
+        cc = rt.createAgentContainer(agentContainerProfile);
+
+        try {
+            cc.createNewAgent("Navi", AgTribe.class.getName(), new Object[]{"0"}).start();
+        } catch (StaleProxyException e) {
+            System.err.println("Error creating my tribe agents!!!");
             e.printStackTrace();
             System.exit(1);
         }
     }
 
-    private static void loadAdventurer(String tag) {
+    private static void loadTribeDemoAgents() {
+        // now set the profiles to start the containers
+            ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
+            agentContainerProfile.setParameter(Profile.CONTAINER_NAME, "Tribe-DEMO");
+            cc = rt.createAgentContainer(agentContainerProfile);
+
         try {
-            cc.createNewAgent(tag, AdventurerAgent.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("Navi", AgTribe.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
-            System.err.println("Error creating agent!!!");
+            System.err.println("Error creating agents from tribe Demo!!!");
+            e.printStackTrace();
+            System.exit(1);
+        }
+    }
+    private static void loadTribe0Agents() {
+        // now set the profiles to start the containers
+        ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_0);
+        cc = rt.createAgentContainer(agentContainerProfile);
+
+        try {
+            cc.createNewAgent("Taya", AgTribe.class.getName(), new Object[]{"0"}).start();
+        } catch (StaleProxyException e) {
+            System.err.println("Error creating agents from tribe Demo!!!");
             e.printStackTrace();
             System.exit(1);
         }
@@ -80,31 +93,50 @@ public class Main {
 
     private static void printHelp() {
         System.out.println("""
-            -------------------------
-            --- JADE Conversation ---
-            -------------------------
+            --------------------------------------
+            --- EMSE-ABSD JADE World of Agents ---
+            --------------------------------------
             Agents:
-                + FairyAgent: An agent that try to talk with his/her colleague.
-                + AdventurerAgent: An agent that responds when its called by its name.
-            Parameters:
+                + Platform:
+                    - AgPlatform: An agent that responds when its called by its name.
+                + Tribe:
+                    - AgTribe: An agent that try to talk with his/her colleague.
+            Usage: java -jar woa.jar [options]
+                + options:
+                    -h, --help  Prints help
+                    -d, -debug  Run JADE agents from the compilation
+                    -b, -build  Run agents from generated jars
             """
         );
     }
 
     public static void main(String[] args) {
 
-        if (args.length != 0) {
+        System.setProperty("java.util.logging.SimpleFormatter.format", ANSI_WHITE + "[%1$tF %1$tT] [%4$-7s] %5$s %n");
+
+        if (args.length == 0 || args[0].equals("-h") || args[0].equals("--help")) {
             printHelp();
             System.exit(0);
         }
 
         System.out.println("Starting...");
         loadBoot();
-        System.out.println("MAS loaded...");
+        loadMyPlatformAgents();
 
-        loadFairy("Navi");
-        //loadFairy("Taya");
-        loadAdventurer("Link");
+        if (args[0].equals("-d") || args[0].equals("-debug")) {
+            loadMyTribeAgents();
+        } else if (args[0].equals("-b") || args[0].equals("-build")) {
+            loadTribeDemoAgents();
+            loadTribe0Agents();
+            //loadTribe1Agents();
+            //loadTribe2Agents();
+            //loadTribe3Agents();
+            //loadTribe4Agents();
+            //loadTribe5Agents();
+            //loadTribe6Agents();
+        }
+
+        System.out.println("MAS loaded...");
 
     }
 

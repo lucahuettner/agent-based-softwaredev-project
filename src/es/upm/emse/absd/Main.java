@@ -4,6 +4,7 @@ import static es.upm.emse.absd.Utils.*;
 
 import es.upm.emse.absd.team0.agents.platform.AgPlatform;
 import es.upm.emse.absd.team0.agents.tribe.AgTribe;
+
 import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;

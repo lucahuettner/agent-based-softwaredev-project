@@ -20,7 +20,7 @@ public class AgPlatform extends Agent {
             @Override public void action() {
                 ACLMessage msg = this.getAgent().blockingReceive();
                 if (msg.getContent().contains(this.getAgent().getLocalName())) {
-                    log.severe(ANSI_YELLOW + this.getAgent().getLocalName() + ": WHAT!!!");
+                    log.severe(ANSI_YELLOW + this.getAgent().getLocalName() + " (to " + msg.getSender().getLocalName() +") : WHAT!!!");
                     this.getAgent().send(Utils.newMsg(this.getAgent(), ACLMessage.INFORM, "WHAT!!!", msg.getSender()));
                 }
             }

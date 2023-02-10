@@ -70,14 +70,16 @@ public class Main {
             cc = rt.createAgentContainer(agentContainerProfile);
 
         try {
-            cc.createNewAgent("Navi", AgTribe.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("Navi", es.upm.emse.absd.teamDemo.agents.tribe.AgTribe.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating agents from tribe Demo!!!");
             e.printStackTrace();
             System.exit(1);
         }
     }
-    private static void loadTribe0Agents() {
+
+    /*
+    private static void loadTribeNAgents() {
         // now set the profiles to start the containers
         ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
         agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_0);
@@ -91,6 +93,7 @@ public class Main {
             System.exit(1);
         }
     }
+    //*/
 
     private static void printHelp() {
         System.out.println("""
@@ -128,7 +131,7 @@ public class Main {
             loadMyTribeAgents();
         } else if (args[0].equals("-b") || args[0].equals("-build")) {
             loadTribeDemoAgents();
-            loadTribe0Agents();
+            //loadTribe0Agents();
             //loadTribe1Agents();
             //loadTribe2Agents();
             //loadTribe3Agents();

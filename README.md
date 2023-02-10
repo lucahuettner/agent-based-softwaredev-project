@@ -1,4 +1,4 @@
-# EMSE-ABSD JADE World of Agents
+# EMSE-ABSD JADE World of Agents (Gradle version)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://gitlab.com/upm-emse-absd/jade-skeleton-gradle/-/blob/main/LICENSE)
 

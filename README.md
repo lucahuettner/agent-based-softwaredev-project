@@ -45,4 +45,4 @@ agents from other tribes as .jar imports.
 
 ## Copyright and licence
 
-Copyright (c) Jose María Barambones under the [MIT License](https://gitlab.com/upm-emse-absd/jade-skeleton-gradle/-/blob/main/LICENSE).
+Copyright (c) Jose María Barambones under the [MIT License](https://gitlab.com/upm-emse-absd/skeletons-and-examples/jade-woa-skeleton-gradle/-/blob/main/LICENSE).

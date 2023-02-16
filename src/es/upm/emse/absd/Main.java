@@ -86,7 +86,7 @@ public class Main {
         cc = rt.createAgentContainer(agentContainerProfile);
 
         try {
-            cc.createNewAgent("Taya", AgTribe.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("Tingle", es.upm.emse.absd.teamN.agents.tribe.AgTribe.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating agents from tribe Demo!!!");
             e.printStackTrace();

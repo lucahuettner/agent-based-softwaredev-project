@@ -88,7 +88,7 @@ public class Main {
         try {
             cc.createNewAgent("Tingle", es.upm.emse.absd.teamN.agents.tribe.AgTribe.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
-            System.err.println("Error creating agents from tribe Demo!!!");
+            System.err.println("Error creating agents from tribe N!!!");
             e.printStackTrace();
             System.exit(1);
         }

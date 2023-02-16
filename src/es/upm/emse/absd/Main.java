@@ -82,7 +82,7 @@ public class Main {
     private static void loadTribeNAgents() {
         // now set the profiles to start the containers
         ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
-        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_0);
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_N);
         cc = rt.createAgentContainer(agentContainerProfile);
 
         try {

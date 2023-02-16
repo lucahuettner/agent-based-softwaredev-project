@@ -27,6 +27,11 @@ public final class Utils {
     private static int cidCnt = 0;
     private static String cidBase;
 
+    /**
+     * Generate a Conversation ID for identifying messages.
+     * @param agent the initialising agent of the conversation.
+     * @return the CID.
+     */
     public static String genCID(Agent agent)
     {
         if (cidBase==null) {
@@ -36,6 +41,14 @@ public final class Utils {
         return  cidBase + (cidCnt++);
     }
 
+    /**
+     * Returns an ACLMessage with content ready to be sent to a destination.
+     * @param origin the initialising agent of the conversation.
+     * @param perf the message performative.
+     * @param content the message.
+     * @param dest identification of the destination agent.
+     * @return the message ready to be sent.
+     */
     public static ACLMessage newMsg(Agent origin, int perf, String content, AID dest)
     {
         ACLMessage msg = newMsg(origin, perf);
@@ -44,6 +57,11 @@ public final class Utils {
         return msg;
     }
 
+    /**
+     * Returns an ACLMessage for a concrete Agent with a concrete performative and an unique CID
+     * @param origin the initialising agent of the conversation.
+     * @param perf the message performative.
+     * @return the configured message */
     public static ACLMessage newMsg(Agent origin, int perf)
     {
         ACLMessage msg = new ACLMessage(perf);

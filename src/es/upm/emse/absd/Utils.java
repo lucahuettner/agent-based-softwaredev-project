@@ -2,7 +2,12 @@ package es.upm.emse.absd;
 
 import jade.core.AID;
 import jade.core.Agent;
+import jade.domain.DFService;
+import jade.domain.FIPAAgentManagement.DFAgentDescription;
+import jade.domain.FIPAAgentManagement.ServiceDescription;
+import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
+
 
 public final class Utils {
 
@@ -68,5 +73,66 @@ public final class Utils {
         msg.setConversationId(genCID(origin));
         return msg;
     }
+
+    /**
+     * Returns true if the agent is registered in the DFService.
+     * @param agent the agent.
+     * @param type the service.
+     * @return true if the agent is registered, false otherwise.
+     */
+    public static boolean register(Agent agent, String type)
+    {
+        ServiceDescription sd  = new ServiceDescription();
+        sd.setType(type);
+        sd.setName(agent.getLocalName());
+        DFAgentDescription dfd = new DFAgentDescription();
+        dfd.setName(agent.getAID());
+        dfd.addServices(sd);
+
+        try {
+            DFService.register(agent, dfd );
+            return true;
+        }
+        catch (FIPAException fe) {
+            fe.printStackTrace();
+            return false;
+        }
+    }
+
+    /**
+     * Deregister the agent from all attached services.
+     * @param agent the agent.
+     */
+    public static void deregister(Agent agent) {
+        try { DFService.deregister(agent); }
+        catch (Exception e) { e.printStackTrace(); }
+    }
+
+    /**
+     * The agent obtains a list of agents that offer a concrete service.
+     * @param agent the agent who searches in the yellow pages
+     * @param service the service.
+     * @return the ID array of agents attached to the service.
+     */
+    public static AID[] searchDF(Agent agent, String service)
+    {
+        DFAgentDescription dfd = new DFAgentDescription();
+        ServiceDescription sd = new ServiceDescription();
+        sd.setType( service );
+        dfd.addServices(sd);
+
+        try
+        {
+            DFAgentDescription[] result = DFService.search(agent, dfd);
+            AID[] agents = new AID[result.length];
+            for (int i=0; i<result.length; i++)
+                agents[i] = result[i].getName();
+            return agents;
+
+        }
+        catch (FIPAException e) { return null; }
+
+    }
+
 
 }

@@ -41,7 +41,7 @@ public class AnswerBehaviour extends TickerBehaviour {
     /**
      * @return A random salutation
      */
-    protected String salute() {
+    public String salute() {
         return words.get(rand.nextInt(words.size()));
     }
 

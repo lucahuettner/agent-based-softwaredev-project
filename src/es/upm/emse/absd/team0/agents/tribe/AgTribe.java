@@ -2,11 +2,9 @@ package es.upm.emse.absd.team0.agents.tribe;
 
 import static es.upm.emse.absd.Utils.ANSI_CYAN;
 
-import es.upm.emse.absd.team0.behaviours.AnswerBehaviour;
+import es.upm.emse.absd.team0.agents.tribe.behaviours.AnswerBehaviour;
 import jade.core.Agent;
 import lombok.extern.java.Log;
-
-import java.io.Serializable;
 
 @Log
 public class AgTribe extends Agent {

@@ -1,4 +1,4 @@
-package es.upm.emse.absd.team0.behaviours;
+package es.upm.emse.absd.team0.agents.tribe.behaviours;
 
 import static es.upm.emse.absd.Utils.ANSI_CYAN;
 

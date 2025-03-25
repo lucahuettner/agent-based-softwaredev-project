@@ -4,6 +4,9 @@ import es.upm.emse.absd.Utils;
 import jade.core.Agent;
 import lombok.extern.java.Log;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static es.upm.emse.absd.Utils.ANSI_CYAN;
 
 @Log
@@ -13,6 +16,8 @@ public class TribeAccountant extends Agent {
     private float initialStone;
     private float initialGold;
     private float initialWood;
+
+    private Map<String, TribeResources> tribeResourcesMap = new HashMap<>();
 
     @Override
     protected void setup() {
@@ -26,5 +31,10 @@ public class TribeAccountant extends Agent {
         log.info(ANSI_CYAN + "initialGold: " + initialGold);
         log.info(ANSI_CYAN + "initialWood: " + initialWood);
 
+    }
+
+    private void createTribeRecord(String tribeName) {
+        TribeResources resources = new TribeResources(initialGold, initialWood, initialStone, initialStorage);
+        tribeResourcesMap.put(tribeName, resources);
     }
 }

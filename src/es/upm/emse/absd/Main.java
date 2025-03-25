@@ -5,6 +5,7 @@ import static es.upm.emse.absd.Utils.*;
 import es.upm.emse.absd.team0.agents.platform.AgPlatform;
 import es.upm.emse.absd.team0.agents.tribe.AgTribe;
 
+import es.upm.emse.absd.team2.agents.platform.TribeAccountant;
 import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;
@@ -41,6 +42,7 @@ public class Main {
         cc = rt.createAgentContainer(agentContainerProfile);
 
         try {
+            cc.createNewAgent("Accountant", TribeAccountant.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("Link", AgPlatform.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating platform agents!!!");

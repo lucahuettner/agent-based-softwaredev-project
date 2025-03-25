@@ -53,7 +53,7 @@ public final class Utils {
      * @param key The property key.
      * @return The property value or null if not found.
      */
-    public static String getProperty(String key) {
+    public static String getConfigProperty(String key) {
         return properties.getProperty(key);
     }
 

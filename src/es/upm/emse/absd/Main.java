@@ -7,6 +7,7 @@ import es.upm.emse.absd.team0.agents.tribe.AgTribe;
 
 import es.upm.emse.absd.team2.agents.platform.PhaseManager;
 import es.upm.emse.absd.team2.agents.platform.TribeAccountant;
+import es.upm.emse.absd.team2.agents.platform.TribeController;
 import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;
@@ -45,6 +46,7 @@ public class Main {
         try {
             cc.createNewAgent("Accountant", TribeAccountant.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("PhaseManager", PhaseManager.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{}).start();
             cc.createNewAgent("Link", AgPlatform.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating platform agents!!!");

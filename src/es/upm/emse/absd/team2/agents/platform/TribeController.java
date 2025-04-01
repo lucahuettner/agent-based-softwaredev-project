@@ -17,6 +17,9 @@ public class TribeController extends Agent {
 
         // Add behaviour to receive initial resources
         addBehaviour(new ReceiveResourcesBehaviour());
+        //Add behaviour to receive notification about end of registration/match
+        addBehaviour(EoR);
+        addBehaviour(EoM);
     }
 
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
@@ -42,6 +45,29 @@ public class TribeController extends Agent {
             else {
                 block(); // Wait until a message is received
             }
+
         }
     }
+
+    CyclicBehaviour EoR = new CyclicBehaviour() {
+        public void action() {
+            ACLMessage msg = blockingReceive();
+            if (msg.getContent().equals("End of registration phase")) {
+                log.info(this.getAgent().getLocalName() + " received end of registration notification");
+            } else {
+                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
+            }
+        }
+    };
+
+    CyclicBehaviour EoM = new CyclicBehaviour() {
+        public void action() {
+            ACLMessage msg = blockingReceive();
+            if (msg.getContent().equals("End of match phase")) {
+                log.info(this.getAgent().getLocalName() + " received end of match notification");
+            } else {
+                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
+            }
+        }
+    };
 }

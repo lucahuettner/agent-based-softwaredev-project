@@ -7,6 +7,9 @@ import lombok.extern.java.Log;
 import java.util.HashMap;
 import java.util.Map;
 
+import jade.core.AID;
+import jade.lang.acl.ACLMessage;
+
 import static es.upm.emse.absd.Utils.ANSI_CYAN;
 
 @Log
@@ -31,10 +34,34 @@ public class TribeAccountant extends Agent {
         log.info(ANSI_CYAN + "initialGold: " + initialGold);
         log.info(ANSI_CYAN + "initialWood: " + initialWood);
 
+        registerInYellowPages();
+    }
+
+    private void registerInYellowPages() {
+        // Register the service
+        if (Utils.register(this, "TribeAccountantService")) {
+            log.info("Tribe Accountant service registered in Yellow Pages.");
+        } else {
+            log.severe("Failed to register Tribe Accountant service in Yellow Pages.");
+        }
     }
 
     private void createTribeRecord(String tribeName) {
         TribeResources resources = new TribeResources(initialGold, initialWood, initialStone, initialStorage);
         tribeResourcesMap.put(tribeName, resources);
+
     }
+
+    private void sendResourcesToTribeController(String tribeName) {
+        ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+        AID tribeControllerAID = new AID("TribeController", AID.ISLOCALNAME);
+        msg.addReceiver(tribeControllerAID);  // Send to the tribe controller
+
+        // Include the storage capacity in the same message as other resources
+        msg.setContent(tribeName + ";" + initialGold + ";" + initialWood + ";" + initialStone + ";" + initialStorage);
+        msg.setOntology("InformInitialResources");  // Use the InformInitialResources ontology
+        send(msg);  // Send the message
+        log.info("Sent initial resources to " + tribeName + ": Gold=" + initialGold + ", Wood=" + initialWood + ", Stone=" + initialStone + ", Storage=" + initialStorage);
+    }
+
 }

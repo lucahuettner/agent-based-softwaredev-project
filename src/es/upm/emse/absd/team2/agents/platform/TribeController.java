@@ -121,13 +121,10 @@ public class TribeController extends Agent {
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
             );
-            ACLMessage msg = receive(mtr);
+            ACLMessage msg = blockingReceive(mtr);
             if (msg !=null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
-            } /*else {
-                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message m
-            }*/
-        }
+            }}
     };
 
     CyclicBehaviour EoM = new CyclicBehaviour() {
@@ -136,7 +133,7 @@ public class TribeController extends Agent {
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchContent("End of match phase")  // Match the ontology set in the accountant
             );
-            ACLMessage msg = receive(mtm);
+            ACLMessage msg = blockingReceive(mtm);
             if (msg != null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
             }

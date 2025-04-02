@@ -1,6 +1,10 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.Register;
+import jade.core.AID;
 import jade.core.Agent;
+import jade.core.behaviours.OneShotBehaviour;
 import lombok.extern.java.Log;
 import jade.lang.acl.ACLMessage;
 import jade.core.behaviours.CyclicBehaviour;
@@ -11,12 +15,36 @@ import jade.lang.acl.MessageTemplate;
 @Log
 public class TribeController extends Agent {
 
+    //where is this supposed to be set?
+    private final String name = "Tribe2";
+
     @Override
     protected void setup() {
         log.info(getLocalName() + " started.");
 
+        //send Registration Request to RegistrationManager
+        Register registerAction = new Register(this.name);
+        ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+        request.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
+        request.setOntology(OntologyWOA.getInstance().getName());
+        request.addReplyTo(getAID());
+
+        try {
+            getContentManager().fillContent(request, registerAction);
+            send(request);
+            System.out.println("Sent registration request for tribe");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
         // Add behaviour to receive initial resources
         addBehaviour(new ReceiveResourcesBehaviour());
+        //Add behaviour to receive notification about end of registration/match
+        addBehaviour(EoR);
+        addBehaviour(EoM);
+
+        addBehaviour(new ReceiveRegistrationResponse(request.getConversationId()));
+        //Tribe Registration Process finished
     }
 
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
@@ -42,6 +70,56 @@ public class TribeController extends Agent {
             else {
                 block(); // Wait until a message is received
             }
+
         }
     }
+
+    @Log
+    private class ReceiveRegistrationResponse extends OneShotBehaviour {
+
+        private String requestId;
+        public ReceiveRegistrationResponse(String requestId) {
+            this.requestId = requestId;
+        }
+
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId(requestId);
+            ACLMessage response = blockingReceive(mt);
+
+            // Process response
+            if (response.getPerformative() == ACLMessage.AGREE || response.getPerformative() == ACLMessage.REFUSE) {
+                log.info("SUCCESS: " + response.getContent());
+            }
+            else if (response.getPerformative() == ACLMessage.NOT_UNDERSTOOD) {
+                log.severe(response.getContent());
+            }
+            else {
+                log.warning(response.getContent());
+            }
+
+        }
+    }
+
+    CyclicBehaviour EoR = new CyclicBehaviour() {
+        public void action() {
+            ACLMessage msg = blockingReceive();
+            if (msg.getContent().equals("End of registration phase")) {
+                log.info(this.getAgent().getLocalName() + " received end of registration notification");
+            } else {
+                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
+            }
+        }
+    };
+
+    CyclicBehaviour EoM = new CyclicBehaviour() {
+        public void action() {
+            ACLMessage msg = blockingReceive();
+            if (msg.getContent().equals("End of match phase")) {
+                log.info(this.getAgent().getLocalName() + " received end of match notification");
+            } else {
+                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
+            }
+        }
+    };
 }

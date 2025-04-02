@@ -9,7 +9,7 @@
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="woa-team0" level="project" />
-    <orderEntry type="library" name="lib" level="project" />
     <orderEntry type="library" name="woa-teamDemo" level="project" />
+    <orderEntry type="library" name="lib" level="project" />
   </component>
 </module>

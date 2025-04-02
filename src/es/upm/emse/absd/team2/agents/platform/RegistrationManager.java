@@ -36,70 +36,64 @@ public class RegistrationManager extends Agent {
         //receive end of registration phase notification
         addBehaviour(new CyclicBehaviour(){
             public void action() {
-                ACLMessage msg = blockingReceive();
-                if (msg.getContent().equals("End of registration phase")) {
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                        MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
+                );
+                ACLMessage msg = receive(mt);
+                if (msg != null) {
                     log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
                     isRegistrationPhase = false;
-                }  /* else {
-                    block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
-                }*/
+                }
             }
         });
 
-        // process Registration request
-        addBehaviour(new CyclicBehaviour(this) {
+        addBehaviour(new CyclicBehaviour() {
             @Override
             public void action() {
                 MessageTemplate mt = MessageTemplate.and(
                         MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
-                        MessageTemplate.MatchOntology(OntologyWOA.getInstance().getName())
+                        MessageTemplate.MatchSender(new AID("TribeController", AID.ISLOCALNAME))
+  // Match the ontology set in the accountant
                 );
+                ACLMessage msg = receive(mt);
+                if (msg!=null) {
+                    String content = msg.getContent();
 
-                ACLMessage registrationMsg = myAgent.receive(mt);
+                    //TODO change
+                    ACLMessage registrationReply = msg.createReply();
+                    registrationReply.setOntology(OntologyWOA.getInstance().getName());
+                    registrationReply.addReceiver(new AID("TribeController",AID.ISLOCALNAME));
 
-                Register action = null;
-                try {
-                    action = (Register) getContentManager().extractContent(registrationMsg);
-                } catch (Exception e) {
-                    ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
-                    informMsg.setOntology(OntologyWOA.getInstance().getName());
-                    send(informMsg);
-                    return;
+                    if (!isRegistrationPhase) {
+                        registrationReply.setPerformative(ACLMessage.REFUSE);
+                        registrationReply.setContent("Registration phase is closed.");
+                    }
+                    else if (!isValidTribeName(content)) {
+                        registrationReply.setPerformative(ACLMessage.NOT_UNDERSTOOD);
+                        registrationReply.setContent("Invalid tribe name.");
+                    }
+                    else if (registeredUsers.contains(content)) {
+                        registrationReply.setPerformative(ACLMessage.FAILURE);
+                        registrationReply.setContent("Tribe already registered.");
+                    }
+                    else {
+                        //TODO use TribeAccountant for this?
+                        registeredUsers.add(content);
+
+                        //Is registration already completed with this?
+                        ACLMessage reply =new ACLMessage(ACLMessage.INFORM);
+                        reply.addReceiver(new AID("TribeAccountant",AID.ISLOCALNAME));
+                        reply.setContent(content /* name of tribe accountant?*/);
+                        send(reply);
+
+
+                        registrationReply.setPerformative(ACLMessage.AGREE);
+                        registrationReply.setContent("Registration accepted. You have been registered!");
+                    }
+
+                    send(registrationReply);
                 }
-
-                String tribeName = action.getTribeName();
-
-                ACLMessage registrationReply = registrationMsg.createReply();
-                registrationReply.setOntology(OntologyWOA.getInstance().getName());
-
-                if (!isRegistrationPhase) {
-                    registrationReply.setPerformative(ACLMessage.REFUSE);
-                    registrationReply.setContent("Registration phase is closed.");
-                }
-                else if (!isValidTribeName(tribeName)) {
-                    registrationReply.setPerformative(ACLMessage.NOT_UNDERSTOOD);
-                    registrationReply.setContent("Invalid tribe name.");
-                }
-                else if (registeredUsers.contains(tribeName)) {
-                    registrationReply.setPerformative(ACLMessage.FAILURE);
-                    registrationReply.setContent("Tribe already registered.");
-                }
-                else {
-                    //TODO use TribeAccountant for this?
-                    registeredUsers.add(tribeName);
-
-                    //Is registration already completed with this?
-                    ACLMessage msg =new ACLMessage(ACLMessage.INFORM);
-                    msg.addReceiver(new AID("TribeAccountant",AID.ISLOCALNAME));
-                    msg.setContent(tribeName /* name of tribe accountant?*/);
-                    send(msg);
-
-                    registrationReply.setPerformative(ACLMessage.AGREE);
-                    registrationReply.setContent("Registration accepted. You have been registered!");
-                }
-
-                send(registrationReply);
-                block();
             }
         });
 
@@ -108,7 +102,7 @@ public class RegistrationManager extends Agent {
 
     private boolean isValidTribeName(String tribeName) {
         return tribeName != null &&
-                tribeName.matches("Tribe\\d+");
+                tribeName.matches("Tribe-\\d+");
     }
 
     private void registerInYellowPages() {

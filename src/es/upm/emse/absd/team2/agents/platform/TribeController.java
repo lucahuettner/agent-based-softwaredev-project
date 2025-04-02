@@ -10,6 +10,8 @@ import jade.lang.acl.ACLMessage;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.MessageTemplate;
 
+import static es.upm.emse.absd.Utils.ANSI_GREEN;
+
 @Log
 public class TribeController extends Agent {
 
@@ -105,10 +107,10 @@ public class TribeController extends Agent {
         public void action() {
             ACLMessage msg = blockingReceive();
             if (msg.getContent().equals("End of registration phase")) {
-                log.info(this.getAgent().getLocalName() + " received end of registration notification");
-            } else {
+                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
+            }/* else {
                 block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
-            }
+            }*/
         }
     };
 
@@ -116,10 +118,10 @@ public class TribeController extends Agent {
         public void action() {
             ACLMessage msg = blockingReceive();
             if (msg.getContent().equals("End of match phase")) {
-                log.info(this.getAgent().getLocalName() + " received end of match notification");
-            } else {
+                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
+            } /*else {
                 block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
-            }
+            }*/
         }
     };
 }

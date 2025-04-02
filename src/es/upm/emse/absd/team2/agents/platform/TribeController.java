@@ -1,7 +1,11 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.Register;
+import jade.content.lang.Codec;
+import jade.content.lang.sl.SLCodec;
+import jade.content.onto.OntologyException;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.OneShotBehaviour;
@@ -12,27 +16,40 @@ import jade.lang.acl.MessageTemplate;
 
 import static es.upm.emse.absd.Utils.ANSI_GREEN;
 
+//I don't understand why the Agent is marked as red?
+
 @Log
 public class TribeController extends Agent {
-
 
     @Override
     protected void setup() {
         log.info(getLocalName() + " started.");
 
+        SLCodec codec = new SLCodec();
+        getContentManager().registerOntology(OntologyWOA.getInstance());
+
         //send Registration Request to RegistrationManager
-        Register registerAction = new Register(getLocalName());
+        Register registerAction = new Register(Utils.TRIBE_2);
+
+
         ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
         request.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
         request.setOntology(OntologyWOA.getInstance().getName());
+
+        //quickfix
+        getContentManager().registerLanguage(new SLCodec());
+        request.setLanguage(new SLCodec().getName());
+
         request.addReplyTo(getAID());
 
         try {
             getContentManager().fillContent(request, registerAction);
             send(request);
-            System.out.println("Sent registration request for tribe");
-        } catch (Exception e) {
-            e.printStackTrace();
+            log.info("Tribe Controller sent request to RegistrationManager");
+        } catch (OntologyException e) {
+            throw new RuntimeException(e);
+        } catch (Codec.CodecException e) {
+            throw new RuntimeException(e);
         }
 
         // Add behaviour to receive initial resources
@@ -43,7 +60,6 @@ public class TribeController extends Agent {
 
         addBehaviour(new ReceiveRegistrationResponse(request.getConversationId()));
         //Tribe Registration Process finished
-
     }
 
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
@@ -57,8 +73,6 @@ public class TribeController extends Agent {
             ACLMessage msg = receive(mt);
 
             if (msg != null) {
-                log.info("Received message from: " + msg.getSender().getLocalName());
-                log.info("Raw Message Content: " + msg.getContent());
                 // Extract data from the message
                 String[] content = msg.getContent().split(";");
                 float gold = Float.parseFloat(content[1]);
@@ -69,7 +83,6 @@ public class TribeController extends Agent {
                 log.info("Received initial resources: Gold=" + gold + ", Wood=" + wood + ", Stone=" + stone + ", Storage=" + storage);
             }
             else {
-                log.warning("No message received, blocking...");
                 block(); // Wait until a message is received
             }
 
@@ -107,10 +120,10 @@ public class TribeController extends Agent {
         public void action() {
             ACLMessage msg = blockingReceive();
             if (msg.getContent().equals("End of registration phase")) {
-                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
-            }/* else {
+                log.info(this.getAgent().getLocalName() + " received end of registration notification");
+            } else {
                 block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
-            }*/
+            }
         }
     };
 
@@ -119,7 +132,7 @@ public class TribeController extends Agent {
             ACLMessage msg = blockingReceive();
             if (msg.getContent().equals("End of match phase")) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
-            } /*else {
+            }/* else {
                 block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
             }*/
         }

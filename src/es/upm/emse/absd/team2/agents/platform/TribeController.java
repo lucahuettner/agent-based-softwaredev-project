@@ -136,7 +136,7 @@ public class TribeController extends Agent {
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchContent("End of match phase")  // Match the ontology set in the accountant
             );
-            ACLMessage msg = receive(mtm);
+            ACLMessage msg = blockingReceive(mtm);
             if (msg != null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
             }

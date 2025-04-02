@@ -120,7 +120,7 @@ public class TribeController extends Agent {
         public void action() {
             ACLMessage msg = blockingReceive();
             if (msg.getContent().equals("End of registration phase")) {
-                log.info(this.getAgent().getLocalName() + " received end of registration notification");
+                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
             } else {
                 block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message m
             }

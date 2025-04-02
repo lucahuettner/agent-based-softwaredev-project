@@ -31,6 +31,7 @@ public class TribeController extends Agent {
         log.info(getLocalName() + " started.");
 
         SLCodec codec = new SLCodec();
+        getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(OntologyWOA.getInstance());
 
         //send Registration Request to RegistrationManager
@@ -73,14 +74,16 @@ public class TribeController extends Agent {
             // Listen for messages with the INFORM performative
             MessageTemplate mt = MessageTemplate.and(
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchOntology("InformInitialResources")  // Match the ontology set in the accountant
+                    MessageTemplate.MatchOntology(OntologyWOA.ONTOLOGY_NAME)// Match the ontology set in the accountant
             );
             ACLMessage msg = blockingReceive(mt);
 
             if (msg != null) {
                 try {
                     // Extract the content using the ContentManager
-                    InformInitialResources informAction = (InformInitialResources) getContentManager().extractContent(msg);
+                    jade.content.onto.basic.Action act = (jade.content.onto.basic.Action) getContentManager().extractContent(msg);
+                    InformInitialResources informAction = (InformInitialResources) act.getAction();
+
 
                     // Extract data from the InformInitialResources action
                     Wood wood = informAction.getWood();

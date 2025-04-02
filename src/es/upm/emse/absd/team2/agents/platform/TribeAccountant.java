@@ -100,7 +100,7 @@ public class TribeAccountant extends Agent {
         AID tribeControllerAID = new AID(tribeName, AID.ISLOCALNAME);
         msg.addReceiver(tribeControllerAID);
         msg.setLanguage(codec.getName());
-        msg.setOntology(OntologyWOA.INFORM_INITIAL_PHASE);  // Use ontology constant
+        msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontology constant
 
         // Create ontology objects
         Gold gold = new Gold();
@@ -124,8 +124,8 @@ public class TribeAccountant extends Agent {
 
         try {
             // Fill the content using the Action object (don't instantiate Action directly)
-            Action informActionWrapper = new Action(tribeControllerAID, informAction);
-            getContentManager().fillContent(msg, informActionWrapper);  // Wrap with the correct action instance
+            Action actionWrapper = new Action(tribeControllerAID, informAction);
+            getContentManager().fillContent(msg, actionWrapper);  // Wrap with the correct action instance
 
             send(msg);
             log.info("Sent initial resources to " + tribeName);

@@ -1,5 +1,6 @@
 package es.upm.emse.absd.ontology;
 
+import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.actions.ChangePhase;
 import es.upm.emse.absd.ontology.concepts.Gold;
@@ -64,7 +65,8 @@ public class OntologyWOA extends Ontology
             add(registerSchema, Register.class);
 
             AgentActionSchema informInitialResourcesSchema = new AgentActionSchema(INFORM_INITIAL_PHASE);
-            add(informInitialResourcesSchema, Register.class);
+            // TODO check if this is correct
+            add(informInitialResourcesSchema, InformInitialResources.class);
 
             AgentActionSchema changePhaseSchema = new AgentActionSchema(CHANGE_PHASE);
             add(changePhaseSchema, ChangePhase.class);

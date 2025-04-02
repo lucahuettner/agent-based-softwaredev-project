@@ -49,7 +49,6 @@ public class Main {
             cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("Accountant", TribeAccountant.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("PhaseManager", PhaseManager.class.getName(), new Object[]{"0"}).start();
-            cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{}).start();
             cc.createNewAgent("Link", AgPlatform.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating platform agents!!!");

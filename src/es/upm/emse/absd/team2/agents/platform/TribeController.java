@@ -1,7 +1,11 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.Register;
+import jade.content.lang.Codec;
+import jade.content.lang.sl.SLCodec;
+import jade.content.onto.OntologyException;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.OneShotBehaviour;
@@ -15,26 +19,35 @@ import jade.lang.acl.MessageTemplate;
 @Log
 public class TribeController extends Agent {
 
-    //where is this supposed to be set?
-    private final String name = "Tribe2";
-
     @Override
     protected void setup() {
         log.info(getLocalName() + " started.");
 
+        SLCodec codec = new SLCodec();
+        getContentManager().registerOntology(OntologyWOA.getInstance());
+
         //send Registration Request to RegistrationManager
-        Register registerAction = new Register(this.name);
+        Register registerAction = new Register(Utils.TRIBE_2);
+
+
         ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
         request.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
         request.setOntology(OntologyWOA.getInstance().getName());
+
+        //quickfix
+        getContentManager().registerLanguage(new SLCodec());
+        request.setLanguage(new SLCodec().getName());
+
         request.addReplyTo(getAID());
 
         try {
             getContentManager().fillContent(request, registerAction);
             send(request);
-            System.out.println("Sent registration request for tribe");
-        } catch (Exception e) {
-            e.printStackTrace();
+            log.info("Tribe Controller sent request to RegistrationManager");
+        } catch (OntologyException e) {
+            throw new RuntimeException(e);
+        } catch (Codec.CodecException e) {
+            throw new RuntimeException(e);
         }
 
         // Add behaviour to receive initial resources
@@ -74,7 +87,7 @@ public class TribeController extends Agent {
         }
     }
 
-    @Log
+
     private class ReceiveRegistrationResponse extends OneShotBehaviour {
 
         private String requestId;

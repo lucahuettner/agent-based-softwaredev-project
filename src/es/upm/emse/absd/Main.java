@@ -6,7 +6,9 @@ import es.upm.emse.absd.team0.agents.platform.AgPlatform;
 import es.upm.emse.absd.team0.agents.tribe.AgTribe;
 
 import es.upm.emse.absd.team2.agents.platform.PhaseManager;
+import es.upm.emse.absd.team2.agents.platform.RegistrationManager;
 import es.upm.emse.absd.team2.agents.platform.TribeAccountant;
+import es.upm.emse.absd.team2.agents.platform.TribeController;
 import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;
@@ -43,6 +45,8 @@ public class Main {
         cc = rt.createAgentContainer(agentContainerProfile);
 
         try {
+            cc.createNewAgent("RegistrationManager", RegistrationManager.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("Accountant", TribeAccountant.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("PhaseManager", PhaseManager.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("Link", AgPlatform.class.getName(), new Object[]{"0"}).start();

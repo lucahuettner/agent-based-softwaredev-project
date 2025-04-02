@@ -107,7 +107,7 @@ public class TribeController extends Agent {
     }
 
 
-    private class ReceiveRegistrationResponse extends OneShotBehaviour {
+    private class ReceiveRegistrationResponse extends CyclicBehaviour {
 
         private String requestId;
         public ReceiveRegistrationResponse(String requestId) {
@@ -116,14 +116,14 @@ public class TribeController extends Agent {
 
         @Override
         public void action() {
-            MessageTemplate mt = MessageTemplate.MatchConversationId(requestId);
-            ACLMessage response = blockingReceive(mt);
+
+            ACLMessage response = blockingReceive();
             // Process response
             if (response.getPerformative() == ACLMessage.AGREE || response.getPerformative() == ACLMessage.REFUSE) {
                 log.info("SUCCESS: " + response.getContent());
             }
             else if (response.getPerformative() == ACLMessage.NOT_UNDERSTOOD) {
-                log.severe(response.getContent());
+                log.severe("TRIBE RECEIVED MSG FROM CONTROLLER: " + response.getContent());
             }
             else {
                 log.warning(response.getContent());
@@ -141,7 +141,10 @@ public class TribeController extends Agent {
             ACLMessage msg = blockingReceive(mtr);
             if (msg !=null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
-            }}
+//            } else {
+//                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message m
+                }
+        }
     };
 
     CyclicBehaviour EoM = new CyclicBehaviour() {
@@ -150,7 +153,7 @@ public class TribeController extends Agent {
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchContent("End of match phase")  // Match the ontology set in the accountant
             );
-            ACLMessage msg = blockingReceive(mtm);
+            ACLMessage msg = receive(mtm);
             if (msg != null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
             }

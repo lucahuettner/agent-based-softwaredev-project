@@ -17,8 +17,7 @@ import lombok.extern.java.Log;
 import java.util.ArrayList;
 import java.util.List;
 
-import static es.upm.emse.absd.Utils.ANSI_CYAN;
-import static es.upm.emse.absd.Utils.ANSI_RED;
+import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class RegistrationManager extends Agent {
@@ -39,11 +38,11 @@ public class RegistrationManager extends Agent {
             public void action() {
                 ACLMessage msg = blockingReceive();
                 if (msg.getContent().equals("End of registration phase")) {
-                    log.info(this.getAgent().getLocalName() + " received end of registration notification");
+                    log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
                     isRegistrationPhase = false;
-                } else {
+                }  /* else {
                     block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
-                }
+                }*/
             }
         });
 

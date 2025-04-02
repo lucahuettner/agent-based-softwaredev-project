@@ -17,7 +17,7 @@ public class OntologyWOA extends Ontology
 {
     public static final String ONTOLOGY_NAME = "WOA_Ontology";
     @Getter
-    private static final Ontology instance = new OntologyWOA();
+    public static final Ontology instance = new OntologyWOA();
 
     // VOCABULARY
     public static final String WOOD = "wood";
@@ -32,7 +32,7 @@ public class OntologyWOA extends Ontology
     public static final String NEW_PHASE = "phase";
     public static final String PHASE_STEP = "phase";
 
-    public static final String STORAGE_CAPACITY = "capacity";
+    public static final String STORAGE_CAPACITY = "storageCapacity";
     public static final String STORAGE_SIZE = "size";
 
     public static final String REGISTER = "register";
@@ -65,7 +65,6 @@ public class OntologyWOA extends Ontology
             add(registerSchema, Register.class);
 
             AgentActionSchema informInitialResourcesSchema = new AgentActionSchema(INFORM_INITIAL_PHASE);
-            // TODO check if this is correct
             add(informInitialResourcesSchema, InformInitialResources.class);
 
             AgentActionSchema changePhaseSchema = new AgentActionSchema(CHANGE_PHASE);

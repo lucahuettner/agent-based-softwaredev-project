@@ -42,7 +42,7 @@ public class RegistrationManager extends Agent {
                 );
                 ACLMessage msg = receive(mt);
                 if (msg != null) {
-                    log.info(this.getAgent().getLocalName() + " received end of registration notification");
+                    log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
                     isRegistrationPhase = false;
                 }
             }

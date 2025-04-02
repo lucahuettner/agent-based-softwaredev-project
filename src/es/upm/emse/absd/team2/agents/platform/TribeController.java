@@ -101,7 +101,6 @@ public class TribeController extends Agent {
         public void action() {
             MessageTemplate mt = MessageTemplate.MatchConversationId(requestId);
             ACLMessage response = blockingReceive(mt);
-
             // Process response
             if (response.getPerformative() == ACLMessage.AGREE || response.getPerformative() == ACLMessage.REFUSE) {
                 log.info("SUCCESS: " + response.getContent());
@@ -118,23 +117,29 @@ public class TribeController extends Agent {
 
     CyclicBehaviour EoR = new CyclicBehaviour() {
         public void action() {
-            ACLMessage msg = blockingReceive();
-            if (msg.getContent().equals("End of registration phase")) {
+            MessageTemplate mtr = MessageTemplate.and(
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                    MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
+            );
+            ACLMessage msg = receive(mtr);
+            if (msg !=null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
-            } else {
+            } /*else {
                 block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message m
-            }
+            }*/
         }
     };
 
     CyclicBehaviour EoM = new CyclicBehaviour() {
         public void action() {
-            ACLMessage msg = blockingReceive();
-            if (msg.getContent().equals("End of match phase")) {
+            MessageTemplate mtm = MessageTemplate.and(
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                    MessageTemplate.MatchContent("End of match phase")  // Match the ontology set in the accountant
+            );
+            ACLMessage msg = receive(mtm);
+            if (msg != null) {
                 log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
-            }/* else {
-                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
-            }*/
+            }
         }
     };
 }

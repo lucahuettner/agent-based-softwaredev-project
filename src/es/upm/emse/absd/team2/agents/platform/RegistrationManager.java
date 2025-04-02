@@ -36,11 +36,28 @@ public class RegistrationManager extends Agent {
         //receive end of registration phase notification
         addBehaviour(new CyclicBehaviour(){
             public void action() {
-                ACLMessage msg = blockingReceive();
-                if (msg.getContent().equals("End of registration phase")) {
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                        MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
+                );
+                ACLMessage msg = receive(mt);
+                if (msg != null) {
                     log.info(this.getAgent().getLocalName() + " received end of registration notification");
                     isRegistrationPhase = false;
-                } else if (msg.getContent().equals("Tribe-2")) {
+                }
+            }
+        });
+
+        addBehaviour(new CyclicBehaviour() {
+            @Override
+            public void action() {
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
+                        MessageTemplate.MatchSender(new AID("TribeController", AID.ISLOCALNAME))
+  // Match the ontology set in the accountant
+                );
+                ACLMessage msg = receive(mt);
+                if (msg!=null) {
                     String content = msg.getContent();
 
                     //TODO change

@@ -122,7 +122,7 @@ public class TribeController extends Agent {
             if (msg.getContent().equals("End of registration phase")) {
                 log.info(this.getAgent().getLocalName() + " received end of registration notification");
             } else {
-                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message
+                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message m
             }
         }
     };

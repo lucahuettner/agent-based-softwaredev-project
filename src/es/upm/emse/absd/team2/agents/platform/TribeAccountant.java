@@ -12,7 +12,9 @@ import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
 import jade.content.onto.OntologyException;
 import jade.core.Agent;
+import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.OneShotBehaviour;
+import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 import jade.content.onto.basic.Action;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import jade.lang.acl.ACLMessage;
 import javax.swing.*;
 
 import static es.upm.emse.absd.Utils.ANSI_CYAN;
+import static es.upm.emse.absd.Utils.ANSI_GREEN;
 
 @Log
 public class TribeAccountant extends Agent {
@@ -76,6 +79,18 @@ public class TribeAccountant extends Agent {
         TribeResources resources = new TribeResources(initialGold, initialWood, initialStone, initialStorage);
         tribeResourcesMap.put(tribeName, resources);
 
+        CyclicBehaviour EoM = new CyclicBehaviour() {
+            public void action() {
+                MessageTemplate mtm = MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.SUBSCRIBE),
+                        MessageTemplate.MatchSender(new AID("RegistrationManager", AID.ISLOCALNAME))  // Match the ontology set in the accountant
+                );
+                ACLMessage msg = blockingReceive(mtm);
+                if (msg != null) {
+                    log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
+                }
+            }
+        };
     }
 
     private void sendResourcesToTribeController(String tribeName) {

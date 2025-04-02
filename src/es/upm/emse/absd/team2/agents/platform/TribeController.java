@@ -2,7 +2,12 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.Register;
+import es.upm.emse.absd.ontology.concepts.Gold;
+import es.upm.emse.absd.ontology.concepts.Stone;
+import es.upm.emse.absd.ontology.concepts.StorageCapacity;
+import es.upm.emse.absd.ontology.concepts.Wood;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.OntologyException;
@@ -70,22 +75,34 @@ public class TribeController extends Agent {
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchOntology("InformInitialResources")  // Match the ontology set in the accountant
             );
-            ACLMessage msg = receive(mt);
+            ACLMessage msg = blockingReceive(mt);
 
             if (msg != null) {
-                // Extract data from the message
-                String[] content = msg.getContent().split(";");
-                float gold = Float.parseFloat(content[1]);
-                float wood = Float.parseFloat(content[2]);
-                float stone = Float.parseFloat(content[3]);
-                float storage = Float.parseFloat(content[4]);
+                try {
+                    // Extract the content using the ContentManager
+                    InformInitialResources informAction = (InformInitialResources) getContentManager().extractContent(msg);
 
-                log.info("Received initial resources: Gold=" + gold + ", Wood=" + wood + ", Stone=" + stone + ", Storage=" + storage);
-            }
-            else {
-                block(); // Wait until a message is received
-            }
+                    // Extract data from the InformInitialResources action
+                    Wood wood = informAction.getWood();
+                    Gold gold = informAction.getGold();
+                    Stone stone = informAction.getStone();
+                    StorageCapacity storage = informAction.getStorageCapacity();
 
+                    // Access the resource amounts from the concepts
+                    float goldAmount = gold.getAmountG();
+                    float woodAmount = wood.getAmountW();
+                    float stoneAmount = stone.getAmountS();
+                    float storageSize = storage.getSize();
+
+                    // Log the received resources
+                    log.info("Received initial resources: Gold=" + goldAmount + ", Wood=" + woodAmount +
+                            ", Stone=" + stoneAmount + ", Storage=" + storageSize);
+
+                } catch (OntologyException | Codec.CodecException e) {
+                    log.severe("Failed to extract content from message: " + e.getMessage());
+                }
+
+            }
         }
     }
 

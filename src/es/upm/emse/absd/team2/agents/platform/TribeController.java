@@ -10,20 +10,16 @@ import jade.lang.acl.ACLMessage;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.MessageTemplate;
 
-//I don't understand why the Agent is marked as red?
-
 @Log
 public class TribeController extends Agent {
 
-    //where is this supposed to be set?
-    private final String name = "Tribe2";
 
     @Override
     protected void setup() {
         log.info(getLocalName() + " started.");
 
         //send Registration Request to RegistrationManager
-        Register registerAction = new Register(this.name);
+        Register registerAction = new Register(getLocalName());
         ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
         request.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
         request.setOntology(OntologyWOA.getInstance().getName());
@@ -45,6 +41,7 @@ public class TribeController extends Agent {
 
         addBehaviour(new ReceiveRegistrationResponse(request.getConversationId()));
         //Tribe Registration Process finished
+
     }
 
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
@@ -58,6 +55,8 @@ public class TribeController extends Agent {
             ACLMessage msg = receive(mt);
 
             if (msg != null) {
+                log.info("Received message from: " + msg.getSender().getLocalName());
+                log.info("Raw Message Content: " + msg.getContent());
                 // Extract data from the message
                 String[] content = msg.getContent().split(";");
                 float gold = Float.parseFloat(content[1]);
@@ -68,13 +67,14 @@ public class TribeController extends Agent {
                 log.info("Received initial resources: Gold=" + gold + ", Wood=" + wood + ", Stone=" + stone + ", Storage=" + storage);
             }
             else {
+                log.warning("No message received, blocking...");
                 block(); // Wait until a message is received
             }
 
         }
     }
 
-    @Log
+
     private class ReceiveRegistrationResponse extends OneShotBehaviour {
 
         private String requestId;

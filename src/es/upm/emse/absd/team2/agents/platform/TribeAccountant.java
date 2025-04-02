@@ -35,6 +35,7 @@ public class TribeAccountant extends Agent {
         log.info(ANSI_CYAN + "initialWood: " + initialWood);
 
         registerInYellowPages();
+        sendResourcesToTribeController("TribeController");
     }
 
     private void registerInYellowPages() {
@@ -53,6 +54,7 @@ public class TribeAccountant extends Agent {
     }
 
     private void sendResourcesToTribeController(String tribeName) {
+        log.info("Sending message to " + tribeName + "...");
         ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
         AID tribeControllerAID = new AID("TribeController", AID.ISLOCALNAME);
         msg.addReceiver(tribeControllerAID);  // Send to the tribe controller

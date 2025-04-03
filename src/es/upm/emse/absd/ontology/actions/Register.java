@@ -5,7 +5,4 @@ import jade.content.AgentAction;
 import java.lang.reflect.Type;
 
 public class Register implements AgentAction {
-
-    public Register(String tribe2) {
-    }
 }

@@ -29,43 +29,24 @@ public class PhaseManager extends Agent {
         // Registration Phase
         phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationRegistration * 1000)) {
             protected void onWake() {
-                log.info(ANSI_RED + "Registration phase ended.");
+                log.info(ANSI_RED + "PhaseManager: Registration phase ended.");
+                notifyRegistrationEnd();
             }
             public void onStart() {
                 super.onStart();
-                log.info(ANSI_RED + "Registration phase started.");
+                log.info(ANSI_RED + "PhaseManager: Registration phase started.");
             }
         });
 
         // Match Phase
         phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationMatch * 1000)) {
             protected void onWake() {
-                log.info(ANSI_RED + "Match phase ended.");
+                log.info(ANSI_RED + "PhaseManager: Match phase ended.");
+                notifyMatchEnd();
             }
             public void onStart() {
                 super.onStart();
-                log.info(ANSI_RED + "Match phase started.");
-            }
-        });
-
-        //Notify agent about end of registration
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationRegistration * 1000)) {
-            protected void onWake() {
-                ACLMessage msg =new ACLMessage(ACLMessage.INFORM);
-                msg.addReceiver(new AID("TribeController",AID.ISLOCALNAME));
-                msg.addReceiver(new AID("RegistrationManager",AID.ISLOCALNAME));
-                msg.setContent("End of registration phase");
-                send(msg);
-            }
-        });
-
-        //notify agent about end of match
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationMatch * 1000)) {
-            protected void onWake() {
-                ACLMessage msg =new ACLMessage(ACLMessage.INFORM);
-                msg.addReceiver(new AID("TribeController",AID.ISLOCALNAME));
-                msg.setContent("End of match phase");
-                send(msg);
+                log.info(ANSI_RED + "PhaseManager: Match phase started.");
             }
         });
 
@@ -79,10 +60,27 @@ public class PhaseManager extends Agent {
     private void registerInYellowPages() {
         // Register the service
         if (Utils.register(this, "PhaseManagerService")) {
-            log.info("Phase Manager service registered in Yellow Pages.");
+            log.info(ANSI_RED + "PhaseManager: service registered in Yellow Pages.");
         } else {
             log.severe("Failed to register Phase Manager service in Yellow Pages.");
         }
+    }
+
+    private void notifyRegistrationEnd() {
+        ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+        msg.addReceiver(new AID("TribeController", AID.ISLOCALNAME));
+        msg.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
+        msg.setContent("End of registration phase");
+        send(msg);
+        log.info(ANSI_RED + "PhaseManager: Sent end of registration phase notification.");
+    }
+
+    private void notifyMatchEnd() {
+        ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+        msg.addReceiver(new AID("TribeController", AID.ISLOCALNAME));
+        msg.setContent("End of match phase");
+        send(msg);
+        log.info(ANSI_RED + "PhaseManager: Sent end of match phase notification.");
     }
 }
 

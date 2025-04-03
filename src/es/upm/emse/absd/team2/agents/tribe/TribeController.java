@@ -1,4 +1,4 @@
-package es.upm.emse.absd.team2.agents.platform;
+package es.upm.emse.absd.team2.agents.tribe;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
@@ -13,7 +13,6 @@ import jade.content.lang.sl.SLCodec;
 import jade.content.onto.OntologyException;
 import jade.core.AID;
 import jade.core.Agent;
-import jade.core.behaviours.OneShotBehaviour;
 import lombok.extern.java.Log;
 import jade.lang.acl.ACLMessage;
 import jade.core.behaviours.CyclicBehaviour;
@@ -35,7 +34,7 @@ public class TribeController extends Agent {
         getContentManager().registerOntology(OntologyWOA.getInstance());
 
         //send Registration Request to RegistrationManager
-        Register registerAction = new Register(Utils.TRIBE_2);
+        Register registerAction = new Register();
 
 
         ACLMessage request = new ACLMessage(ACLMessage.REQUEST);

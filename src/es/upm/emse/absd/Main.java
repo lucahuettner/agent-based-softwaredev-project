@@ -8,7 +8,7 @@ import es.upm.emse.absd.team0.agents.tribe.AgTribe;
 import es.upm.emse.absd.team2.agents.platform.PhaseManager;
 import es.upm.emse.absd.team2.agents.platform.RegistrationManager;
 import es.upm.emse.absd.team2.agents.platform.TribeAccountant;
-import es.upm.emse.absd.team2.agents.platform.TribeController;
+import es.upm.emse.absd.team2.agents.tribe.TribeController;
 import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;

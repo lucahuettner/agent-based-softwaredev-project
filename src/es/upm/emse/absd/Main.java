@@ -46,10 +46,8 @@ public class Main {
 
         try {
             cc.createNewAgent("RegistrationManager", RegistrationManager.class.getName(), new Object[]{"0"}).start();
-            cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("Accountant", TribeAccountant.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("PhaseManager", PhaseManager.class.getName(), new Object[]{"0"}).start();
-            cc.createNewAgent("Link", AgPlatform.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating platform agents!!!");
             e.printStackTrace();
@@ -59,11 +57,11 @@ public class Main {
     private static void loadMyTribeAgents() {
         // now set the profiles to start the containers
         ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
-        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_0);
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_2);
         cc = rt.createAgentContainer(agentContainerProfile);
 
         try {
-            cc.createNewAgent("Navi", AgTribe.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating my tribe agents!!!");
             e.printStackTrace();

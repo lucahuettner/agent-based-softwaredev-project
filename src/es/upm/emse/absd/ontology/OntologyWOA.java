@@ -1,13 +1,7 @@
 package es.upm.emse.absd.ontology;
 
-import es.upm.emse.absd.ontology.actions.InformInitialResources;
-import es.upm.emse.absd.ontology.actions.Register;
-import es.upm.emse.absd.ontology.actions.ChangePhase;
-import es.upm.emse.absd.ontology.concepts.Gold;
-import es.upm.emse.absd.ontology.concepts.NewPhase;
-import es.upm.emse.absd.ontology.concepts.Wood;
-import es.upm.emse.absd.ontology.concepts.Stone;
-import es.upm.emse.absd.ontology.concepts.StorageCapacity;
+import es.upm.emse.absd.ontology.actions.*;
+import es.upm.emse.absd.ontology.concepts.*;
 import jade.content.onto.BasicOntology;
 import jade.content.onto.Ontology;
 import jade.content.schema.*;
@@ -40,6 +34,19 @@ public class OntologyWOA extends Ontology
     public static final String CHANGE_PHASE = "change";
     public static final String INFORM_INITIAL_PHASE = "initial";
 
+    public static final String COORDINATE = "coordinate";
+    public static final String COORDINATE_X = "xValue";
+    public static final String COORDINATE_Y = "yValue";
+
+    public static final String ASSIGN_NEW_UNIT = "assignNewUnit";
+    public static final String UNIT_ID = "unitID";
+
+    public static final String ALLOCATE_UNIT = "allocateUnit";
+    public static final String INITIAL_POSITION = "initialPosition";
+
+    public static final String DISTRIBUTE_MAP = "distributeMap";
+    public static final String MAP_SIZE = "mapSize";
+
     private OntologyWOA() {
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
         try
@@ -60,6 +67,9 @@ public class OntologyWOA extends Ontology
             ConceptSchema capacitySchema = new ConceptSchema(STORAGE_CAPACITY);
             add(capacitySchema, StorageCapacity.class);
 
+            ConceptSchema coordinateSchema = new ConceptSchema(COORDINATE);
+            add(coordinateSchema, Coordinate.class);
+
             // adding AgentAction(s)
             AgentActionSchema registerSchema = new AgentActionSchema(REGISTER);
             add(registerSchema, Register.class);
@@ -69,6 +79,15 @@ public class OntologyWOA extends Ontology
 
             AgentActionSchema changePhaseSchema = new AgentActionSchema(CHANGE_PHASE);
             add(changePhaseSchema, ChangePhase.class);
+
+            AgentActionSchema assignNewUnitSchema = new AgentActionSchema(ASSIGN_NEW_UNIT);
+            add(assignNewUnitSchema, AssignNewUnit.class);
+
+            AgentActionSchema allocateUnitSchema = new AgentActionSchema(ALLOCATE_UNIT);
+            add(allocateUnitSchema, AllocateUnit.class);
+
+            AgentActionSchema distributeMapSchema = new AgentActionSchema(DISTRIBUTE_MAP);
+            add(distributeMapSchema, DistributeMap.class);
 
             // adding fields
             woodSchema.add(WOOD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
@@ -81,6 +100,15 @@ public class OntologyWOA extends Ontology
             informInitialResourcesSchema.add(STONE, stoneSchema, ObjectSchema.MANDATORY);
             informInitialResourcesSchema.add(GOLD, goldSchema, ObjectSchema.MANDATORY);
             informInitialResourcesSchema.add(STORAGE_CAPACITY, capacitySchema, ObjectSchema.MANDATORY);
+
+            coordinateSchema.add(COORDINATE_X, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+            coordinateSchema.add(COORDINATE_Y, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+
+            assignNewUnitSchema.add(UNIT_ID, (TermSchema) getSchema(BasicOntology.AID), ObjectSchema.MANDATORY);
+
+            allocateUnitSchema.add(INITIAL_POSITION, coordinateSchema, ObjectSchema.MANDATORY);
+
+            distributeMapSchema.add(MAP_SIZE, coordinateSchema, ObjectSchema.MANDATORY);
         }
         catch (java.lang.Exception e)
         {

@@ -1,28 +1,28 @@
 {
     "initialPositions": [
         {
-            "x": 2,
-            "y": 2
+            "x": 13,
+            "y": 3
+        },
+        {
+            "x": 6,
+            "y": 4
+        },
+        {
+            "x": 6,
+            "y": 10
+        },
+        {
+            "x": 10,
+            "y": 8
         },
         {
             "x": 3,
             "y": 1
         },
         {
-            "x": 7,
-            "y": 5
-        },
-        {
-            "x": 7,
-            "y": 1
-        },
-        {
-            "x": 2,
-            "y": 10
-        },
-        {
-            "x": 4,
-            "y": 4
+            "x": 10,
+            "y": 6
         }
     ],
     "initialResources": {
@@ -32,13 +32,12 @@
         "food": 50
     },
     "mapWidth": 10,
-    "mapHeight": 10,
+    "mapHeight": 13,
     "tiles": [
         {
             "x": 1,
             "y": 1,
-            "resource": "Forest",
-            "resource_amount": 200
+            "resource": "Ground"
         },
         {
             "x": 3,
@@ -48,12 +47,16 @@
         {
             "x": 5,
             "y": 1,
-            "resource": "Ground"
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 7,
             "y": 1,
-            "resource": "Ground"
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 9,
@@ -61,14 +64,29 @@
             "resource": "Ground"
         },
         {
+            "x": 11,
+            "y": 1,
+            "resource": "Ground"
+        },
+        {
+            "x": 13,
+            "y": 1,
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
+        },
+        {
             "x": 2,
             "y": 2,
-            "resource": "Ground"
+            "resource": "Forest",
+            "resource_amount": 200
         },
         {
             "x": 4,
             "y": 2,
-            "resource": "Ground"
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 6,
@@ -78,8 +96,7 @@
         {
             "x": 8,
             "y": 2,
-            "resource": "Forest",
-            "resource_amount": 200
+            "resource": "Ground"
         },
         {
             "x": 10,
@@ -87,6 +104,17 @@
             "resource": "Ore",
             "resource_amount": 100,
             "gold_percentage": 20
+        },
+        {
+            "x": 12,
+            "y": 2,
+            "resource": "Forest",
+            "resource_amount": 200
+        },
+        {
+            "x": 14,
+            "y": 2,
+            "resource": "Ground"
         },
         {
             "x": 1,
@@ -114,6 +142,18 @@
             "resource": "Ground"
         },
         {
+            "x": 11,
+            "y": 3,
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
+        },
+        {
+            "x": 13,
+            "y": 3,
+            "resource": "Ground"
+        },
+        {
             "x": 2,
             "y": 4,
             "resource": "Ground"
@@ -121,9 +161,7 @@
         {
             "x": 4,
             "y": 4,
-            "resource": "Ore",
-            "resource_amount": 100,
-            "gold_percentage": 20
+            "resource": "Ground"
         },
         {
             "x": 6,
@@ -133,12 +171,25 @@
         {
             "x": 8,
             "y": 4,
-            "resource": "Ground"
+            "resource": "Forest",
+            "resource_amount": 200
         },
         {
             "x": 10,
             "y": 4,
             "resource": "Ground"
+        },
+        {
+            "x": 12,
+            "y": 4,
+            "resource": "Forest",
+            "resource_amount": 200
+        },
+        {
+            "x": 14,
+            "y": 4,
+            "resource": "Forest",
+            "resource_amount": 200
         },
         {
             "x": 1,
@@ -158,7 +209,9 @@
         {
             "x": 7,
             "y": 5,
-            "resource": "Ground"
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 9,
@@ -167,9 +220,24 @@
             "resource_amount": 200
         },
         {
+            "x": 11,
+            "y": 5,
+            "resource": "Forest",
+            "resource_amount": 200
+        },
+        {
+            "x": 13,
+            "y": 5,
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
+        },
+        {
             "x": 2,
             "y": 6,
-            "resource": "Ground"
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 4,
@@ -179,7 +247,9 @@
         {
             "x": 6,
             "y": 6,
-            "resource": "Ground"
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 8,
@@ -189,7 +259,19 @@
         {
             "x": 10,
             "y": 6,
+            "resource": "Forest",
+            "resource_amount": 200
+        },
+        {
+            "x": 12,
+            "y": 6,
             "resource": "Ground"
+        },
+        {
+            "x": 14,
+            "y": 6,
+            "resource": "Forest",
+            "resource_amount": 200
         },
         {
             "x": 1,
@@ -212,12 +294,25 @@
         {
             "x": 7,
             "y": 7,
-            "resource": "Ground"
+            "resource": "Forest",
+            "resource_amount": 200
         },
         {
             "x": 9,
             "y": 7,
             "resource": "Ground"
+        },
+        {
+            "x": 11,
+            "y": 7,
+            "resource": "Ground"
+        },
+        {
+            "x": 13,
+            "y": 7,
+            "resource": "Ore",
+            "resource_amount": 100,
+            "gold_percentage": 20
         },
         {
             "x": 2,
@@ -237,11 +332,20 @@
         {
             "x": 8,
             "y": 8,
-            "resource": "Forest",
-            "resource_amount": 200
+            "resource": "Ground"
         },
         {
             "x": 10,
+            "y": 8,
+            "resource": "Ground"
+        },
+        {
+            "x": 12,
+            "y": 8,
+            "resource": "Ground"
+        },
+        {
+            "x": 14,
             "y": 8,
             "resource": "Ground"
         },
@@ -268,14 +372,23 @@
         {
             "x": 9,
             "y": 9,
+            "resource": "Ground"
+        },
+        {
+            "x": 11,
+            "y": 9,
+            "resource": "Ground"
+        },
+        {
+            "x": 13,
+            "y": 9,
             "resource": "Forest",
             "resource_amount": 200
         },
         {
             "x": 2,
             "y": 10,
-            "resource": "Forest",
-            "resource_amount": 200
+            "resource": "Ground"
         },
         {
             "x": 4,
@@ -292,11 +405,20 @@
         {
             "x": 8,
             "y": 10,
-            "resource": "Forest",
-            "resource_amount": 200
+            "resource": "Ground"
         },
         {
             "x": 10,
+            "y": 10,
+            "resource": "Ground"
+        },
+        {
+            "x": 12,
+            "y": 10,
+            "resource": "Ground"
+        },
+        {
+            "x": 14,
             "y": 10,
             "resource": "Ground"
         }

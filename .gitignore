@@ -1,5 +1,6 @@
+.idea/
+*.iml
 .idea
-.iml
 .DS_Store
 out
 .vscode/

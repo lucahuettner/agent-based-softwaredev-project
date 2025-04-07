@@ -106,7 +106,7 @@ public class RegistrationManager extends Agent {
     }
 
     private void registerInYellowPages() {
-        if (Utils.register(this, "RegistrationManagerService")) {
+        if (Utils.register(this, "RegistrationManager")) {
             log.info("Registration Manager service registered in Yellow Pages.");
         } else {
             log.severe("Failed to register Registration Manager service in Yellow Pages.");

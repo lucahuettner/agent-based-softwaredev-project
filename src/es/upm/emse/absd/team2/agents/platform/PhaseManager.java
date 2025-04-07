@@ -1,5 +1,6 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import jade.core.Agent;
 import jade.core.AID;
@@ -9,19 +10,20 @@ import lombok.extern.java.Log;
 import jade.lang.acl.ACLMessage;
 
 
+import java.util.List;
 
 import static es.upm.emse.absd.Utils.ANSI_CYAN;
-import static es.upm.emse.absd.Utils.ANSI_RED;
 
 @Log
 public class PhaseManager extends Agent {
+    private static final String LOG_PREFIX = ANSI_CYAN + "PhaseManager: ";
 
     @Override
     protected void setup() {
         float durationRegistration = Float.parseFloat(Utils.getConfigProperty("duration_registration"));
         float durationMatch = Float.parseFloat(Utils.getConfigProperty("duration_match"));
 
-        log.info(ANSI_CYAN+ "duration_registration: " + durationRegistration
+        log.info(LOG_PREFIX + "duration_registration: " + durationRegistration
                 + " duration_match: " + durationMatch);
 
         SequentialBehaviour phaseSequence = new SequentialBehaviour();
@@ -29,24 +31,26 @@ public class PhaseManager extends Agent {
         // Registration Phase
         phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationRegistration * 1000)) {
             protected void onWake() {
-                log.info(ANSI_RED + "PhaseManager: Registration phase ended.");
+                log.info(LOG_PREFIX + "Registration phase ended.");
                 notifyRegistrationEnd();
             }
             public void onStart() {
                 super.onStart();
-                log.info(ANSI_RED + "PhaseManager: Registration phase started.");
+                log.info(LOG_PREFIX + "Registration phase started.");
             }
         });
 
         // Match Phase
         phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationMatch * 1000)) {
             protected void onWake() {
-                log.info(ANSI_RED + "PhaseManager: Match phase ended.");
+                UIHelper.endGame();
+                log.info(LOG_PREFIX + "Match phase ended.");
                 notifyMatchEnd();
             }
             public void onStart() {
                 super.onStart();
-                log.info(ANSI_RED + "PhaseManager: Match phase started.");
+                UIHelper.startGame("test-map.json", List.of("test", "player2"));
+                log.info(LOG_PREFIX + "Match phase started.");
             }
         });
 
@@ -60,9 +64,9 @@ public class PhaseManager extends Agent {
     private void registerInYellowPages() {
         // Register the service
         if (Utils.register(this, "PhaseManagerService")) {
-            log.info(ANSI_RED + "PhaseManager: service registered in Yellow Pages.");
+            log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
-            log.severe("Failed to register Phase Manager service in Yellow Pages.");
+            log.severe(LOG_PREFIX + "Failed to register Phase Manager service in Yellow Pages.");
         }
     }
 
@@ -72,7 +76,7 @@ public class PhaseManager extends Agent {
         msg.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
         msg.setContent("End of registration phase");
         send(msg);
-        log.info(ANSI_RED + "PhaseManager: Sent end of registration phase notification.");
+        log.info(LOG_PREFIX + "Sent end of registration phase notification.");
     }
 
     private void notifyMatchEnd() {
@@ -80,7 +84,7 @@ public class PhaseManager extends Agent {
         msg.addReceiver(new AID("TribeController", AID.ISLOCALNAME));
         msg.setContent("End of match phase");
         send(msg);
-        log.info(ANSI_RED + "PhaseManager: Sent end of match phase notification.");
+        log.info(LOG_PREFIX + "Sent end of match phase notification.");
     }
 }
 

@@ -1,0 +1,73 @@
+package es.upm.emse.absd;
+
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.extern.java.Log;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.*;
+import java.util.List;
+
+@Log
+public class UIHelper {
+
+    private static final HttpClient client = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .build();
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    public static String sendPostRequest(String url, String jsonBody) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://127.0.0.1:3000" + url))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .build();
+
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+            return response.body();
+        } catch (IOException | InterruptedException e) {
+            System.err.println("Failed to send POST request to " + url);
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public static void startGame(String mapFilePath, List<String> players) {
+        ObjectNode mapNode = null;
+        try {
+            mapNode = (ObjectNode) mapper.readTree(new File(mapFilePath));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        ObjectNode requestBody = mapper.createObjectNode();
+        ArrayNode playersArray = requestBody.putArray("players");
+
+        for (String player : players) {
+            playersArray.add(player);
+        }
+
+        requestBody.set("map", mapNode);
+
+        String json = null;
+        try {
+            json = mapper.writeValueAsString(requestBody);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+        String response = sendPostRequest("/api/start", json);
+
+        System.out.println("Response from /api/start: " + response);
+    }
+
+    public static void endGame(){
+        sendPostRequest("/api/end", "");
+    }
+}

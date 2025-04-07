@@ -68,7 +68,7 @@ public class TribeAccountant extends Agent {
 
     private void registerInYellowPages() {
         // Register the service
-        if (Utils.register(this, "TribeAccountantService")) {
+        if (Utils.register(this, "TribeAccountant")) {
             log.info("Tribe Accountant service registered in Yellow Pages.");
         } else {
             log.severe("Failed to register Tribe Accountant service in Yellow Pages.");

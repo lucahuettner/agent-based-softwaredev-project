@@ -17,10 +17,10 @@ public class MapManager extends Agent {
     }
 
     private void registerInYellowPages() {
-        if (Utils.register(this, "MapManagerService")) {
+        if (Utils.register(this, "MapManager")) {
             log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
-            log.severe(LOG_PREFIX + "Failed to register Phase Manager service in Yellow Pages.");
+            log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
         }
     }
 }

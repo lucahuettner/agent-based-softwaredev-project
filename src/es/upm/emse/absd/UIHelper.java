@@ -32,6 +32,9 @@ public class UIHelper {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             return response.body();
+        } catch (java.net.ConnectException ce) {
+            log.warning("Game Interface server not reachable at " + url);
+            return null;
         } catch (IOException | InterruptedException e) {
             System.err.println("Failed to send POST request to " + url);
             e.printStackTrace();

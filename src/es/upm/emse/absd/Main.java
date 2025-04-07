@@ -5,6 +5,7 @@ import static es.upm.emse.absd.Utils.*;
 import es.upm.emse.absd.team0.agents.platform.AgPlatform;
 import es.upm.emse.absd.team0.agents.tribe.AgTribe;
 
+import es.upm.emse.absd.team2.agents.platform.MapManager;
 import es.upm.emse.absd.team2.agents.platform.PhaseManager;
 import es.upm.emse.absd.team2.agents.platform.RegistrationManager;
 import es.upm.emse.absd.team2.agents.platform.TribeAccountant;
@@ -48,6 +49,7 @@ public class Main {
             cc.createNewAgent("RegistrationManager", RegistrationManager.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("Accountant", TribeAccountant.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("PhaseManager", PhaseManager.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("MapManager", MapManager.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating platform agents!!!");
             e.printStackTrace();

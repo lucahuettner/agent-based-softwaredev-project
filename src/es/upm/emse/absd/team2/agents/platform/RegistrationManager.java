@@ -16,8 +16,8 @@ import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 import static es.upm.emse.absd.Utils.*;
 
@@ -29,7 +29,7 @@ public class RegistrationManager extends Agent {
     private final Ontology ontology = OntologyWOA.getInstance();
 
     private boolean isRegistrationPhase = true;
-    private final Set<String> registeredTribes = new HashSet();
+    private final Map<String, AID> registeredTribes = new HashMap<>();
 
     @Override
     protected void setup() {
@@ -89,7 +89,7 @@ public class RegistrationManager extends Agent {
                     }
 
                     String tribeName = msg.getSender().getLocalName();
-                    AID tribeController = msg.getSender();
+                    AID tribeAID = msg.getSender();
                     log.info(LOG_PREFIX + "Received registration for tribe: " + tribeName);
 
                     if(!isRegistrationPhase) {
@@ -107,7 +107,7 @@ public class RegistrationManager extends Agent {
                     send(agree);
                     log.info(LOG_PREFIX + "Agreed registration of " + tribeName);
 
-                    if (registeredTribes.contains(tribeName)) {
+                    if (registeredTribes.containsKey(tribeName)) {
                         ACLMessage failure = msg.createReply();
                         failure.setPerformative(ACLMessage.FAILURE);
                         failure.setContent("Tribe already registered");
@@ -117,8 +117,7 @@ public class RegistrationManager extends Agent {
                     }
 
                     // Register the tribe
-                    registeredTribes.add(tribeName);
-
+                    registeredTribes.put(tribeName, tribeAID);
 
                     // Inform the tribe registration is successful
                     ACLMessage inform = msg.createReply();

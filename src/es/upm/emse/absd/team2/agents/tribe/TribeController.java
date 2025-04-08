@@ -10,7 +10,9 @@ import es.upm.emse.absd.ontology.concepts.StorageCapacity;
 import es.upm.emse.absd.ontology.concepts.Wood;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
+import jade.content.onto.Ontology;
 import jade.content.onto.OntologyException;
+import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import lombok.extern.java.Log;
@@ -18,62 +20,120 @@ import jade.lang.acl.ACLMessage;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.MessageTemplate;
 
-import static es.upm.emse.absd.Utils.ANSI_GREEN;
-
-//I don't understand why the Agent is marked as red?
+import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class TribeController extends Agent {
+    private static final String LOG_PREFIX = ANSI_PURPLE + "TribeController: ";
+
+    private final Codec codec = new SLCodec();
+    private final Ontology ontology = OntologyWOA.getInstance();
+
+    private String tribeName;
 
     @Override
     protected void setup() {
-        log.info(getLocalName() + " started.");
+        tribeName = this.getLocalName();
+        log.info(LOG_PREFIX+ tribeName + " started.");
 
-        SLCodec codec = new SLCodec();
         getContentManager().registerLanguage(codec);
-        getContentManager().registerOntology(OntologyWOA.getInstance());
+        getContentManager().registerOntology(ontology);
 
-        //send Registration Request to RegistrationManager
-        Register registerAction = new Register();
+        // Register itself at the RegistrationManager
+        AID regManager = sendRegisterRequest();
+        addBehaviour(new ReceiveRegistrationResponse(regManager));
 
+        /*TODO: Currently this behaviours catch any inform, doesn't matter from which sender. This breaks the Registration
+        TODO: Need to fix it by either filtering only for the right informs somehow or only starting after
+        // addBehaviour(new ReceiveResourcesBehaviour());
+        */
+        //Add behaviour to receive notification about end of registration/match
+        //addBehaviour(EoR);
+        //addBehaviour(EoM);
 
-        ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-        request.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
-        request.setOntology(OntologyWOA.getInstance().getName());
+    }
 
-        //quickfix
-        getContentManager().registerLanguage(new SLCodec());
-        request.setLanguage(new SLCodec().getName());
+    private AID sendRegisterRequest() {
+        AID[] registrationManagers = Utils.searchDF(this, "RegistrationManager");
 
-        request.addReplyTo(getAID());
+        if (registrationManagers != null && registrationManagers.length > 0) {
+            log.info(LOG_PREFIX + "RegistrationManager found.");
+            AID regManager = registrationManagers[0];
 
-        try {
-            getContentManager().fillContent(request, registerAction);
-            send(request);
-            log.info("Tribe Controller sent request to RegistrationManager");
-        } catch (OntologyException e) {
-            throw new RuntimeException(e);
-        } catch (Codec.CodecException e) {
-            throw new RuntimeException(e);
+            Register register = new Register();
+
+            ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
+            msg.addReceiver(regManager);
+            msg.setLanguage(codec.getName());
+            msg.setOntology(ontology.getName());
+
+            try {
+                getContentManager().fillContent(msg, new Action(regManager, register));
+                send(msg);
+                System.out.println(LOG_PREFIX+ tribeName + " sent register request.");
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return regManager;
+        } else {
+            log.severe(LOG_PREFIX + "Tribe Controller did not find any registration manager.");
+        }
+        return null;
+    }
+
+    private class ReceiveRegistrationResponse extends CyclicBehaviour {
+        AID regManager = null;
+
+        public ReceiveRegistrationResponse(AID regManager) {
+            this.regManager = regManager;
         }
 
-        // Add behaviour to receive initial resources
-        addBehaviour(new ReceiveResourcesBehaviour());
-        //Add behaviour to receive notification about end of registration/match
-        addBehaviour(EoR);
-        addBehaviour(EoM);
+        @Override
+        public void action() {
+            MessageTemplate template = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(ontology.getName()),
+                    MessageTemplate.MatchSender(regManager)
+            );
 
-        addBehaviour(new ReceiveRegistrationResponse(request.getConversationId()));
-        //Tribe Registration Process finished
+            ACLMessage reply = receive(template);
+
+            if (reply != null) {
+                int perf = reply.getPerformative();
+                switch (perf) {
+                    case ACLMessage.AGREE:
+                        log.info(LOG_PREFIX + "Registration agreed by " + reply.getSender().getLocalName());
+                        break;
+                    case ACLMessage.REFUSE:
+                        log.warning(LOG_PREFIX + "Registration refused: " + reply.getContent());
+                        break;
+                    case ACLMessage.FAILURE:
+                        log.warning(LOG_PREFIX + "Registration failed: " + reply.getContent());
+                        break;
+                    case ACLMessage.NOT_UNDERSTOOD:
+                        log.warning(LOG_PREFIX + "Registration not understood by " + reply.getSender().getLocalName());
+                        break;
+                    case ACLMessage.INFORM:
+                        log.info(LOG_PREFIX + "Registration successful: " + reply.getContent());
+                        break;
+                    default:
+                        log.info(LOG_PREFIX + "Received unexpected response: " + reply);
+                        break;
+                }
+            } else {
+                block();
+            }
+        }
     }
 
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
+
         @Override
         public void action() {
             // Listen for messages with the INFORM performative
+            // TODO: Needs fixing, currently catches all Informs also those of other behaviours
             MessageTemplate mt = MessageTemplate.and(
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchOntology(OntologyWOA.ONTOLOGY_NAME)// Match the ontology set in the accountant
+                    MessageTemplate.MatchOntology(ontology.getName())
             );
             ACLMessage msg = blockingReceive(mt);
 
@@ -108,34 +168,9 @@ public class TribeController extends Agent {
         }
     }
 
-
-    private class ReceiveRegistrationResponse extends CyclicBehaviour {
-
-        private String requestId;
-        public ReceiveRegistrationResponse(String requestId) {
-            this.requestId = requestId;
-        }
-
-        @Override
-        public void action() {
-
-            ACLMessage response = blockingReceive();
-            // Process response
-            if (response.getPerformative() == ACLMessage.AGREE || response.getPerformative() == ACLMessage.REFUSE) {
-                log.info("SUCCESS: " + response.getContent());
-            }
-            else if (response.getPerformative() == ACLMessage.NOT_UNDERSTOOD) {
-                log.severe("TRIBE RECEIVED MSG FROM CONTROLLER: " + response.getContent());
-            }
-            else {
-                log.warning(response.getContent());
-            }
-
-        }
-    }
-
     CyclicBehaviour EoR = new CyclicBehaviour() {
         public void action() {
+            // TODO: Needs fixing, currently catches all Informs also those of other behaviours
             MessageTemplate mtr = MessageTemplate.and(
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
@@ -151,6 +186,7 @@ public class TribeController extends Agent {
 
     CyclicBehaviour EoM = new CyclicBehaviour() {
         public void action() {
+            // TODO: Needs fixing, currently catches all Informs also those of other behaviours
             MessageTemplate mtm = MessageTemplate.and(
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchContent("End of match phase")  // Match the ontology set in the accountant

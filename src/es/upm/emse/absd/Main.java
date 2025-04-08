@@ -61,7 +61,7 @@ public class Main {
         cc = rt.createAgentContainer(agentContainerProfile);
 
         try {
-            cc.createNewAgent("TribeController", TribeController.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("Tribe2Controller", TribeController.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating my tribe agents!!!");
             e.printStackTrace();

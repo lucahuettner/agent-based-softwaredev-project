@@ -7,6 +7,9 @@ import es.upm.emse.absd.ontology.concepts.Gold;
 import es.upm.emse.absd.ontology.concepts.Stone;
 import es.upm.emse.absd.ontology.concepts.StorageCapacity;
 import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
+import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -23,16 +26,15 @@ import java.util.Map;
 import jade.core.AID;
 import jade.lang.acl.ACLMessage;
 
-import javax.swing.*;
-
-import static es.upm.emse.absd.Utils.ANSI_CYAN;
-import static es.upm.emse.absd.Utils.ANSI_GREEN;
+import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class TribeAccountant extends Agent {
+    private static final String LOG_PREFIX = ANSI_CYAN + "TribeAccountant: ";
 
     private final Codec codec = new SLCodec();
-    private final Ontology ontology = OntologyWOA.getInstance();
+    private final Ontology ontologyWOA = OntologyWOA.getInstance();
+    private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
 
     private float initialStorage;
@@ -49,14 +51,17 @@ public class TribeAccountant extends Agent {
         initialGold = Float.parseFloat(Utils.getConfigProperty("initial_gold"));
         initialWood = Float.parseFloat(Utils.getConfigProperty("initial_wood"));
 
-        log.info(ANSI_CYAN + "initialStorage: " + initialStorage);
-        log.info(ANSI_CYAN + "initialStone: " + initialStone);
-        log.info(ANSI_CYAN + "initialGold: " + initialGold);
-        log.info(ANSI_CYAN + "initialWood: " + initialWood);
+        log.info(LOG_PREFIX + "initialStorage: " + initialStorage);
+        log.info(LOG_PREFIX + "initialStone: " + initialStone);
+        log.info(LOG_PREFIX + "initialGold: " + initialGold);
+        log.info(LOG_PREFIX + "initialWood: " + initialWood);
 
         registerInYellowPages();
         getContentManager().registerLanguage(codec);
-        getContentManager().registerOntology(ontology);
+        getContentManager().registerOntology(ontologyWOA);
+        getContentManager().registerOntology(ontologyTeam2);
+
+        addBehaviour(new HandleRegisterInformBehaviour());
 
         addBehaviour(new OneShotBehaviour() {
             @Override
@@ -78,20 +83,49 @@ public class TribeAccountant extends Agent {
     private void createTribeRecord(String tribeName) {
         TribeResources resources = new TribeResources(initialGold, initialWood, initialStone, initialStorage);
         tribeResourcesMap.put(tribeName, resources);
-
-        CyclicBehaviour EoM = new CyclicBehaviour() {
-            public void action() {
-                MessageTemplate mtm = MessageTemplate.and(
-                        MessageTemplate.MatchPerformative(ACLMessage.SUBSCRIBE),
-                        MessageTemplate.MatchSender(new AID("RegistrationManager", AID.ISLOCALNAME))  // Match the ontology set in the accountant
-                );
-                ACLMessage msg = blockingReceive(mtm);
-                if (msg != null) {
-                    log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
-                }
-            }
-        };
+        log.info(LOG_PREFIX + "created Tribe Record for " + tribeName);
     }
+
+    private class HandleRegisterInformBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                    MessageTemplate.MatchConversationId("inform-accountant-registration")
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act &&
+                            act.getAction() instanceof InformRegistration info) {
+
+                        AID tribeAID = info.getTribeAID();
+                        log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
+                        createTribeRecord(tribeAID.getLocalName());
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    CyclicBehaviour EoM = new CyclicBehaviour() {
+        public void action() {
+            MessageTemplate mtm = MessageTemplate.and(
+                    MessageTemplate.MatchPerformative(ACLMessage.SUBSCRIBE),
+                    MessageTemplate.MatchSender(new AID("RegistrationManager", AID.ISLOCALNAME))  // Match the ontologyWOA set in the accountant
+            );
+            ACLMessage msg = blockingReceive(mtm);
+            if (msg != null) {
+                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
+            }
+        }
+    };
 
     private void sendResourcesToTribeController(String tribeName) {
         log.info("Preparing to send resources to " + tribeName + "...");
@@ -100,9 +134,9 @@ public class TribeAccountant extends Agent {
         AID tribeControllerAID = new AID(tribeName, AID.ISLOCALNAME);
         msg.addReceiver(tribeControllerAID);
         msg.setLanguage(codec.getName());
-        msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontology constant
+        msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontologyWOA constant
 
-        // Create ontology objects
+        // Create ontologyWOA objects
         Gold gold = new Gold();
         gold.setAmountG(initialGold);
 

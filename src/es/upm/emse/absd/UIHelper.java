@@ -66,8 +66,6 @@ public class UIHelper {
             throw new RuntimeException(e);
         }
         String response = sendPostRequest("/api/start", json);
-
-        System.out.println("Response from /api/start: " + response);
     }
 
     public static void endGame(){

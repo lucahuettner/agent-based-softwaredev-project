@@ -3,6 +3,8 @@ package es.upm.emse.absd.team2.agents.platform;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.Register;
+import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -26,7 +28,8 @@ public class RegistrationManager extends Agent {
     private static final String LOG_PREFIX = ANSI_RED + "RegistrationManager: ";
 
     private final Codec codec = new SLCodec();
-    private final Ontology ontology = OntologyWOA.getInstance();
+    private final Ontology ontologyWOA = OntologyWOA.getInstance();
+    private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
     private boolean isRegistrationPhase = true;
     private final Map<String, AID> registeredTribes = new HashMap<>();
@@ -35,7 +38,8 @@ public class RegistrationManager extends Agent {
     protected void setup() {
 
         getContentManager().registerLanguage(codec);
-        getContentManager().registerOntology(ontology);
+        getContentManager().registerOntology(ontologyWOA);
+        getContentManager().registerOntology(ontologyTeam2);
 
         registerInYellowPages();
 
@@ -44,7 +48,7 @@ public class RegistrationManager extends Agent {
             public void action() {
                 MessageTemplate mt = MessageTemplate.and(
                         MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                        MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
+                        MessageTemplate.MatchContent("End of registration phase")  // Match the ontologyWOA set in the accountant
                 );
                 ACLMessage msg = receive(mt);
                 if (msg != null) {
@@ -74,7 +78,7 @@ public class RegistrationManager extends Agent {
         public void action() {
             MessageTemplate mt = MessageTemplate.and(
                     MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
-                    MessageTemplate.MatchOntology(ontology.getName())
+                    MessageTemplate.MatchOntology(ontologyWOA.getName())
             );
             ACLMessage msg = receive(mt);
             if (msg!=null) {
@@ -125,6 +129,7 @@ public class RegistrationManager extends Agent {
                     inform.setContent("Tribe " + tribeName + " successfully registered.");
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
+                    sendInformToAccountant(tribeAID);
 
                 } catch (Exception e) {
                     ACLMessage notUnderstood = msg.createReply();
@@ -135,6 +140,33 @@ public class RegistrationManager extends Agent {
             } else {
                 block();
             }
+        }
+    }
+
+    private void sendInformToAccountant(AID tribeAID) {
+        AID[] accountants = Utils.searchDF(this, "TribeAccountant");
+
+        if (accountants != null && accountants.length > 0) {
+            AID accountant = accountants[0]; // Take the first match
+
+            InformRegistration informAction = new InformRegistration();
+            informAction.setTribeAID(tribeAID);
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(accountant);
+            msg.setOntology(ontologyTeam2.getName());
+            msg.setLanguage(codec.getName());
+            msg.setConversationId("inform-accountant-registration");
+
+            try {
+                getContentManager().fillContent(msg, new Action(accountant, informAction));
+                send(msg);
+                log.info(LOG_PREFIX + "informed TribeAccountant about " + tribeAID.getLocalName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            log.severe(LOG_PREFIX + " could not find any TribeAccountant");
         }
     }
 }

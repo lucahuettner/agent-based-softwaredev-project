@@ -53,6 +53,12 @@ public class TribeController extends Agent {
 
     }
 
+    @Override
+    protected void takeDown() {
+        super.takeDown();
+        log.info(LOG_PREFIX+ tribeName + " is leaving the system.");
+    }
+
     private AID sendRegisterRequest() {
         AID[] registrationManagers = Utils.searchDF(this, "RegistrationManager");
 
@@ -105,18 +111,22 @@ public class TribeController extends Agent {
                         break;
                     case ACLMessage.REFUSE:
                         log.warning(LOG_PREFIX + "Registration refused: " + reply.getContent());
+                        doDelete();
                         break;
                     case ACLMessage.FAILURE:
                         log.warning(LOG_PREFIX + "Registration failed: " + reply.getContent());
+                        doDelete();
                         break;
                     case ACLMessage.NOT_UNDERSTOOD:
                         log.warning(LOG_PREFIX + "Registration not understood by " + reply.getSender().getLocalName());
+                        doDelete();
                         break;
                     case ACLMessage.INFORM:
                         log.info(LOG_PREFIX + "Registration successful: " + reply.getContent());
                         break;
                     default:
                         log.info(LOG_PREFIX + "Received unexpected response: " + reply);
+                        doDelete();
                         break;
                 }
             } else {

@@ -76,7 +76,7 @@ public class TribeController extends Agent {
             try {
                 getContentManager().fillContent(msg, new Action(regManager, register));
                 send(msg);
-                System.out.println(LOG_PREFIX+ tribeName + " sent register request.");
+                log.info(LOG_PREFIX+ tribeName + " sent register request.");
             } catch (Exception e) {
                 e.printStackTrace();
             }

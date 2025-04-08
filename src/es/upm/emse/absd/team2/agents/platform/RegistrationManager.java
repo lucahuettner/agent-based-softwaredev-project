@@ -82,10 +82,19 @@ public class RegistrationManager extends Agent {
                         registeredUsers.add(content);
 
                         //Is registration already completed with this?
-                        ACLMessage reply =new ACLMessage(ACLMessage.INFORM);
-                        reply.addReceiver(new AID("TribeAccountant",AID.ISLOCALNAME));
-                        reply.setContent(content /* name of tribe accountant?*/);
+                        ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
+                        reply.addReceiver(new AID("TribeAccountant", AID.ISLOCALNAME));
+                        AID tribeAID = new AID(content, AID.ISLOCALNAME);
+                        reply.setContent(tribeAID.getLocalName());
                         send(reply);
+
+                        // Send information to UnitManager
+                        AID tribeControllerAID = msg.getSender();
+                        ACLMessage unitManagerMessage = new ACLMessage(ACLMessage.INFORM);
+                        unitManagerMessage.addReceiver(new AID("UnitManager", AID.ISLOCALNAME));
+                        unitManagerMessage.setContent("TribeName: " + content + ", TribeControllerAID: " + tribeControllerAID.getName());
+                        send(unitManagerMessage);
+                        log.info("Send identification of " + content + "and " + tribeControllerAID.getLocalName() + " to UnitManager");
 
 
                         registrationReply.setPerformative(ACLMessage.AGREE);

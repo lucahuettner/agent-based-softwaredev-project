@@ -58,10 +58,25 @@ public class TribeAccountant extends Agent {
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontology);
 
-        addBehaviour(new OneShotBehaviour() {
+        addBehaviour(new CyclicBehaviour() {
             @Override
             public void action() {
-                sendResourcesToTribeController("TribeController");
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                        MessageTemplate.MatchSender(new AID("RegistrationManager", AID.ISLOCALNAME))
+                );
+                ACLMessage msg = receive(mt);
+                if (msg != null) {
+                    // Get the local name of the tribe
+                    String tribeName = msg.getContent();
+                    log.info("Registering tribe: " + tribeName);
+
+                    AID tribeAID = new AID(tribeName, AID.ISLOCALNAME);
+                    createTribeRecord(tribeName);
+                    sendResourcesToTribeController(tribeAID);  // Send resources to the correct tribe
+                } else {
+                    block();
+                }
             }
         });
     }
@@ -93,16 +108,14 @@ public class TribeAccountant extends Agent {
         };
     }
 
-    private void sendResourcesToTribeController(String tribeName) {
-        log.info("Preparing to send resources to " + tribeName + "...");
+    private void sendResourcesToTribeController(AID tribeAID) {
+        log.info("Preparing to send resources to " + tribeAID.getLocalName() + "...");
 
         ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-        AID tribeControllerAID = new AID(tribeName, AID.ISLOCALNAME);
-        msg.addReceiver(tribeControllerAID);
+        msg.addReceiver(tribeAID);
         msg.setLanguage(codec.getName());
-        msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontology constant
+        msg.setOntology(OntologyWOA.ONTOLOGY_NAME);
 
-        // Create ontology objects
         Gold gold = new Gold();
         gold.setAmountG(initialGold);
 
@@ -115,7 +128,6 @@ public class TribeAccountant extends Agent {
         StorageCapacity storage = new StorageCapacity();
         storage.setSize(initialStorage);
 
-        // Wrap in InformInitialResources action
         InformInitialResources informAction = new InformInitialResources();
         informAction.setGold(gold);
         informAction.setWood(wood);
@@ -123,16 +135,13 @@ public class TribeAccountant extends Agent {
         informAction.setStorageCapacity(storage);
 
         try {
-            // Fill the content using the Action object (don't instantiate Action directly)
-            Action actionWrapper = new Action(tribeControllerAID, informAction);
-            getContentManager().fillContent(msg, actionWrapper);  // Wrap with the correct action instance
-
+            Action actionWrapper = new Action(tribeAID, informAction);
+            getContentManager().fillContent(msg, actionWrapper);
             send(msg);
-            log.info("Sent initial resources to " + tribeName);
+            log.info("Sent initial resources to " + tribeAID.getLocalName());
         } catch (Codec.CodecException | OntologyException e) {
             log.severe("Failed to encode message: " + e.getMessage());
         }
-
     }
 
-}
+    }

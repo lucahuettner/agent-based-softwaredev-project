@@ -20,7 +20,6 @@ import jade.lang.acl.MessageTemplate;
 
 import static es.upm.emse.absd.Utils.ANSI_GREEN;
 
-//I don't understand why the Agent is marked as red?
 
 @Log
 public class TribeController extends Agent {

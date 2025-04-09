@@ -85,11 +85,11 @@ public class UnitManager extends Agent {
         request.setOntology(ontology.getName());
 
         try {
-        AllocateUnit allocate = new AllocateUnit(); // no location yet, MapManager will decide
-        getContentManager().fillContent(request, allocate);
+            AllocateUnit allocate = new AllocateUnit(); // no location yet, MapManager will decide
+            getContentManager().fillContent(request, allocate);
 
-        send(request);
-        log.info(LOG_PREFIX + "Requested initial location for tribe: " + tribeName);
+            send(request);
+            log.info(LOG_PREFIX + "Requested initial location for tribe: " + tribeName);
         } catch (Codec.CodecException | OntologyException e) {
             e.printStackTrace();
         }
@@ -135,4 +135,5 @@ public class UnitManager extends Agent {
             log.severe("Failed to assign unit to tribe: " + tribeName + ", Error: " + e.getMessage());
         }
 
+    }
 }

@@ -23,8 +23,7 @@ import jade.lang.acl.ACLMessage;
 import java.util.ArrayList;
 import java.util.List;
 
-import static es.upm.emse.absd.Utils.ANSI_CYAN;
-import static es.upm.emse.absd.Utils.deregister;
+import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class PhaseManager extends Agent {
@@ -86,7 +85,7 @@ public class PhaseManager extends Agent {
         addBehaviour(new SubscriptionResponder(this, template, new SubscriptionResponder.SubscriptionManager() {
 
             public boolean register(SubscriptionResponder.Subscription s) {
-                System.out.println("Subscriber registered: " + s.getMessage().getSender().getLocalName());
+                log.info(ANSI_BLUE+ "Subscriber registered: " + s.getMessage().getSender().getLocalName());
                 subscribers.add(s);
                 return true;
             }

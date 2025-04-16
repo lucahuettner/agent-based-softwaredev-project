@@ -130,7 +130,7 @@ public class RegistrationManager extends Agent {
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
                     sendInformToAccountant(tribeAID);
-
+                    sendInformToMapManager(tribeAID);
                 } catch (Exception e) {
                     ACLMessage notUnderstood = msg.createReply();
                     notUnderstood.setPerformative(ACLMessage.NOT_UNDERSTOOD);
@@ -167,6 +167,33 @@ public class RegistrationManager extends Agent {
             }
         } else {
             log.severe(LOG_PREFIX + " could not find any TribeAccountant");
+        }
+    }
+
+    private void sendInformToMapManager(AID tribeAID) {
+        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+
+        if (mapManagers != null && mapManagers.length > 0) {
+            AID mapManager = mapManagers[0];
+
+            InformRegistration informAction = new InformRegistration();
+            informAction.setTribeAID(tribeAID);
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(mapManager);
+            msg.setOntology(ontologyTeam2.getName());
+            msg.setLanguage(codec.getName());
+            msg.setConversationId("inform-map-manager-registration");
+
+            try {
+                getContentManager().fillContent(msg, new Action(mapManager, informAction));
+                send(msg);
+                log.info(LOG_PREFIX + "informed MapManager about " + tribeAID.getLocalName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            log.severe(LOG_PREFIX + " could not find any MapManager");
         }
     }
 }

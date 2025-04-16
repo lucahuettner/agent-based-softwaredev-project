@@ -130,6 +130,7 @@ public class RegistrationManager extends Agent {
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
                     sendInformToAccountant(tribeAID);
+                    sendInformToUnitManager(tribeName, tribeAID);
 
                 } catch (Exception e) {
                     ACLMessage notUnderstood = msg.createReply();
@@ -140,6 +141,26 @@ public class RegistrationManager extends Agent {
             } else {
                 block();
             }
+        }
+    }
+
+    private void sendInformToUnitManager(String tribeName, AID tribeAID) {
+        AID[] unitManagers = Utils.searchDF(this, "UnitManager");
+
+        if (unitManagers != null && unitManagers.length > 0) {
+            AID unitManager = unitManagers[0]; // Take the first found
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(unitManager);
+            msg.setConversationId("new-tribe-registration");
+
+            // Send tribe name and AID in plain text format (e.g., separated by comma)
+            msg.setContent("TribeName:" + tribeName + ",AID:" + tribeAID.getName());
+
+            send(msg);
+            log.info(LOG_PREFIX + "informed UnitManager about new tribe: " + tribeName);
+        } else {
+            log.severe(LOG_PREFIX + " could not find any UnitManager");
         }
     }
 

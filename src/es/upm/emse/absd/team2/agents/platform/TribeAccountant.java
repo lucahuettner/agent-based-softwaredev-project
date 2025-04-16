@@ -63,12 +63,6 @@ public class TribeAccountant extends Agent {
 
         addBehaviour(new HandleRegisterInformBehaviour());
 
-        addBehaviour(new OneShotBehaviour() {
-            @Override
-            public void action() {
-                sendResourcesToTribeController("TribeController");
-            }
-        });
     }
 
     private void registerInYellowPages() {
@@ -104,6 +98,7 @@ public class TribeAccountant extends Agent {
                         AID tribeAID = info.getTribeAID();
                         log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
                         createTribeRecord(tribeAID.getLocalName());
+                        sendResourcesToTribeController(tribeAID);
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -127,12 +122,11 @@ public class TribeAccountant extends Agent {
         }
     };
 
-    private void sendResourcesToTribeController(String tribeName) {
-        log.info("Preparing to send resources to " + tribeName + "...");
+    private void sendResourcesToTribeController(AID tribeControllerAID) {
+        log.info("Preparing to send resources to " + tribeControllerAID.getLocalName() + "...");
 
         ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-        AID tribeControllerAID = new AID(tribeName, AID.ISLOCALNAME);
-        msg.addReceiver(tribeControllerAID);
+        msg.addReceiver(tribeControllerAID);  // Use the AID passed as a parameter
         msg.setLanguage(codec.getName());
         msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontologyWOA constant
 
@@ -162,11 +156,10 @@ public class TribeAccountant extends Agent {
             getContentManager().fillContent(msg, actionWrapper);  // Wrap with the correct action instance
 
             send(msg);
-            log.info("Sent initial resources to " + tribeName);
+            log.info("Sent initial resources to " + tribeControllerAID.getLocalName());
         } catch (Codec.CodecException | OntologyException e) {
             log.severe("Failed to encode message: " + e.getMessage());
         }
-
     }
 
 }

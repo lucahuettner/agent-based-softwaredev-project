@@ -130,6 +130,8 @@ public class RegistrationManager extends Agent {
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
                     sendInformToAccountant(tribeAID);
+                    sendInformToMapManager(tribeAID);
+                    provideForUnitManager(tribeAID);
                     sendInformToUnitManager(tribeName, tribeAID);
 
                 } catch (Exception e) {
@@ -188,6 +190,60 @@ public class RegistrationManager extends Agent {
             }
         } else {
             log.severe(LOG_PREFIX + " could not find any TribeAccountant");
+        }
+    }
+
+    private void sendInformToMapManager(AID tribeAID) {
+        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+
+        if (mapManagers != null && mapManagers.length > 0) {
+            AID mapManager = mapManagers[0];
+
+            InformRegistration informAction = new InformRegistration();
+            informAction.setTribeAID(tribeAID);
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(mapManager);
+            msg.setOntology(ontologyTeam2.getName());
+            msg.setLanguage(codec.getName());
+            msg.setConversationId("inform-map-manager-registration");
+
+            try {
+                getContentManager().fillContent(msg, new Action(mapManager, informAction));
+                send(msg);
+                log.info(LOG_PREFIX + "informed MapManager about " + tribeAID.getLocalName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            log.severe(LOG_PREFIX + " could not find any MapManager");
+        }
+    }
+
+    private void provideForUnitManager(AID tribeAID) {
+        AID[] unitManagers = Utils.searchDF(this, "UnitManager");
+
+        if (unitManagers != null && unitManagers.length > 0) {
+            AID unitManager = unitManagers[0];
+
+            InformRegistration informAction = new InformRegistration();
+            informAction.setTribeAID(tribeAID);
+
+            ACLMessage unitManagerMessage = new ACLMessage(ACLMessage.INFORM);
+            unitManagerMessage.setOntology(ontologyTeam2.getName());
+            unitManagerMessage.setLanguage(codec.getName());
+            unitManagerMessage.addReceiver(unitManager);
+            unitManagerMessage.setConversationId("provide-for-unit-manager-registration");
+
+            try {
+                getContentManager().fillContent(unitManagerMessage, new Action(unitManager, informAction));
+                unitManagerMessage.setContent("TribeName: " + tribeAID.getLocalName() + ", TribeControllerAID: " + tribeAID.getName());
+                //log.info("Send identification of " + content + "and " + tribeAID.getLocalName() + " to UnitManager");
+                send(unitManagerMessage);
+                log.info(LOG_PREFIX + "informed UnitManager about " + tribeAID.getLocalName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 }

@@ -42,46 +42,8 @@ public class UnitManager extends Agent {
         getContentManager().registerOntology(ontology);
         getContentManager().registerOntology(ontologyTeam2);
 
-        //TODO merge both behaviors
         addBehaviour(new UnitManagerBehaviour());
 
-        // Wait for new tribe registration message
-        addBehaviour(new CyclicBehaviour() {
-            @Override
-            public void action() {
-                MessageTemplate mt = MessageTemplate.and(
-                        MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
-                        MessageTemplate.MatchConversationId("provide-for-unit-manager-registration")
-                );
-                ACLMessage msg = blockingReceive(mt);
-                if (msg != null) {
-                    // Extract information from the message (Tribe name and Controller AID)
-                    if (msg.getContent().contains("TribeName")) {
-                        String content = msg.getContent();
-                        String[] parts = content.split(",");
-                        String tribeName = parts[0].split(":")[1].trim();  // Extract tribe name
-                        String tribeControllerAIDName = parts[1].split(":")[1].trim();
-                        AID tribeControllerAID = new AID(tribeControllerAIDName, AID.ISLOCALNAME);
-
-                        log.info(LOG_PREFIX + "Received tribe info: " + tribeName + " from " + tribeControllerAID.getLocalName());
-
-                        // Now, ask the Map Manager for an initial location
-                        requestInitialLocation(tribeName, tribeControllerAID);
-
-                        // TODO implement receiving of Map Manager position allocation msg
-                        // --> ACLMessage allocatedPositionMsg = blockingReceive(mt);
-
-                    } else if (msg.getContent().startsWith("InitialLocation")) {
-                        // Handle the response from MapManager
-                        Coordinate initialLocation = parseCoordinates(msg.getContent());
-                        log.info(LOG_PREFIX + "Received initial location: " + initialLocation);
-
-                        // Create unit for the tribe
-                        //createUnitForTribe(tribeName, tribeControllerAID, initialLocation);
-                    }
-                }
-            }
-        });
     }
     private class UnitManagerBehaviour extends CyclicBehaviour {
         @Override
@@ -119,34 +81,19 @@ public class UnitManager extends Agent {
             log.info(LOG_PREFIX + "Received new tribe: " + tribeName);
 
             // Ask MapManager for initial location
-            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-            request.addReceiver(new AID("MapManager", AID.ISLOCALNAME));
-            request.setLanguage(codec.getName());
-            request.setOntology(ontology.getName());
-            request.setConversationId("request-initial-location");
-
-            request.setContent("RequestInitialLocation: " + tribeName); // simple string message
-            send(request);
-            log.info(LOG_PREFIX + "Requested initial location for: " + tribeName);
+            requestInitialLocation(tribeName, tribeControllerAID);
         }
 
         private void handleInitialLocation(ACLMessage msg) {
             // Format: "InitialLocation: x,y"
-            String content = msg.getContent().split(":")[1].trim();
-            String[] coords = content.split(",");
-            int x = Integer.parseInt(coords[0].trim());
-            int y = Integer.parseInt(coords[1].trim());
-
-            Coordinate coordinate = new Coordinate();
-            coordinate.setXValue(x);
-            coordinate.setYValue(y);
+            Coordinate coordinate = parseCoordinates(msg.getContent());
 
             // Extract tribe name from conversation ID
             String tribeName = msg.getConversationId().replace("allocate-location-", "");
             AID tribeControllerAID = pendingTribes.get(tribeName);
 
             if (tribeControllerAID != null) {
-                log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + x + "," + y + ")");
+                log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
                 createUnits(tribeName, tribeControllerAID, coordinate);
                 pendingTribes.remove(tribeName); // Done with this tribe
             } else {
@@ -203,39 +150,11 @@ public class UnitManager extends Agent {
             request.setConversationId("request-initial-dimensions");
 
             try {
-//            AllocateUnit allocate = new AllocateUnit();
-//            allocate.setInitialPosition(new Coordinate());
-
                 getContentManager().fillContent(request,new Action(mapManager, dimensionRequest));
                 send(request);
                 log.info(LOG_PREFIX + "Requested initial location for tribe: " + tribeName);
             } catch (Codec.CodecException | OntologyException e) {
                 e.printStackTrace();
-            }
-        }
-
-
-    }
-
-    private void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
-        for (int i = 1; i <= 3; i++) {
-            String unitName = tribeName + "_unit" + i;
-            AID unitAID = new AID(unitName, AID.ISLOCALNAME);
-
-            AssignNewUnit assignNewUnit = new AssignNewUnit();
-            assignNewUnit.setUnitID(unitAID);
-
-            ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
-            informMsg.addReceiver(tribeControllerAID);
-            informMsg.setLanguage(codec.getName());
-            informMsg.setOntology(ontology.getName());
-
-            try {
-                getContentManager().fillContent(informMsg, new Action(tribeControllerAID, assignNewUnit));
-                send(informMsg);
-                log.info(LOG_PREFIX + "Created and assigned unit " + unitName + " to tribe " + tribeName);
-            } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Failed to inform tribe of new unit: " + e.getMessage());
             }
         }
     }

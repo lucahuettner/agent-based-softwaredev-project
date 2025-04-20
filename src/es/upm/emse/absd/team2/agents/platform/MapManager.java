@@ -120,16 +120,16 @@ public class MapManager extends Agent {
                     if (ce instanceof Action act &&
                             act.getAction() instanceof RequestUnitDimensions request) {
 
-                        //TODO use correct tribe identification
+                        //TODO change tribe identification
                         String utilsRequest = createDimensionsUtilsRequest(request.getTribeName());
 
                         String dimensions = Utils.getConfigProperty(utilsRequest);
-
                         ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
                         reply.setOntology(ontologyTeam2.getName());
                         reply.setLanguage(codec.getName());
                         reply.addReceiver(msg.getSender());
-                        reply.setConversationId("provide-for-unit-manager-registration");
+                        //TODO change tribe identifiation
+                        reply.setConversationId("allocate-location-" + request.getTribeName());
                         reply.setContent("InitialLocation:" + dimensions);
 
                         send(reply);

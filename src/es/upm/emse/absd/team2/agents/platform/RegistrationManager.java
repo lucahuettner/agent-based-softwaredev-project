@@ -131,7 +131,6 @@ public class RegistrationManager extends Agent {
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
                     sendInformToAccountant(tribeAID);
                     sendInformToMapManager(tribeAID);
-                    provideForUnitManager(tribeAID);
                     sendInformToUnitManager(tribeName, tribeAID);
 
                 } catch (Exception e) {
@@ -220,30 +219,4 @@ public class RegistrationManager extends Agent {
         }
     }
 
-    private void provideForUnitManager(AID tribeAID) {
-        AID[] unitManagers = Utils.searchDF(this, "UnitManager");
-
-        if (unitManagers != null && unitManagers.length > 0) {
-            AID unitManager = unitManagers[0];
-
-            InformRegistration informAction = new InformRegistration();
-            informAction.setTribeAID(tribeAID);
-
-            ACLMessage unitManagerMessage = new ACLMessage(ACLMessage.INFORM);
-            unitManagerMessage.setOntology(ontologyTeam2.getName());
-            unitManagerMessage.setLanguage(codec.getName());
-            unitManagerMessage.addReceiver(unitManager);
-            unitManagerMessage.setConversationId("provide-for-unit-manager-registration");
-
-            try {
-                getContentManager().fillContent(unitManagerMessage, new Action(unitManager, informAction));
-                unitManagerMessage.setContent("TribeName: " + tribeAID.getLocalName() + ", TribeControllerAID: " + tribeAID.getName());
-                //log.info("Send identification of " + content + "and " + tribeAID.getLocalName() + " to UnitManager");
-                send(unitManagerMessage);
-                log.info(LOG_PREFIX + "informed UnitManager about " + tribeAID.getLocalName());
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-    }
 }

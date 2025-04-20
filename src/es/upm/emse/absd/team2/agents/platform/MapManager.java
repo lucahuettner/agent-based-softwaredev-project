@@ -6,6 +6,7 @@ import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.HexGrid;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
+import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -46,6 +47,7 @@ public class MapManager extends Agent {
         registerInYellowPages();
         createEmptyMap();
         addBehaviour(new HandleTribeRegisterInform());
+        addBehaviour(new HandleLocationRequest());
     }
 
     private void createEmptyMap() {
@@ -62,6 +64,85 @@ public class MapManager extends Agent {
             log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
+        }
+    }
+
+    //TODO 4.1.7
+
+    /**
+     * reads content of all cells from the map file
+     * and represents it
+     */
+    private void representMapContents() {
+
+    }
+
+    private class HandleTribeRegisterInform extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                    MessageTemplate.MatchConversationId("inform-map-manager-registration")
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act &&
+                            act.getAction() instanceof InformRegistration info) {
+
+                        AID tribeAID = info.getTribeAID();
+                        log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
+                        registeredTribes.put(tribeAID.getLocalName(), tribeAID);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private class HandleLocationRequest extends CyclicBehaviour {
+
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
+                    MessageTemplate.MatchConversationId("request-initial-dimensions")
+            );
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act &&
+                            act.getAction() instanceof RequestUnitDimensions request) {
+
+                        //TODO use correct tribe identification
+                        String utilsRequest = createDimensionsUtilsRequest(request.getTribeName());
+
+                        String dimensions = Utils.getConfigProperty(utilsRequest);
+
+                        ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
+                        reply.setOntology(ontologyTeam2.getName());
+                        reply.setLanguage(codec.getName());
+                        reply.addReceiver(msg.getSender());
+                        reply.setConversationId("provide-for-unit-manager-registration");
+                        reply.setContent("InitialLocation:" + dimensions);
+
+                        send(reply);
+                        log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+
+        private String createDimensionsUtilsRequest(String tribeName) {
+            return tribeName.substring(0,5) + "-" + tribeName.charAt(5)+"-Initial-Position";
         }
     }
 }

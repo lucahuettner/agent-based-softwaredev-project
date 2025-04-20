@@ -9,8 +9,11 @@ import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
 
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Properties;
+import java.util.Random;
 
 
 public final class Utils {
@@ -46,7 +49,24 @@ public final class Utils {
         } catch (IOException e) {
             System.err.println("Error loading config file: " + e.getMessage());
         }
+
+        //randomly distribute initial positions of tribes
+        var positions = Arrays.stream(getConfigProperty("map_dimensions").split(","))
+                        .map(Integer::parseInt).toList();
+         Random r = new Random();
+
+        for (int i=0; i<6; i++) {
+            String initialDimensions = r.nextInt(positions.get(0)) + "," + r.nextInt(positions.get(1));
+            properties.setProperty("Tribe-" + i + "-Initial-Position", initialDimensions);
+        }
+
+        try (FileOutputStream fos = new FileOutputStream(CONFIG_FILE)) {
+            properties.store(fos, "Updated configuration");
+        } catch (IOException e) {
+            System.err.println("Error saving config: " + e.getMessage());
+        }
     }
+
 
     /**
      * Retrieves a property value by key.

@@ -2,7 +2,9 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.ChangePhase;
 import es.upm.emse.absd.ontology.actions.Register;
+import es.upm.emse.absd.team2.agents.tribe.TribeController;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import jade.content.ContentElement;
@@ -13,8 +15,10 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import jade.proto.SubscriptionInitiator;
 import lombok.extern.java.Log;
 
 
@@ -42,24 +46,12 @@ public class RegistrationManager extends Agent {
         getContentManager().registerOntology(ontologyTeam2);
 
         registerInYellowPages();
-
-        //receive end of registration phase notification
-        addBehaviour(new CyclicBehaviour(){
-            public void action() {
-                MessageTemplate mt = MessageTemplate.and(
-                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                        MessageTemplate.MatchContent("End of registration phase")  // Match the ontologyWOA set in the accountant
-                );
-                ACLMessage msg = receive(mt);
-                if (msg != null) {
-                    log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
-                    isRegistrationPhase = false;
-                }
-            }
-        });
-
         // Handle registration requests
         addBehaviour(new HandleRegistrationRequestBehaviour());
+
+        AID phaManager = sendPhaseChangeRequest();
+        addBehaviour(new ReceivePhaseChangeResponse(phaManager));
+
     }
 
     private void registerInYellowPages() {
@@ -191,7 +183,6 @@ public class RegistrationManager extends Agent {
             log.severe(LOG_PREFIX + " could not find any TribeAccountant");
         }
     }
-
     private void sendInformToMapManager(AID tribeAID) {
         AID[] mapManagers = Utils.searchDF(this, "MapManager");
 
@@ -219,4 +210,91 @@ public class RegistrationManager extends Agent {
         }
     }
 
+    //Phase Change
+    private AID sendPhaseChangeRequest() {
+        AID[] phaseManagers = Utils.searchDF(this, "PhaseManager");
+
+        if (phaseManagers != null && phaseManagers.length > 0) {
+            log.info(LOG_PREFIX + "PhaseManager found.");
+            AID phaManager = phaseManagers[0];
+
+            ChangePhase changephase = new ChangePhase();
+
+            ACLMessage subscribe = new ACLMessage(ACLMessage.SUBSCRIBE);
+            subscribe.addReceiver(phaManager);
+            subscribe.setLanguage(codec.getName());
+            subscribe.setOntology(ontologyWOA.getName());
+            subscribe.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
+
+            addBehaviour(new SubscriptionInitiator(this, subscribe) {
+                protected void handleInform(ACLMessage inform) {
+                    System.out.println("[" + getLocalName() + "] Received notification: " + inform.getContent());
+                }
+
+                protected void handleRefuse(ACLMessage refuse) {
+                    System.out.println("RM Subscription refused by " + refuse.getSender().getLocalName());
+                }
+
+                protected void handleFailure(ACLMessage failure) {
+                    System.out.println("RM Subscription failed: " + failure.getSender().getLocalName());
+                }
+            });
+
+            try {
+                getContentManager().fillContent(subscribe, new Action(phaManager, changephase));
+                send(subscribe);
+                log.info(LOG_PREFIX+  "Registration Manager sent phase change request.");
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return phaManager;
+        } else {
+            log.severe(LOG_PREFIX + "Registration Manager  did not find the phase manager.");
+        }
+        return null;
+    }
+
+    private class ReceivePhaseChangeResponse extends CyclicBehaviour {
+        AID phaManager = null;
+
+        public ReceivePhaseChangeResponse(AID phaManager) {
+            this.phaManager = phaManager;
+        }
+
+        @Override
+        public void action() {
+            MessageTemplate template = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(ontologyWOA.getName()),
+                    MessageTemplate.MatchSender(phaManager)
+            );
+
+            ACLMessage reply = receive(template);
+
+            if (reply != null) {
+                int perf = reply.getPerformative();
+                switch (perf) {
+                    case ACLMessage.AGREE:
+                        log.info(LOG_PREFIX + "Phase change agreed by " + reply.getSender().getLocalName());
+                        break;
+                    case ACLMessage.REFUSE:
+                        log.warning(LOG_PREFIX + " Phase change refused: " + reply.getContent());
+                        doDelete();
+                        break;
+                    case ACLMessage.NOT_UNDERSTOOD:
+                        log.warning(LOG_PREFIX + " Phase change not understood by " + reply.getSender().getLocalName());
+                        doDelete();
+                        break;
+                    case ACLMessage.INFORM:
+                        log.info(LOG_PREFIX + " Phase change successful: " + reply.getContent());
+                        break;
+                    default:
+                        log.info(LOG_PREFIX + "Received unexpected response: " + reply);
+                        doDelete();
+                        break;
+                }
+            } else {
+                block();
+            }
+        }
+    }
 }

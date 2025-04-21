@@ -109,6 +109,7 @@ public class UnitManager extends Agent {
                 AssignNewUnit assignNewUnit = new AssignNewUnit();
                 assignNewUnit.setUnitID(unitAID);
 
+                //TODO set base location ?
                 ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
                 informMsg.addReceiver(tribeControllerAID);
                 informMsg.setLanguage(codec.getName());
@@ -121,10 +122,34 @@ public class UnitManager extends Agent {
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to inform tribe of new unit: " + e.getMessage());
                 }
+
+                informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
+
             }
         }
     }
 
+    private void informTribeAccountantNewUnitCreated(String tribeName, AssignNewUnit assignNewUnit) {
+        AID[] unitManagers = Utils.searchDF(this, "TribeAccountant");
+
+        if (unitManagers != null && unitManagers.length > 0) {
+            AID tribeAccountant = unitManagers[0];
+
+            ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+            informMsg.addReceiver(tribeAccountant);
+            informMsg.setLanguage(codec.getName());
+            informMsg.setOntology(ontology.getName());
+            informMsg.setConversationId("inform-tribeAccountant-newUnit");
+
+            try {
+                getContentManager().fillContent(informMsg, new Action(tribeAccountant, assignNewUnit));
+                send(informMsg);
+                log.info(LOG_PREFIX + "Inform TribeAccountant about new Unit " + assignNewUnit.getUnitID().getLocalName());
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to inform TribeAccountant of new unit: " + e.getMessage());
+            }
+        }
+    }
 
     private void registerInYellowPages() {
         if (Utils.register(this, "UnitManager")) {

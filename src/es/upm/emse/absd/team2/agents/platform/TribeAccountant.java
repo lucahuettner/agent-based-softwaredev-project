@@ -2,6 +2,7 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.concepts.Gold;
 import es.upm.emse.absd.ontology.concepts.Stone;
@@ -62,6 +63,7 @@ public class TribeAccountant extends Agent {
         getContentManager().registerOntology(ontologyTeam2);
 
         addBehaviour(new HandleRegisterInformBehaviour());
+        addBehaviour(new HandleUnitCreationInformBehaviour());
 
     }
 
@@ -162,4 +164,33 @@ public class TribeAccountant extends Agent {
         }
     }
 
+    private class HandleUnitCreationInformBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(ontologyWOA.getName()),
+                    MessageTemplate.MatchConversationId("inform-tribeAccountant-newUnit")
+            );
+
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act &&
+                            act.getAction() instanceof AssignNewUnit assignNewUnit) {
+
+                        AID unitId = assignNewUnit.getUnitID();
+                        String tribe = assignNewUnit.getUnitID().getLocalName().split("_")[0];
+
+                        //TODO check if this how and where number of units of a tribe shall be stored
+                        tribeResourcesMap.get(tribe).getUnits().add(unitId);
+                        log.info(LOG_PREFIX + "received tribe registration: " + unitId.getLocalName());
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
 }

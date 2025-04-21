@@ -122,6 +122,8 @@ public class RegistrationManager extends Agent {
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
                     sendInformToAccountant(tribeAID);
+                    sendInformToMapManager(tribeAID);
+                    sendInformToUnitManager(tribeName, tribeAID);
 
                 } catch (Exception e) {
                     ACLMessage notUnderstood = msg.createReply();

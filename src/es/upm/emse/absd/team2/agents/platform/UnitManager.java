@@ -1,18 +1,154 @@
 package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
+import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.AssignNewUnit;
+import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+import jade.content.lang.Codec;
+import jade.content.lang.sl.SLCodec;
+import jade.content.onto.Ontology;
+import jade.content.onto.OntologyException;
+import jade.content.onto.basic.Action;
+import jade.core.AID;
 import jade.core.Agent;
+import jade.core.behaviours.CyclicBehaviour;
+import jade.lang.acl.ACLMessage;
+import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
+import java.util.HashMap;
+import java.util.Map;
 import static es.upm.emse.absd.Utils.ANSI_YELLOW;
 
 @Log
 public class UnitManager extends Agent {
-    private static final String LOG_PREFIX = ANSI_YELLOW + "UnitManager: ";
+    private final Codec codec = new SLCodec();
+    private final Ontology ontology = OntologyWOA.getInstance();
+
+    private static final String LOG_PREFIX = Utils.ANSI_YELLOW + "UnitManager: ";
+
+    // Store pending tribes until location received
+    private final Map<String, AID> pendingTribes = new HashMap<>();
+
+    private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
     @Override
     protected void setup() {
         registerInYellowPages();
+
+        getContentManager().registerLanguage(codec);
+        getContentManager().registerOntology(ontology);
+        getContentManager().registerOntology(ontologyTeam2);
+
+        addBehaviour(new UnitManagerBehaviour());
+
+    }
+    private class UnitManagerBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            ACLMessage msg = receive();
+            if (msg == null) {
+                block();
+                return;
+            }
+
+            try {
+                if (msg.getPerformative() == ACLMessage.INFORM && msg.getContent() != null) {
+                    if (msg.getContent().contains("TribeName")) {
+                        // Handle tribe info from RegistrationManager
+                        handleTribeInfo(msg);
+                    } else if (msg.getContent().startsWith("InitialLocation")) {
+                        // Handle initial location from MapManager
+                        handleInitialLocation(msg);
+                    }
+                }
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Error handling message: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+
+        private void handleTribeInfo(ACLMessage msg) {
+            String content = msg.getContent();
+            String[] parts = content.split(",");
+            String tribeName = parts[0].split(":")[1].trim();
+            String tribeControllerName = parts[1].split(":")[1].trim();
+            AID tribeControllerAID = new AID(tribeControllerName, AID.ISLOCALNAME);
+
+            pendingTribes.put(tribeName, tribeControllerAID);
+            log.info(LOG_PREFIX + "Received new tribe: " + tribeName);
+
+            // Ask MapManager for initial location
+            requestInitialLocation(tribeName, tribeControllerAID);
+        }
+
+        private void handleInitialLocation(ACLMessage msg) {
+            // Format: "InitialLocation: x,y"
+            Coordinate coordinate = parseCoordinates(msg.getContent());
+
+            // Extract tribe name from conversation ID
+            String tribeName = msg.getConversationId().replace("allocate-location-", "");
+            AID tribeControllerAID = pendingTribes.get(tribeName);
+
+            if (tribeControllerAID != null) {
+                log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
+                createUnits(tribeName, tribeControllerAID, coordinate);
+                pendingTribes.remove(tribeName); // Done with this tribe
+            } else {
+                log.warning(LOG_PREFIX + "No matching tribe found for initial location");
+            }
+        }
+
+        private void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
+            for (int i = 1; i <= 3; i++) {
+                String unitName = tribeName + "_unit" + i;
+                AID unitAID = new AID(unitName, AID.ISLOCALNAME);
+
+                AssignNewUnit assignNewUnit = new AssignNewUnit();
+                assignNewUnit.setUnitID(unitAID);
+
+                //TODO set base location ?
+                ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+                informMsg.addReceiver(tribeControllerAID);
+                informMsg.setLanguage(codec.getName());
+                informMsg.setOntology(ontology.getName());
+
+                try {
+                    getContentManager().fillContent(informMsg, new Action(tribeControllerAID, assignNewUnit));
+                    send(informMsg);
+                    log.info(LOG_PREFIX + "Created and assigned unit " + unitName + " to tribe " + tribeName);
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to inform tribe of new unit: " + e.getMessage());
+                }
+
+                informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
+
+            }
+        }
+    }
+
+    private void informTribeAccountantNewUnitCreated(String tribeName, AssignNewUnit assignNewUnit) {
+        AID[] unitManagers = Utils.searchDF(this, "TribeAccountant");
+
+        if (unitManagers != null && unitManagers.length > 0) {
+            AID tribeAccountant = unitManagers[0];
+
+            ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+            informMsg.addReceiver(tribeAccountant);
+            informMsg.setLanguage(codec.getName());
+            informMsg.setOntology(ontology.getName());
+            informMsg.setConversationId("inform-tribeAccountant-newUnit");
+
+            try {
+                getContentManager().fillContent(informMsg, new Action(tribeAccountant, assignNewUnit));
+                send(informMsg);
+                log.info(LOG_PREFIX + "Inform TribeAccountant about new Unit " + assignNewUnit.getUnitID().getLocalName());
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to inform TribeAccountant of new unit: " + e.getMessage());
+            }
+        }
     }
 
     private void registerInYellowPages() {
@@ -22,4 +158,44 @@ public class UnitManager extends Agent {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
         }
     }
+
+    private void requestInitialLocation(String tribeName, AID tribeControllerAID) {
+        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+
+        if (mapManagers.length > 0) {
+            AID mapManager = mapManagers[0];
+
+            RequestUnitDimensions dimensionRequest = new RequestUnitDimensions();
+            dimensionRequest.setTribeName(tribeName);
+
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(mapManager);
+            request.setOntology(ontologyTeam2.getName());
+            request.setLanguage(codec.getName());
+            request.setConversationId("request-initial-dimensions");
+
+            try {
+                getContentManager().fillContent(request,new Action(mapManager, dimensionRequest));
+                send(request);
+                log.info(LOG_PREFIX + "Requested initial location for tribe: " + tribeName);
+            } catch (Codec.CodecException | OntologyException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private Coordinate parseCoordinates(String content) {
+        // Assuming the content has coordinates in the format "InitialLocation: xValue,yValue"
+        String[] parts = content.split(":")[1].trim().split(",");
+        int xValue = Integer.parseInt(parts[0].trim()); // Parse x value
+        int yValue = Integer.parseInt(parts[1].trim()); // Parse y value
+
+        // Create the Coordinate object and use the setter methods
+        Coordinate coordinate = new Coordinate();
+        coordinate.setXValue(xValue);
+        coordinate.setYValue(yValue);
+
+        return coordinate; // Return the Coordinate object
+    }
+
 }

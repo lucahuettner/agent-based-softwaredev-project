@@ -1,7 +1,11 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import jade.core.AID;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -10,11 +14,14 @@ public class TribeResources {
     float wood;
     float stone;
     float storageCapacity;
+    //TODO check if this is correct way to store units
+    List<AID> units;
 
     public TribeResources(float gold, float wood, float stone, float storageCapacity) {
         this.gold = gold;
         this.wood = wood;
         this.stone = stone;
         this.storageCapacity = storageCapacity;
+        this.units = new ArrayList<>();
     }
 }

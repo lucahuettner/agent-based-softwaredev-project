@@ -135,6 +135,26 @@ public class RegistrationManager extends Agent {
         }
     }
 
+    private void sendInformToUnitManager(String tribeName, AID tribeAID) {
+        AID[] unitManagers = Utils.searchDF(this, "UnitManager");
+
+        if (unitManagers != null && unitManagers.length > 0) {
+            AID unitManager = unitManagers[0]; // Take the first found
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(unitManager);
+            msg.setConversationId("new-tribe-registration");
+
+            // Send tribe name and AID in plain text format (e.g., separated by comma)
+            msg.setContent("TribeName:" + tribeName + ",AID:" + tribeAID.getName());
+
+            send(msg);
+            log.info(LOG_PREFIX + "informed UnitManager about new tribe: " + tribeName);
+        } else {
+            log.severe(LOG_PREFIX + " could not find any UnitManager");
+        }
+    }
+
     private void sendInformToAccountant(AID tribeAID) {
         AID[] accountants = Utils.searchDF(this, "TribeAccountant");
 
@@ -159,6 +179,32 @@ public class RegistrationManager extends Agent {
             }
         } else {
             log.severe(LOG_PREFIX + " could not find any TribeAccountant");
+        }
+    }
+    private void sendInformToMapManager(AID tribeAID) {
+        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+
+        if (mapManagers != null && mapManagers.length > 0) {
+            AID mapManager = mapManagers[0];
+
+            InformRegistration informAction = new InformRegistration();
+            informAction.setTribeAID(tribeAID);
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(mapManager);
+            msg.setOntology(ontologyTeam2.getName());
+            msg.setLanguage(codec.getName());
+            msg.setConversationId("inform-map-manager-registration");
+
+            try {
+                getContentManager().fillContent(msg, new Action(mapManager, informAction));
+                send(msg);
+                log.info(LOG_PREFIX + "informed MapManager about " + tribeAID.getLocalName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            log.severe(LOG_PREFIX + " could not find any MapManager");
         }
     }
 

@@ -35,6 +35,8 @@ public class TribeController extends Agent {
 
     private String tribeName;
 
+    AID tribeAccountant;
+
     @Override
     protected void setup() {
         tribeName = this.getLocalName();
@@ -47,9 +49,18 @@ public class TribeController extends Agent {
         AID regManager = sendRegisterRequest();
         addBehaviour(new ReceiveRegistrationResponse(regManager));
 
+        AID[] accountants = Utils.searchDF(this, "TribeAccountant");
+        if (accountants != null && accountants.length > 0) {
+            tribeAccountant = accountants[0];
+            log.info(LOG_PREFIX + "TribeAccountant found: " + tribeAccountant.getLocalName());
+        } else {
+            log.warning(LOG_PREFIX + "No TribeAccountant found in Yellow Pages.");
+        }
+
+        addBehaviour(new ReceiveResourcesBehaviour());
+
         /*TODO: Currently this behaviours catch any inform, doesn't matter from which sender. This breaks the Registration
         TODO: Need to fix it by either filtering only for the right informs somehow or only starting after
-        // addBehaviour(new ReceiveResourcesBehaviour());
         */
         //Add behaviour to receive notification about end of registration/match
         //addBehaviour(EoR);
@@ -231,44 +242,42 @@ public class TribeController extends Agent {
     }
 
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
-
         @Override
         public void action() {
-            // Listen for messages with the INFORM performative
-            // TODO: Needs fixing, currently catches all Informs also those of other behaviours
+            if (tribeAccountant == null) {
+                log.warning(LOG_PREFIX + "TribeAccountant not yet set. Blocking...");
+                block();
+                return;
+            }
+
             MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchOntology(ontology.getName())
+                    MessageTemplate.and(
+                            MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                            MessageTemplate.MatchOntology(ontology.getName())
+                    ),
+                    MessageTemplate.MatchSender(tribeAccountant)
             );
-            ACLMessage msg = blockingReceive(mt);
+
+            ACLMessage msg = blockingReceive(mt);  // This will block until the message arrives
 
             if (msg != null) {
                 try {
-                    // Extract the content using the ContentManager
                     jade.content.onto.basic.Action act = (jade.content.onto.basic.Action) getContentManager().extractContent(msg);
                     InformInitialResources informAction = (InformInitialResources) act.getAction();
 
-
-                    // Extract data from the InformInitialResources action
                     Wood wood = informAction.getWood();
                     Gold gold = informAction.getGold();
                     Stone stone = informAction.getStone();
                     StorageCapacity storage = informAction.getStorageCapacity();
 
-                    // Access the resource amounts from the concepts
-                    float goldAmount = gold.getAmountG();
-                    float woodAmount = wood.getAmountW();
-                    float stoneAmount = stone.getAmountS();
-                    float storageSize = storage.getSize();
-
-                    // Log the received resources
-                    log.info("Received initial resources: Gold=" + goldAmount + ", Wood=" + woodAmount +
-                            ", Stone=" + stoneAmount + ", Storage=" + storageSize);
+                    log.info(LOG_PREFIX + "Received initial resources: Gold=" + gold.getAmountG() +
+                            ", Wood=" + wood.getAmountW() +
+                            ", Stone=" + stone.getAmountS() +
+                            ", Storage=" + storage.getSize());
 
                 } catch (OntologyException | Codec.CodecException e) {
-                    log.severe("Failed to extract content from message: " + e.getMessage());
+                    log.severe(LOG_PREFIX + "Failed to extract content: " + e.getMessage());
                 }
-
             }
         }
     }

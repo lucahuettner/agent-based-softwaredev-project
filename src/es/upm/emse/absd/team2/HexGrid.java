@@ -17,7 +17,6 @@ public class HexGrid {
     private final int rows;
     private final int cols;
     private final Hex[][] grid;
-
     public HexGrid(int rows, int cols) {
         this.rows = rows;
         this.cols = cols;
@@ -74,15 +73,24 @@ public class HexGrid {
     public static class Hex {
         private final int row;
         private final int col;
+        private String resource;
+        private int amount;
+        private int goldPercentage;
 
         public Hex(int row, int col) {
             this.row = row;
             this.col = col;
         }
 
+        public void setResource(String resourceType, int resourceAmount, int goldPercentage) {
+            this.resource = resourceType;
+            this.amount = resourceAmount;
+            this.goldPercentage = goldPercentage;
+        }
+
         @Override
         public String toString() {
-            return "(" + row + "," + col + ")";
+            return "(" + row + "," + col + ") " + resource +" " + (resource != "Ground" ? "[" + amount + "]" : " ");
         }
     }
 }

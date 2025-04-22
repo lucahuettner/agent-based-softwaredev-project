@@ -90,7 +90,11 @@ public class HexGrid {
 
         @Override
         public String toString() {
-            return "(" + row + "," + col + ") " + resource +" " + (resource != "Ground" ? "[" + amount + "]" : " ");
+            String amountpossible = "";
+            if (!resource.equals("Ground")){
+                amountpossible = ": " + amount + " units,";
+            }
+            return "(" + row + "," + col + ") " + resource +" " + amountpossible + (goldPercentage == 0 ? "" : " gold: " + goldPercentage + "%");
         }
     }
 }

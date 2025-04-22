@@ -104,8 +104,8 @@ public class MapManager extends Agent {
                 int x = tile.get("x").asInt(); // column
                 int y = tile.get("y").asInt(); // row
 
-                if (mainMap.isHexPresent(y, x)) {
-                    HexGrid.Hex hex = mainMap.getHex(y, x);
+                if (mainMap.isHexPresent(x, y)) {
+                    HexGrid.Hex hex = mainMap.getHex(x, y);
                     String resource = tile.get("resource").asText();
                     int amount = tile.has("resource_amount") ? tile.get("resource_amount").asInt() : 0;
                     int gold = tile.has("gold_percentage") ? tile.get("gold_percentage").asInt() : 0;

@@ -21,8 +21,13 @@ import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.File;
+
 
 import static es.upm.emse.absd.Utils.ANSI_BLUE;
 
@@ -47,7 +52,8 @@ public class MapManager extends Agent {
         getContentManager().registerOntology(ontologyTeam2);
 
         registerInYellowPages();
-        createEmptyMap();
+        //createEmptyMap();
+        fillMapJson();
         addBehaviour(new HandleTribeRegisterInform());
         addBehaviour(new HandleLocationRequest());
     }
@@ -56,16 +62,17 @@ public class MapManager extends Agent {
         String[] dimensions = Utils.getConfigProperty("map_dimensions").split(",");
         mapHeight = Integer.parseInt(dimensions[0]);
         mapWidth = Integer.parseInt(dimensions[1]);
-
         mainMap = new HexGrid(mapHeight,mapWidth);
+    }
+
+    private void fillMapJson(){
+        loadMapFromJson("test-map.json");
         Coordinate coordinate = new Coordinate();
         coordinate.setXValue(mapWidth);
         coordinate.setYValue(mapHeight);
-        mainMap.printGrid();
         DistributeMap dm = new DistributeMap();
         dm.setMapSize(coordinate);
         informTribeControllerMapDimension(dm);
-
     }
 
     private void registerInYellowPages() {
@@ -76,14 +83,42 @@ public class MapManager extends Agent {
         }
     }
 
-    //TODO 4.1.7
-
     /**
      * reads content of all cells from the map file
      * and represents it
      */
-    private void representMapContents() {
+    private void loadMapFromJson(String pathToJson) {
+        ObjectMapper mapper = new ObjectMapper();
 
+        try {
+            JsonNode root = mapper.readTree(new File(pathToJson));
+
+            // Initialize dimensions and HexGrid
+            //may clash with config
+            mapHeight = root.get("mapHeight").asInt();
+            mapWidth = root.get("mapWidth").asInt();
+            mainMap = new HexGrid(mapHeight, mapWidth);
+
+            // Loop through tiles
+            for (JsonNode tile : root.get("tiles")) {
+                int x = tile.get("x").asInt(); // column
+                int y = tile.get("y").asInt(); // row
+
+                if (mainMap.isHexPresent(x, y)) {
+                    HexGrid.Hex hex = mainMap.getHex(x, y);
+                    String resource = tile.get("resource").asText();
+                    int amount = tile.has("resource_amount") ? tile.get("resource_amount").asInt() : 0;
+                    int gold = tile.has("gold_percentage") ? tile.get("gold_percentage").asInt() : 0;
+                    hex.setResource(resource, amount, gold);
+                    log.info("Tile at [" + x + "," + y + "], with resource : " + resource +", in amount : " + amount+ ", and with gold % : "+ gold);
+                } else {
+                    //System.out.printf("Skipping invalid hex at (%d,%d)%n", y, x);
+                }
+            }
+            mainMap.printGrid();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     private class HandleTribeRegisterInform extends CyclicBehaviour {

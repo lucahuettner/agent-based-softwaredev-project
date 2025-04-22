@@ -2,6 +2,8 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.DistributeMap;
+import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.HexGrid;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
@@ -56,7 +58,14 @@ public class MapManager extends Agent {
         mapWidth = Integer.parseInt(dimensions[1]);
 
         mainMap = new HexGrid(mapHeight,mapWidth);
+        Coordinate coordinate = new Coordinate();
+        coordinate.setXValue(mapWidth);
+        coordinate.setYValue(mapHeight);
         mainMap.printGrid();
+        DistributeMap dm = new DistributeMap();
+        dm.setMapSize(coordinate);
+        informTribeControllerMapDimension(dm);
+
     }
 
     private void registerInYellowPages() {
@@ -145,4 +154,22 @@ public class MapManager extends Agent {
             return tribeName.substring(0,5) + "-" + tribeName.charAt(5)+"-Initial-Position";
         }
     }
-}
+    private void informTribeControllerMapDimension(DistributeMap distributeMap) {
+        ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+        AID tribeController = new AID ("TribeController", AID.ISLOCALNAME);
+        informMsg.addReceiver(tribeController);
+        informMsg.setLanguage(codec.getName());
+        informMsg.setOntology(ontologyWOA.getName());
+        informMsg.setConversationId("inform-tribeController-mapDimension");
+        Coordinate coordinate = distributeMap.getMapSize();
+
+        try {
+            getContentManager().fillContent(informMsg, new Action(tribeController, coordinate));
+            send(informMsg);
+            log.info(LOG_PREFIX + "Inform TribeController about the map dimension "+ coordinate);
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to inform TribeController of map dimension: " + e.getMessage());
+        }
+    }
+
+  }

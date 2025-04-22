@@ -22,6 +22,7 @@ import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -56,16 +57,17 @@ public class MapManager extends Agent {
         fillMapJson();
         addBehaviour(new HandleTribeRegisterInform());
         addBehaviour(new HandleLocationRequest());
+        informGUIofCreationNewUnit();
     }
 
     private void createEmptyMap() {
         String[] dimensions = Utils.getConfigProperty("map_dimensions").split(",");
         mapHeight = Integer.parseInt(dimensions[0]);
         mapWidth = Integer.parseInt(dimensions[1]);
-        mainMap = new HexGrid(mapHeight,mapWidth);
+        mainMap = new HexGrid(mapHeight, mapWidth);
     }
 
-    private void fillMapJson(){
+    private void fillMapJson() {
         loadMapFromJson("test-map.json");
         Coordinate coordinate = new Coordinate();
         coordinate.setXValue(mapWidth);
@@ -110,7 +112,7 @@ public class MapManager extends Agent {
                     int amount = tile.has("resource_amount") ? tile.get("resource_amount").asInt() : 0;
                     int gold = tile.has("gold_percentage") ? tile.get("gold_percentage").asInt() : 0;
                     hex.setResource(resource, amount, gold);
-                    log.info("Tile at [" + x + "," + y + "], with resource : " + resource +", in amount : " + amount+ ", and with gold % : "+ gold);
+                    log.info("Tile at [" + x + "," + y + "], with resource : " + resource + ", in amount : " + amount + ", and with gold % : " + gold);
                 } else {
                     //System.out.printf("Skipping invalid hex at (%d,%d)%n", y, x);
                 }
@@ -186,12 +188,13 @@ public class MapManager extends Agent {
         }
 
         private String createDimensionsUtilsRequest(String tribeName) {
-            return tribeName.substring(0,5) + "-" + tribeName.charAt(5)+"-Initial-Position";
+            return tribeName.substring(0, 5) + "-" + tribeName.charAt(5) + "-Initial-Position";
         }
     }
+
     private void informTribeControllerMapDimension(DistributeMap distributeMap) {
         ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
-        AID tribeController = new AID ("TribeController", AID.ISLOCALNAME);
+        AID tribeController = new AID("TribeController", AID.ISLOCALNAME);
         informMsg.addReceiver(tribeController);
         informMsg.setLanguage(codec.getName());
         informMsg.setOntology(ontologyWOA.getName());
@@ -201,10 +204,37 @@ public class MapManager extends Agent {
         try {
             getContentManager().fillContent(informMsg, new Action(tribeController, coordinate));
             send(informMsg);
-            log.info(LOG_PREFIX + "Inform TribeController about the map dimension "+ coordinate);
+            log.info(LOG_PREFIX + "Inform TribeController about the map dimension " + coordinate);
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to inform TribeController of map dimension: " + e.getMessage());
         }
     }
 
-  }
+    private void informGUIofCreationNewUnit() {
+            try {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode root = mapper.readTree(new File("test-map.json"));
+                JsonNode positionsNode = root.get("initialPositions");
+                for (JsonNode posNode : positionsNode) {
+                    int x = posNode.get("x").asInt();
+                    int y = posNode.get("y").asInt();
+
+                    // Build coordinate for message
+                    Coordinate coord = new Coordinate();
+                    coord.setXValue(x);
+                    coord.setYValue(y);
+
+                    // Build and send message to GUI
+                    ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+                    msg.addReceiver(new AID("UIHelper",AID.ISLOCALNAME)); // replace with the actual AID of the GUI agent
+                    msg.setLanguage(codec.getName());
+                    msg.setOntology(ontologyTeam2.getName());
+                    msg.setContent(coord.toString());
+                    send(msg);
+                    log.info(LOG_PREFIX + "Send initial Position of tribes to UIHelper");
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+}

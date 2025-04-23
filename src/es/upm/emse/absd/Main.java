@@ -2,9 +2,6 @@ package es.upm.emse.absd;
 
 import static es.upm.emse.absd.Utils.*;
 
-import es.upm.emse.absd.team0.agents.platform.AgPlatform;
-import es.upm.emse.absd.team0.agents.tribe.AgTribe;
-
 import es.upm.emse.absd.team2.agents.platform.*;
 import es.upm.emse.absd.team2.agents.tribe.TribeController;
 import jade.Boot;

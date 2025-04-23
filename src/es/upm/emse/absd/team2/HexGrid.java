@@ -14,7 +14,9 @@ import lombok.Getter;
  */
 public class HexGrid {
 
+    @Getter
     private final int rows;
+    @Getter
     private final int cols;
     private final Hex[][] grid;
     public HexGrid(int rows, int cols) {

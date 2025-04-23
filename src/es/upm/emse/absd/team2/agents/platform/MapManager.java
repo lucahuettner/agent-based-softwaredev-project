@@ -3,9 +3,9 @@ package es.upm.emse.absd.team2.agents.platform;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.DistributeMap;
-import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.HexGrid;
+import es.upm.emse.absd.team2.HexGrid.Hex;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -19,10 +19,10 @@ import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import lombok.Data;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -44,7 +44,7 @@ public class MapManager extends Agent {
     private int mapHeight;
     private int mapWidth;
 
-    private Map<String, AID> registeredTribes = new HashMap<>();
+    private Map<String, TribeData> registeredTribes = new HashMap<>();
 
     @Override
     protected void setup() {
@@ -123,6 +123,28 @@ public class MapManager extends Agent {
         }
     }
 
+    private Hex getInitialTribePosition(int tribeNumber) {
+
+        String pathToJson = "test-map.json";
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            JsonNode root = mapper.readTree(new File(pathToJson));
+            JsonNode positions = root.path("initialPositions");
+
+            if (tribeNumber >= 0 && tribeNumber < positions.size()) {
+                JsonNode position = positions.get(tribeNumber);
+
+                return mainMap.getHex(
+                        position.path("x").asInt(),
+                        position.path("y").asInt()
+                );
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null; // or throw exception
+    }
+
     private class HandleTribeRegisterInform extends CyclicBehaviour {
         @Override
         public void action() {
@@ -140,7 +162,9 @@ public class MapManager extends Agent {
 
                         AID tribeAID = info.getTribeAID();
                         log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
-                        registeredTribes.put(tribeAID.getLocalName(), tribeAID);
+                        int tribeNumber = Character.getNumericValue(tribeAID.getLocalName().charAt(5));
+                        Hex initialPosition = getInitialTribePosition(tribeNumber);
+                        registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -167,10 +191,9 @@ public class MapManager extends Agent {
                             act.getAction() instanceof RequestUnitDimensions request) {
 
                         //TODO change tribe identification
-                        String utilsRequest = createDimensionsUtilsRequest(request.getTribeName());
-
-                        String dimensions = Utils.getConfigProperty(utilsRequest);
+                        String dimensions = registeredTribes.get(request.getTribeName()).getPosition().getRow() + "," + registeredTribes.get(request.getTribeName()).getPosition().getCol();
                         ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
+
                         reply.setOntology(ontologyTeam2.getName());
                         reply.setLanguage(codec.getName());
                         reply.addReceiver(msg.getSender());
@@ -185,10 +208,6 @@ public class MapManager extends Agent {
                     e.printStackTrace();
                 }
             }
-        }
-
-        private String createDimensionsUtilsRequest(String tribeName) {
-            return tribeName.substring(0, 5) + "-" + tribeName.charAt(5) + "-Initial-Position";
         }
     }
 
@@ -237,4 +256,16 @@ public class MapManager extends Agent {
                 e.printStackTrace();
             }
         }
+
+    @Data
+    public class TribeData {
+        private AID aid;
+        private Hex position;
+
+        public TribeData(AID tribeAID, Hex position) {
+            this.aid = tribeAID;
+            this.position = position;
+        }
+    }
+
 }

@@ -9,6 +9,7 @@ import es.upm.emse.absd.ontology.actions.DistributeMap;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.HexGrid;
+import es.upm.emse.absd.team2.agents.tribe.TribeController;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -20,6 +21,7 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
@@ -56,11 +58,47 @@ public class MapManager extends Agent {
         getContentManager().registerOntology(ontologyTeam2);
 
         registerInYellowPages();
+
+
         //createEmptyMap();
         fillMapJson();
         addBehaviour(new HandleTribeRegisterInform());
         addBehaviour(new HandleLocationRequest());
-        informGUIofCreationNewUnit();
+
+        subscribeToPhaseManager();
+    }
+
+    private void subscribeToPhaseManager() {
+        AID[] phaseManagers = Utils.searchDF(this, "PhaseManager");
+        if (phaseManagers != null && phaseManagers.length > 0) {
+            AID phaseManager = phaseManagers[0];
+
+            ACLMessage subscription = new ACLMessage(ACLMessage.SUBSCRIBE);
+            subscription.addReceiver(phaseManager);
+            subscription.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
+            send(subscription);
+
+            log.info(LOG_PREFIX + "Subscribed to PhaseManager for phase updates.");
+
+            // Add the behaviour to handle notifications
+            addBehaviour(new WaitForRegistrationEnd());
+        } else {
+            log.warning(LOG_PREFIX + "PhaseManager not found. Cannot subscribe.");
+        }
+    }
+
+    private class WaitForRegistrationEnd extends CyclicBehaviour {
+        @Override
+        public void action() {
+            ACLMessage msg = receive(MessageTemplate.MatchContent("End of registration phase"));
+            if (msg != null) {
+                log.info(LOG_PREFIX + "Received end of registration phase. Informing GUI of unit creation.");
+                informGUIofCreationNewUnit();
+                myAgent.removeBehaviour(this); // We're done with this behaviour
+            } else {
+                block();
+            }
+        }
     }
 
     private void createEmptyMap() {
@@ -89,8 +127,7 @@ public class MapManager extends Agent {
     }
 
     /**
-     * reads content of all cells from the map file
-     * and represents it
+     * reads content of all cells from the map file and represents it
      */
     private void loadMapFromJson(String pathToJson) {
         ObjectMapper mapper = new ObjectMapper();

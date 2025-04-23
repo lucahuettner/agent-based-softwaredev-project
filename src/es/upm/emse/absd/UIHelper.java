@@ -71,4 +71,18 @@ public class UIHelper {
     public static void endGame(){
         sendPostRequest("/api/end", "");
     }
+
+    public static void notifyUnitCreated(int x, int y) {
+        ObjectNode unitNode = mapper.createObjectNode();
+        unitNode.put("x", x);
+        unitNode.put("y", y);
+
+        try {
+            String json = mapper.writeValueAsString(unitNode);
+            sendPostRequest("/api/agent/create", json);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+    }
+
 }

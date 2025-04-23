@@ -246,7 +246,8 @@ public class MapManager extends Agent {
                     Coordinate coord = new Coordinate();
                     coord.setXValue(x);
                     coord.setYValue(y);
-                    UIHelper.notifyUnitCreated(x,y);
+                    //TODO: Needs to be updated
+                    // UIHelper.notifyUnitCreated(1, 1, x,y);
                     log.info(LOG_PREFIX + "Send initial Position of tribes to UIHelper");
                 }
             } catch (IOException e) {

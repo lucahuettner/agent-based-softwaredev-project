@@ -72,8 +72,10 @@ public class UIHelper {
         sendPostRequest("/api/end", "");
     }
 
-    public static void notifyUnitCreated(int x, int y) {
+    public static void notifyUnitCreated(int tribeId, int unitId, int x, int y) {
         ObjectNode unitNode = mapper.createObjectNode();
+        unitNode.put("player_id", tribeId);
+        unitNode.put("agent_id", unitId);
         unitNode.put("x", x);
         unitNode.put("y", y);
 

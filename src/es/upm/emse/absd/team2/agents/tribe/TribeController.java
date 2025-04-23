@@ -63,8 +63,6 @@ public class TribeController extends Agent {
         TODO: Need to fix it by either filtering only for the right informs somehow or only starting after
         */
         //Add behaviour to receive notification about end of registration/match
-        //addBehaviour(EoR);
-        //addBehaviour(EoM);
         AID phaManager = sendPhaseChangeRequest();
         addBehaviour(new ReceivePhaseChangeResponse(phaManager));
     }
@@ -281,35 +279,4 @@ public class TribeController extends Agent {
             }
         }
     }
-
-/*    CyclicBehaviour EoR = new CyclicBehaviour() {
-        public void action() {
-            // TODO: Needs fixing, currently catches all Informs also those of other behaviours
-            MessageTemplate mtr = MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchContent("End of registration phase")  // Match the ontology set in the accountant
-            );
-            ACLMessage msg = blockingReceive(mtr);
-            if (msg !=null) {
-                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of registration notification");
-//            } else {
-//                block(); // Bloque le comportement jusqu'à l'arrivée d'un nouveau message m
-                }
-        }
-    };
-
-    CyclicBehaviour EoM = new CyclicBehaviour() {
-        public void action() {
-            // TODO: Needs fixing, currently catches all Informs also those of other behaviours
-            MessageTemplate mtm = MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchContent("End of match phase")  // Match the ontology set in the accountant
-            );
-            ACLMessage msg = blockingReceive(mtm);
-            if (msg != null) {
-                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
-            }
-        }
-    };
-*/
 }

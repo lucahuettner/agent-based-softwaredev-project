@@ -2,6 +2,7 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
@@ -18,7 +19,9 @@ import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import static es.upm.emse.absd.Utils.ANSI_YELLOW;
 
@@ -31,6 +34,8 @@ public class UnitManager extends Agent {
 
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
+    // Maps tribe name to list of their unit AIDs
+    private final Map<String, List<AID>> tribeUnits = new HashMap<>();
 
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
@@ -109,6 +114,10 @@ public class UnitManager extends Agent {
                 AssignNewUnit assignNewUnit = new AssignNewUnit();
                 assignNewUnit.setUnitID(unitAID);
 
+                // Store in tribeUnits map
+                tribeUnits.computeIfAbsent(tribeName, k -> new ArrayList<>()).add(unitAID);
+
+
                 //TODO set base location ?
                 ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
                 informMsg.addReceiver(tribeControllerAID);
@@ -125,9 +134,45 @@ public class UnitManager extends Agent {
 
                 informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
 
+                // Inform the UnitController about the new unit and allocate initial position
+                String cleanTribeName = tribeName.replace("Controller", "");
+                sendAllocateUnitToUnitController(cleanTribeName, unitAID, baseLocation);
+
             }
         }
     }
+
+    private void sendAllocateUnitToUnitController(String tribeName, AID unitAID, Coordinate baseLocation) {
+        // Search for the UnitController
+        AID[] unitControllers = Utils.searchDF(this, "UnitController_" + tribeName); // Use appropriate naming convention
+
+        if (unitControllers != null && unitControllers.length > 0) {
+            AID unitControllerAID = unitControllers[0]; // Take the first found (or handle multiple if needed)
+
+            // Create the AllocateUnit action with both unitAID and initialPosition
+            AllocateUnit allocateUnit = new AllocateUnit();
+            allocateUnit.setInitialPosition(baseLocation);  // Set the initial position
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(unitControllerAID); // Send to the correct UnitController AID
+            msg.setConversationId("allocate-unit");
+
+            msg.setLanguage(codec.getName());
+            msg.setOntology(ontology.getName());
+
+            try {
+                getContentManager().fillContent(msg, new Action(unitControllerAID, allocateUnit));
+                send(msg);
+                log.info(LOG_PREFIX + "Informed UnitController about new unit allocation for unit " + unitAID.getLocalName() + " of tribe " + tribeName);
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to send allocation message to UnitController: " + e.getMessage());
+            }
+        } else {
+            log.severe(LOG_PREFIX + "Could not find any UnitController for tribe: " + tribeName);
+        }
+    }
+
+
 
     private void informTribeAccountantNewUnitCreated(String tribeName, AssignNewUnit assignNewUnit) {
         AID[] unitManagers = Utils.searchDF(this, "TribeAccountant");

@@ -7,6 +7,7 @@ import es.upm.emse.absd.team0.agents.tribe.AgTribe;
 
 import es.upm.emse.absd.team2.agents.platform.*;
 import es.upm.emse.absd.team2.agents.tribe.TribeController;
+import es.upm.emse.absd.team2.agents.tribe.UnitController_Tribe2;
 import jade.Boot;
 import jade.core.Profile;
 import jade.core.ProfileImpl;
@@ -62,6 +63,7 @@ public class Main {
 
         try {
             cc.createNewAgent("Tribe2Controller", TribeController.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("UnitController_Tribe2", UnitController_Tribe2.class.getName(), null).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating my tribe agents!!!");
             e.printStackTrace();

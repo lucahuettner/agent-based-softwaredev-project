@@ -1,5 +1,8 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.DistributeMap;
@@ -29,7 +32,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
 
-
+import static es.upm.emse.absd.UIHelper.sendPostRequest;
 import static es.upm.emse.absd.Utils.ANSI_BLUE;
 
 @Log
@@ -210,6 +213,7 @@ public class MapManager extends Agent {
         }
     }
 
+
     private void informGUIofCreationNewUnit() {
             try {
                 ObjectMapper mapper = new ObjectMapper();
@@ -223,14 +227,7 @@ public class MapManager extends Agent {
                     Coordinate coord = new Coordinate();
                     coord.setXValue(x);
                     coord.setYValue(y);
-
-                    // Build and send message to GUI
-                    ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-                    msg.addReceiver(new AID("UIHelper",AID.ISLOCALNAME)); // replace with the actual AID of the GUI agent
-                    msg.setLanguage(codec.getName());
-                    msg.setOntology(ontologyTeam2.getName());
-                    msg.setContent(coord.toString());
-                    send(msg);
+                    UIHelper.notifyUnitCreated(x,y);
                     log.info(LOG_PREFIX + "Send initial Position of tribes to UIHelper");
                 }
             } catch (IOException e) {

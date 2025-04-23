@@ -162,7 +162,7 @@ public class MapManager extends Agent {
         }
     }
 
-    private Hex getInitialTribePosition(int tribeNumber) {
+    private HexGrid.Hex getInitialTribePosition(int tribeNumber) {
 
         String pathToJson = "test-map.json";
         ObjectMapper mapper = new ObjectMapper();
@@ -202,7 +202,7 @@ public class MapManager extends Agent {
                         AID tribeAID = info.getTribeAID();
                         log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
                         int tribeNumber = Character.getNumericValue(tribeAID.getLocalName().charAt(5));
-                        Hex initialPosition = getInitialTribePosition(tribeNumber);
+                        HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
                         registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
                     }
                 } catch (Exception e) {
@@ -283,7 +283,7 @@ public class MapManager extends Agent {
                     coord.setXValue(x);
                     coord.setYValue(y);
                     //TODO: Needs to be updated
-                    // UIHelper.notifyUnitCreated(1, 1, x,y);
+                    UIHelper.notifyUnitCreated(1, 1, x,y);
                     log.info(LOG_PREFIX + "Send initial Position of tribes to UIHelper");
                 }
             } catch (IOException e) {
@@ -294,9 +294,9 @@ public class MapManager extends Agent {
     @Data
     public class TribeData {
         private AID aid;
-        private Hex position;
+        private HexGrid.Hex position;
 
-        public TribeData(AID tribeAID, Hex position) {
+        public TribeData(AID tribeAID, HexGrid.Hex position) {
             this.aid = tribeAID;
             this.position = position;
         }

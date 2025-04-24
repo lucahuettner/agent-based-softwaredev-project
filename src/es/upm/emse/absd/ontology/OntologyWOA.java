@@ -47,6 +47,24 @@ public class OntologyWOA extends Ontology
     public static final String DISTRIBUTE_MAP = "distributeMap";
     public static final String MAP_SIZE = "mapSize";
 
+    public static final String CELL = "cell";
+    public static final String COORD = "coord";
+    public static final String CONTENT = "content";
+
+    public static final String DIRECTION = "direction";
+    public static final String DIR = "dir";
+
+    public static final String DESTINATION = "destination";
+    public static final String NEW_DEST = "newDest";
+
+    public static final String MOVE = "move";
+    public static final String DEST = "dest";
+
+    public static final String REVEAL_CELL = "revealCell";
+    public static final String CELL_CONTENT = "cellContent";
+
+    public static final String COLLECT_RESOURCE = "collectResource";
+
     private OntologyWOA() {
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
         try
@@ -70,6 +88,15 @@ public class OntologyWOA extends Ontology
             ConceptSchema coordinateSchema = new ConceptSchema(COORDINATE);
             add(coordinateSchema, Coordinate.class);
 
+            ConceptSchema directionSchema = new ConceptSchema(DIRECTION);
+            add(directionSchema, Direction.class);
+
+            ConceptSchema destinationSchema = new ConceptSchema(DESTINATION);
+            add(destinationSchema, Destination.class);
+
+            ConceptSchema cellSchema = new ConceptSchema(CELL);
+            add(cellSchema, Cell.class);
+
             // adding AgentAction(s)
             AgentActionSchema registerSchema = new AgentActionSchema(REGISTER);
             add(registerSchema, Register.class);
@@ -88,6 +115,15 @@ public class OntologyWOA extends Ontology
 
             AgentActionSchema distributeMapSchema = new AgentActionSchema(DISTRIBUTE_MAP);
             add(distributeMapSchema, DistributeMap.class);
+
+            AgentActionSchema moveSchema = new AgentActionSchema(MOVE);
+            add(moveSchema, Move.class);
+
+            AgentActionSchema collectResourceSchema = new AgentActionSchema(COLLECT_RESOURCE);
+            add(collectResourceSchema, CollectResource.class);
+
+            AgentActionSchema revealCellSchema = new AgentActionSchema(REVEAL_CELL);
+            add(revealCellSchema, RevealCell.class);
 
             // adding fields
             woodSchema.add(WOOD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
@@ -109,6 +145,18 @@ public class OntologyWOA extends Ontology
             allocateUnitSchema.add(INITIAL_POSITION, coordinateSchema, ObjectSchema.MANDATORY);
 
             distributeMapSchema.add(MAP_SIZE, coordinateSchema, ObjectSchema.MANDATORY);
+
+            directionSchema.add(DIR, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+
+            destinationSchema.add(NEW_DEST, coordinateSchema, ObjectSchema.MANDATORY);
+
+            cellSchema.add(COORD, coordinateSchema, ObjectSchema.MANDATORY);
+            cellSchema.add(CONTENT, (TermSchema) getSchema(BasicOntology.STRING), ObjectSchema.MANDATORY);
+
+            moveSchema.add(DEST, directionSchema, ObjectSchema.MANDATORY);
+
+            revealCellSchema.add(CELL_CONTENT, cellSchema, ObjectSchema.MANDATORY);
+
         }
         catch (java.lang.Exception e)
         {

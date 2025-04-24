@@ -8,20 +8,12 @@ import jade.content.AgentAction;
 import lombok.Getter;
 import lombok.Setter;
 
+@Getter
+@Setter
 public class InformInitialResources implements AgentAction {
-    @Getter
-    @Setter
-    public Wood wood;
 
-    @Getter
-    @Setter
-    public Gold gold;
-
-    @Getter
-    @Setter
-    public Stone stone;
-
-    @Getter
-    @Setter
-    public StorageCapacity storageCapacity;
+    private Wood wood;
+    private Gold gold;
+    private Stone stone;
+    private StorageCapacity storageCapacity;
 }

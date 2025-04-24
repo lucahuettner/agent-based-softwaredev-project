@@ -18,7 +18,7 @@ import jade.proto.SubscriptionInitiator;
 import lombok.extern.java.Log;
 
 @Log
-public class UnitController_Tribe extends Agent {
+public class UnitController extends Agent {
     private static final String LOG_PREFIX = Utils.ANSI_GREEN + "UnitController: ";
     private final Codec codec = new SLCodec();
     private final Ontology ontology = OntologyWOA.getInstance();

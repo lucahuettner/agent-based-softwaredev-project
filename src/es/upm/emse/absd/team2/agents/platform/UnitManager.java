@@ -108,7 +108,7 @@ public class UnitManager extends Agent {
         }
 
         private void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
-            createUnitControllerForTribe(tribeName);
+
             for (int i = 1; i <= 3; i++) {
                 String unitName = tribeName + "_unit" + i;
                 AID unitAID = new AID(unitName, AID.ISLOCALNAME);
@@ -137,33 +137,33 @@ public class UnitManager extends Agent {
                 informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
 
                 // Inform the UnitController about the new unit and allocate initial position
-                sendAllocateUnitToUnitController(tribeName, unitAID, baseLocation);
                 informMapManagerNewUnitCreated(unitAID, baseLocation);
+                createUnitControllerForTribe(unitName);
+                sendAllocateUnitToUnitController(unitName, unitAID, baseLocation);
 
             }
         }
     }
 
-    private void createUnitControllerForTribe(String tribeName) {
-        String agentName = "UnitController_" + tribeName;
+    private void createUnitControllerForTribe(String unitName) {
+        String agentName = "UnitController_" + unitName;
 
         try {
             jade.wrapper.AgentController controller = getContainerController().createNewAgent(
                     agentName,
-                    "es.upm.emse.absd.team2.agents.tribe.UnitController_Tribe", // full class name
-                    new Object[]{tribeName} // pass tribe name as constructor argument
+                    "es.upm.emse.absd.team2.agents.tribe.UnitController", // full class name
+                    new Object[]{unitName} // pass tribe name as constructor argument
             );
             controller.start();
-            log.info(LOG_PREFIX + "Spawned UnitController agent for tribe " + tribeName);
+            log.info(LOG_PREFIX + "Spawned UnitController agent for unit " + unitName);
         } catch (Exception e) {
-            log.severe(LOG_PREFIX + "Failed to create UnitController for tribe " + tribeName + ": " + e.getMessage());
+            log.severe(LOG_PREFIX + "Failed to create UnitController for unit " + unitName + ": " + e.getMessage());
         }
     }
 
-    private void sendAllocateUnitToUnitController(String tribeName, AID unitAID, Coordinate baseLocation) {
-        AID unitControllerAID = new AID("UnitController_" + tribeName, AID.ISLOCALNAME);
+    private void sendAllocateUnitToUnitController(String unitName, AID unitAID, Coordinate baseLocation) {
+        AID unitControllerAID = new AID("UnitController_" + unitName, AID.ISLOCALNAME);
 
-        // Create the AllocateUnit action and set initial position
         AllocateUnit allocateUnit = new AllocateUnit();
         allocateUnit.setInitialPosition(baseLocation);
 
@@ -176,11 +176,12 @@ public class UnitManager extends Agent {
         try {
             getContentManager().fillContent(msg, new Action(unitControllerAID, allocateUnit));
             send(msg);
-            log.info(LOG_PREFIX + "Informed UnitController about new unit allocation for unit " + unitAID.getLocalName() + " of tribe " + tribeName);
+            log.info(LOG_PREFIX + "Informed UnitController_" + unitName + " about unit allocation.");
         } catch (Exception e) {
-            log.severe(LOG_PREFIX + "Failed to send allocation message to UnitController: " + e.getMessage());
+            log.severe(LOG_PREFIX + "Failed to send allocation message to UnitController_" + unitName + ": " + e.getMessage());
         }
     }
+
 
     private void informMapManagerNewUnitCreated(AID unitAID, Coordinate baseLocation) {
         AID[] mapManagers = Utils.searchDF(this, "MapManager");

@@ -28,7 +28,7 @@ import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class TribeController extends Agent {
-    private static final String LOG_PREFIX = ANSI_PURPLE + "TribeController: ";
+    private static final String LOG_PREFIX = ANSI_ORANGE + "TribeController: ";
 
     private final Codec codec = new SLCodec();
     private final Ontology ontology = OntologyWOA.getInstance();
@@ -49,7 +49,7 @@ public class TribeController extends Agent {
         AID regManager = sendRegisterRequest();
         addBehaviour(new ReceiveRegistrationResponse(regManager));
 
-        AID[] accountants = Utils.searchDF(this, "TribeAccountant");
+        AID[] accountants = Utils.searchDF(this, TRIBE_ACCOUNTANT);
         if (accountants != null && accountants.length > 0) {
             tribeAccountant = accountants[0];
             log.info(LOG_PREFIX + "TribeAccountant found: " + tribeAccountant.getLocalName());
@@ -74,7 +74,7 @@ public class TribeController extends Agent {
     }
 
     private AID sendRegisterRequest() {
-        AID[] registrationManagers = Utils.searchDF(this, "RegistrationManager");
+        AID[] registrationManagers = Utils.searchDF(this, REGISTRATION_MANAGER);
 
         if (registrationManagers != null && registrationManagers.length > 0) {
             log.info(LOG_PREFIX + "RegistrationManager found.");
@@ -153,7 +153,7 @@ public class TribeController extends Agent {
     // Phase Change
 
     private AID sendPhaseChangeRequest() {
-        AID[] phaseManagers = Utils.searchDF(this, "PhaseManager");
+        AID[] phaseManagers = Utils.searchDF(this, PHASE_MANAGER);
 
         if (phaseManagers != null && phaseManagers.length > 0) {
             log.info(LOG_PREFIX + "PhaseManager found.");

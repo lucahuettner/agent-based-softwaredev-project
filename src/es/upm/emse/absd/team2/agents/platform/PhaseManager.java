@@ -108,7 +108,7 @@ public class PhaseManager extends Agent {
 
     private void registerInYellowPages() {
         // Register the service
-        if (Utils.register(this, "PhaseManager")) {
+        if (Utils.register(this, PHASE_MANAGER)) {
             log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");

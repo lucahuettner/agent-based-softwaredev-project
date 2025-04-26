@@ -19,13 +19,14 @@ import lombok.extern.java.Log;
 
 @Log
 public class UnitController extends Agent {
-    private static final String LOG_PREFIX = Utils.ANSI_GREEN + "UnitController: ";
+    private String LOG_PREFIX;
     private final Codec codec = new SLCodec();
     private final Ontology ontology = OntologyWOA.getInstance();
     private String tribeName = "Unknown";
 
     @Override
     protected void setup() {
+        LOG_PREFIX = Utils.ANSI_ORANGE + this.getLocalName() + ": ";
 
         Object[] args = getArguments();
         if (args != null && args.length > 0 && args[0] instanceof String) {
@@ -55,7 +56,7 @@ public class UnitController extends Agent {
     }
 
     private AID sendPhaseChangeRequest() {
-        AID[] phaseManagers = Utils.searchDF(this, "PhaseManager");
+        AID[] phaseManagers = Utils.searchDF(this, Utils.PHASE_MANAGER);
 
         if (phaseManagers != null && phaseManagers.length > 0) {
             log.info(LOG_PREFIX + "PhaseManager found.");

@@ -24,14 +24,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import static es.upm.emse.absd.Utils.ANSI_YELLOW;
 
 @Log
 public class UnitManager extends Agent {
     private final Codec codec = new SLCodec();
     private final Ontology ontology = OntologyWOA.getInstance();
 
-    private static final String LOG_PREFIX = Utils.ANSI_YELLOW + "UnitManager: ";
+    private static final String LOG_PREFIX = Utils.ANSI_RED + "UnitManager: ";
 
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
@@ -182,9 +181,8 @@ public class UnitManager extends Agent {
         }
     }
 
-
     private void informMapManagerNewUnitCreated(AID unitAID, Coordinate baseLocation) {
-        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+        AID[] mapManagers = Utils.searchDF(this, Utils.MAP_MANAGER);
 
         if (mapManagers != null && mapManagers.length > 0) {
             AID mapManager = mapManagers[0];
@@ -211,7 +209,7 @@ public class UnitManager extends Agent {
 
 
     private void informTribeAccountantNewUnitCreated(String tribeName, AssignNewUnit assignNewUnit) {
-        AID[] unitManagers = Utils.searchDF(this, "TribeAccountant");
+        AID[] unitManagers = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
 
         if (unitManagers != null && unitManagers.length > 0) {
             AID tribeAccountant = unitManagers[0];
@@ -233,7 +231,7 @@ public class UnitManager extends Agent {
     }
 
     private void registerInYellowPages() {
-        if (Utils.register(this, "UnitManager")) {
+        if (Utils.register(this, Utils.UNIT_MANAGER)) {
             log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
@@ -241,7 +239,7 @@ public class UnitManager extends Agent {
     }
 
     private void requestInitialLocation(String tribeName, AID tribeControllerAID) {
-        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+        AID[] mapManagers = Utils.searchDF(this, Utils.MAP_MANAGER);
 
         if (mapManagers.length > 0) {
             AID mapManager = mapManagers[0];

@@ -31,7 +31,7 @@ import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class TribeAccountant extends Agent {
-    private static final String LOG_PREFIX = ANSI_CYAN + "TribeAccountant: ";
+    private static final String LOG_PREFIX = ANSI_PURPLE + "TribeAccountant: ";
 
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
@@ -69,7 +69,7 @@ public class TribeAccountant extends Agent {
 
     private void registerInYellowPages() {
         // Register the service
-        if (Utils.register(this, "TribeAccountant")) {
+        if (Utils.register(this, TRIBE_ACCOUNTANT)) {
             log.info("Tribe Accountant service registered in Yellow Pages.");
         } else {
             log.severe("Failed to register Tribe Accountant service in Yellow Pages.");
@@ -119,7 +119,7 @@ public class TribeAccountant extends Agent {
             );
             ACLMessage msg = blockingReceive(mtm);
             if (msg != null) {
-                log.info(ANSI_GREEN + this.getAgent().getLocalName() + " received end of match notification");
+                log.info(LOG_PREFIX + this.getAgent().getLocalName() + " received end of match notification");
             }
         }
     };

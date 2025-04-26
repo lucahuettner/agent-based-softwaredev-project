@@ -29,7 +29,7 @@ import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class RegistrationManager extends Agent {
-    private static final String LOG_PREFIX = ANSI_RED + "RegistrationManager: ";
+    private static final String LOG_PREFIX = ANSI_GREEN + "RegistrationManager: ";
 
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
@@ -55,7 +55,7 @@ public class RegistrationManager extends Agent {
     }
 
     private void registerInYellowPages() {
-        if (Utils.register(this, "RegistrationManager")) {
+        if (Utils.register(this, REGISTRATION_MANAGER)) {
             log.info("Registration Manager service registered in Yellow Pages.");
         } else {
             log.severe("Failed to register Registration Manager service in Yellow Pages.");
@@ -138,7 +138,7 @@ public class RegistrationManager extends Agent {
     }
 
     private void sendInformToUnitManager(String tribeName, AID tribeAID) {
-        AID[] unitManagers = Utils.searchDF(this, "UnitManager");
+        AID[] unitManagers = Utils.searchDF(this, UNIT_MANAGER);
 
         if (unitManagers != null && unitManagers.length > 0) {
             AID unitManager = unitManagers[0]; // Take the first found
@@ -158,7 +158,7 @@ public class RegistrationManager extends Agent {
     }
 
     private void sendInformToAccountant(AID tribeAID) {
-        AID[] accountants = Utils.searchDF(this, "TribeAccountant");
+        AID[] accountants = Utils.searchDF(this, TRIBE_ACCOUNTANT);
 
         if (accountants != null && accountants.length > 0) {
             AID accountant = accountants[0]; // Take the first match
@@ -184,7 +184,7 @@ public class RegistrationManager extends Agent {
         }
     }
     private void sendInformToMapManager(AID tribeAID) {
-        AID[] mapManagers = Utils.searchDF(this, "MapManager");
+        AID[] mapManagers = Utils.searchDF(this, MAP_MANAGER);
 
         if (mapManagers != null && mapManagers.length > 0) {
             AID mapManager = mapManagers[0];
@@ -212,7 +212,7 @@ public class RegistrationManager extends Agent {
 
     //Phase Change
     private AID sendPhaseChangeRequest() {
-        AID[] phaseManagers = Utils.searchDF(this, "PhaseManager");
+        AID[] phaseManagers = Utils.searchDF(this, PHASE_MANAGER);
 
         if (phaseManagers != null && phaseManagers.length > 0) {
             log.info(LOG_PREFIX + "PhaseManager found.");

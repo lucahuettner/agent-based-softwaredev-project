@@ -1,15 +1,11 @@
 package es.upm.emse.absd.team2.agents.platform;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.DistributeMap;
-import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.HexGrid;
-import es.upm.emse.absd.team2.agents.tribe.TribeController;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -28,20 +24,20 @@ import lombok.Data;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
 
-import static es.upm.emse.absd.UIHelper.sendPostRequest;
-import static es.upm.emse.absd.Utils.ANSI_BLUE;
+
+import static es.upm.emse.absd.Utils.ANSI_YELLOW;
+import static es.upm.emse.absd.Utils.PHASE_MANAGER;
 
 @Log
 public class MapManager extends Agent {
 
-    private static final String LOG_PREFIX = ANSI_BLUE + "MapManager: ";
+    private static final String LOG_PREFIX = ANSI_YELLOW + "MapManager: ";
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
@@ -68,7 +64,7 @@ public class MapManager extends Agent {
     }
 
     private void subscribeToPhaseManager() {
-        AID[] phaseManagers = Utils.searchDF(this, "PhaseManager");
+        AID[] phaseManagers = Utils.searchDF(this, PHASE_MANAGER);
         if (phaseManagers != null && phaseManagers.length > 0) {
             AID phaseManager = phaseManagers[0];
 
@@ -118,7 +114,7 @@ public class MapManager extends Agent {
     }
 
     private void registerInYellowPages() {
-        if (Utils.register(this, "MapManager")) {
+        if (Utils.register(this, Utils.MAP_MANAGER)) {
             log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");

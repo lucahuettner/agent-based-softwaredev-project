@@ -9,11 +9,8 @@ import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
 
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.Properties;
-import java.util.Random;
 
 
 public final class Utils {
@@ -29,12 +26,28 @@ public final class Utils {
     public static final String ANSI_RESET = "\u001B[0m";
     public static final String ANSI_BLACK = "\u001B[30m";
     public static final String ANSI_RED = "\u001B[31m";
-    public static final String ANSI_GREEN = "\u001B[32m";
-    public static final String ANSI_YELLOW = "\u001B[33m";
-    public static final String ANSI_BLUE = "\u001B[34m";
-    public static final String ANSI_PURPLE = "\u001B[35m";
-    public static final String ANSI_CYAN = "\u001B[36m";
+    public static final String ANSI_GREEN = "\u001B[32m";   //registration manager
+    public static final String ANSI_YELLOW = "\u001B[33m";  //map manager
+    public static final String ANSI_BLUE = "\u001B[34m";    //phase manager
+    public static final String ANSI_PURPLE = "\u001B[35m";  //tribe accountant
+    public static final String ANSI_CYAN = "\u001B[36m"; //phase manager
     public static final String ANSI_WHITE = "\u001B[37m";
+
+    public static final String ANSI_ORANGE = "\u001B[38;5;208m"; // tribe controller
+    public static final String ANSI_MAGENTA = "\u001B[38;5;129m"; // light magenta
+    public static final String ANSI_AQUA_BLUE  = "\u001B[38;5;45m";  // aqua blue
+    public static final String ANSI_BRIGHT_YELLOW = "\u001B[38;5;226m"; // bright yellow
+    public static final String ANSI_GREENISH  = "\u001B[38;5;34m";  // greenish
+    public static final String ANSI_DEEP_ORANGE = "\u001B[38;5;202m"; // deep orange
+
+    public static final String PHASE_MANAGER = "phaseManager";
+    public static final String REGISTRATION_MANAGER = "registrationManager";
+    public static final String TRIBE_ACCOUNTANT = "tribeAccountant";
+    public static final String BUILDING_MANAGER = "buildingManager";
+    public static final String SCORE_MANAGER = "scoreManager";
+    public static final String UNIT_MANAGER = "unitManager";
+    public static final String RESOURCE_MANAGER = "resourceManager";
+    public static final String MAP_MANAGER = "mapManager";
 
     private static int cidCnt = 0;
     private static String cidBase;

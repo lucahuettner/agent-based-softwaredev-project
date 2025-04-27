@@ -4,6 +4,9 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.ChangePhase;
+import es.upm.emse.absd.ontology.actions.Move;
+import es.upm.emse.absd.ontology.concepts.Direction;
+import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -21,8 +24,9 @@ import lombok.extern.java.Log;
 public class UnitController extends Agent {
     private String LOG_PREFIX;
     private final Codec codec = new SLCodec();
-    private final Ontology ontology = OntologyWOA.getInstance();
+    private final Ontology ontologyWOA = OntologyWOA.getInstance();
     private String tribeName = "Unknown";
+    private AID unitManager;
 
     @Override
     protected void setup() {
@@ -37,12 +41,15 @@ public class UnitController extends Agent {
         getContentManager().registerOntology(OntologyWOA.getInstance());
 
         registerInYellowPages(tribeName);
+        unitManager = searchUnitManager();
+
         addBehaviour(new HandleAllocationMessages());
 
         AID phaManager = sendPhaseChangeRequest();
         addBehaviour(new ReceivePhaseChangeResponse(phaManager));
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
+        sendMoveRequest(1);
     }
 
 
@@ -52,6 +59,17 @@ public class UnitController extends Agent {
             log.info(LOG_PREFIX + "Service registered in Yellow Pages as: " + serviceName);
         } else {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
+        }
+    }
+
+    private AID searchUnitManager() {
+        AID[] managers = Utils.searchDF(this, Utils.UNIT_MANAGER);
+        if (managers != null && managers.length > 0) {
+            log.info(LOG_PREFIX + "Unit Manager found: " + managers[0].getLocalName());
+            return managers[0];
+        } else {
+            log.severe(LOG_PREFIX + "No Unit Manager found.");
+            return null;
         }
     }
 
@@ -67,7 +85,7 @@ public class UnitController extends Agent {
             ACLMessage subscribe = new ACLMessage(ACLMessage.SUBSCRIBE);
             subscribe.addReceiver(phaManager);
             subscribe.setLanguage(codec.getName());
-            subscribe.setOntology(ontology.getName());
+            subscribe.setOntology(ontologyWOA.getName());
             subscribe.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
 
             addBehaviour(new SubscriptionInitiator(this, subscribe) {
@@ -98,8 +116,33 @@ public class UnitController extends Agent {
         return null;
     }
 
+    private void sendMoveRequest(int direction) {
+        try {
+            //Build the Move action
+            Move move = new Move();
+            Direction dir = new Direction();
+            dir.setDir(direction);
+            move.setDest(dir);
+
+            //Create the REQUEST message
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(unitManager); // stored AID of UnitManager
+            request.setOntology(ontologyWOA.getName());
+            request.setLanguage(codec.getName());
+            request.setConversationId("move-" + System.currentTimeMillis()); // unique conversation ID
+            getContentManager().fillContent(request, new Action(unitManager, move));
+
+            //Add behavior to send the request and handle the response
+            addBehaviour(new MoveBehaviour(this, request, LOG_PREFIX));
+
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to send move request: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
     private class ReceivePhaseChangeResponse extends CyclicBehaviour {
-        AID phaManager = null;
+        AID phaManager;
 
         public ReceivePhaseChangeResponse(AID phaManager) {
             this.phaManager = phaManager;
@@ -108,7 +151,7 @@ public class UnitController extends Agent {
         @Override
         public void action() {
             MessageTemplate template = MessageTemplate.and(
-                    MessageTemplate.MatchOntology(ontology.getName()),
+                    MessageTemplate.MatchOntology(ontologyWOA.getName()),
                     MessageTemplate.MatchSender(phaManager)
             );
 

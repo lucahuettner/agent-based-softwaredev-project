@@ -5,6 +5,7 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.team2.agents.platform.behaviours.HandleMoveRequestBehaviour;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
 import jade.content.lang.Codec;
@@ -27,33 +28,48 @@ import java.util.Map;
 
 @Log
 public class UnitManager extends Agent {
-    private final Codec codec = new SLCodec();
-    private final Ontology ontology = OntologyWOA.getInstance();
-
     private static final String LOG_PREFIX = Utils.ANSI_RED + "UnitManager: ";
+
+    private final Codec codec = new SLCodec();
+    private final Ontology ontologyWOA = OntologyWOA.getInstance();
+    private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
     // Maps tribe name to list of their unit AIDs
     private final Map<String, List<AID>> tribeUnits = new HashMap<>();
 
-    private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
+    private final Map<AID, Boolean> unitBlocked = new HashMap<>();
+
+    MessageTemplate moveTemplate = MessageTemplate.and(
+            MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
+            MessageTemplate.MatchOntology(ontologyWOA.getName())
+    );
 
     @Override
     protected void setup() {
-        registerInYellowPages();
-
         getContentManager().registerLanguage(codec);
-        getContentManager().registerOntology(ontology);
+        getContentManager().registerOntology(ontologyWOA);
         getContentManager().registerOntology(ontologyTeam2);
 
-        addBehaviour(new UnitManagerBehaviour());
+        registerInYellowPages();
 
+        addBehaviour(new UnitManagerBehaviour());
+        addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
     }
+
+    public boolean isUnitBlocked(AID unitID) {
+        return unitBlocked.getOrDefault(unitID, false);
+    }
+
     private class UnitManagerBehaviour extends CyclicBehaviour {
+
+        //TODO(Leon): enhance mt to only match messages handled here (maybe split behaviour as well)
+        MessageTemplate mt = MessageTemplate.MatchPerformative(ACLMessage.INFORM);
+
         @Override
         public void action() {
-            ACLMessage msg = receive();
+            ACLMessage msg = receive(mt);
             if (msg == null) {
                 block();
                 return;
@@ -123,7 +139,7 @@ public class UnitManager extends Agent {
                 ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
                 informMsg.addReceiver(tribeControllerAID);
                 informMsg.setLanguage(codec.getName());
-                informMsg.setOntology(ontology.getName());
+                informMsg.setOntology(ontologyWOA.getName());
 
                 try {
                     getContentManager().fillContent(informMsg, new Action(tribeControllerAID, assignNewUnit));
@@ -170,7 +186,7 @@ public class UnitManager extends Agent {
         msg.addReceiver(unitControllerAID);
         msg.setConversationId("allocate-unit");
         msg.setLanguage(codec.getName());
-        msg.setOntology(ontology.getName());
+        msg.setOntology(ontologyWOA.getName());
 
         try {
             getContentManager().fillContent(msg, new Action(unitControllerAID, allocateUnit));
@@ -217,7 +233,7 @@ public class UnitManager extends Agent {
             ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
             informMsg.addReceiver(tribeAccountant);
             informMsg.setLanguage(codec.getName());
-            informMsg.setOntology(ontology.getName());
+            informMsg.setOntology(ontologyWOA.getName());
             informMsg.setConversationId("inform-tribeAccountant-newUnit");
 
             try {

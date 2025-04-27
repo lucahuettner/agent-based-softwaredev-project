@@ -49,6 +49,7 @@ public class UnitController extends Agent {
         addBehaviour(new ReceivePhaseChangeResponse(phaManager));
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
+        sendMoveRequest(1);
     }
 
 
@@ -129,7 +130,7 @@ public class UnitController extends Agent {
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
             request.setConversationId("move-" + System.currentTimeMillis()); // unique conversation ID
-            getContentManager().fillContent(request, move);
+            getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response
             addBehaviour(new MoveBehaviour(this, request, LOG_PREFIX));

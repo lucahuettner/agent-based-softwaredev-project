@@ -3,14 +3,11 @@ package es.upm.emse.absd.team2.agents.platform;
 import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.team2.agents.tribe.TribeController;
-import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
 import jade.core.Agent;
-import jade.core.AID;
-import jade.core.behaviours.Behaviour;
 import jade.core.behaviours.SequentialBehaviour;
 import jade.core.behaviours.WakerBehaviour;
 import jade.domain.FIPANames;
@@ -28,7 +25,7 @@ import static es.upm.emse.absd.Utils.*;
 @Log
 public class PhaseManager extends Agent {
     private static final String LOG_PREFIX = ANSI_CYAN + "PhaseManager: ";
-    private List<SubscriptionResponder.Subscription> subscribers = new ArrayList<>();
+    private final List<SubscriptionResponder.Subscription> subscribers = new ArrayList<>();
 
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
@@ -41,6 +38,7 @@ public class PhaseManager extends Agent {
 
         float durationRegistration = Float.parseFloat(Utils.getConfigProperty("duration_registration"));
         float durationMatch = Float.parseFloat(Utils.getConfigProperty("duration_match"));
+        int hourLength = Integer.parseInt(Utils.getConfigProperty("hour_length"));
 
         log.info(LOG_PREFIX + "duration_registration: " + durationRegistration
                 + " duration_match: " + durationMatch);
@@ -48,7 +46,7 @@ public class PhaseManager extends Agent {
         SequentialBehaviour phaseSequence = new SequentialBehaviour();
 
         // Registration Phase
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationRegistration * 1000)) {
+        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationRegistration * hourLength * 1000)) {
             protected void onWake() {
                 log.info(LOG_PREFIX + "Registration phase ended.");
                 notifySubscribersRegistrationEnd();
@@ -60,7 +58,7 @@ public class PhaseManager extends Agent {
         });
 
         // Match Phase
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationMatch * 1000)) {
+        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationMatch * hourLength * 1000)) {
             protected void onWake() {
                 UIHelper.endGame();
                 log.info(LOG_PREFIX + "Match phase ended.");
@@ -124,7 +122,7 @@ public class PhaseManager extends Agent {
         log.info(LOG_PREFIX + "Sent end of registration phase notification.");
     }*/
 
-    private void notifySubscribersMatchEnd () {;
+    private void notifySubscribersMatchEnd () {
         for (SubscriptionResponder.Subscription s : subscribers) {
             ACLMessage inform = s.getMessage().createReply();
             inform.setPerformative(ACLMessage.INFORM);

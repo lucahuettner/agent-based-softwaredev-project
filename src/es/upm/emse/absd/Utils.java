@@ -30,7 +30,7 @@ public final class Utils {
     public static final String ANSI_YELLOW = "\u001B[33m";  //map manager
     public static final String ANSI_BLUE = "\u001B[34m";    //phase manager
     public static final String ANSI_PURPLE = "\u001B[35m";  //tribe accountant
-    public static final String ANSI_CYAN = "\u001B[36m"; //phase manager
+    public static final String ANSI_CYAN = "\u001B[36m";
     public static final String ANSI_WHITE = "\u001B[37m";
 
     public static final String ANSI_ORANGE = "\u001B[38;5;208m"; // tribe controller

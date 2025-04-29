@@ -2,13 +2,13 @@ package es.upm.emse.absd.team2.agents.tribe;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.actions.ChangePhase;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.Gold;
 import es.upm.emse.absd.ontology.concepts.Stone;
 import es.upm.emse.absd.ontology.concepts.StorageCapacity;
 import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -16,13 +16,10 @@ import jade.content.onto.OntologyException;
 import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
-import jade.domain.FIPANames;
-import jade.proto.SubscriptionInitiator;
 import lombok.extern.java.Log;
 import jade.lang.acl.ACLMessage;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.MessageTemplate;
-import jade.core.behaviours.*;
 
 import static es.upm.emse.absd.Utils.*;
 
@@ -31,9 +28,10 @@ public class TribeController extends Agent {
     private static final String LOG_PREFIX = ANSI_ORANGE + "TribeController: ";
 
     private final Codec codec = new SLCodec();
-    private final Ontology ontology = OntologyWOA.getInstance();
+    private final Ontology ontologyWOA = OntologyWOA.getInstance();
 
     private String tribeName;
+    private int currentPhase = 0;
 
     AID tribeAccountant;
 
@@ -43,7 +41,15 @@ public class TribeController extends Agent {
         log.info(LOG_PREFIX+ tribeName + " started.");
 
         getContentManager().registerLanguage(codec);
-        getContentManager().registerOntology(ontology);
+        getContentManager().registerOntology(ontologyWOA);
+
+        PhaseSubscriptionHelper.subscribeToPhaseManager(
+                this,
+                ontologyWOA,
+                codec,
+                LOG_PREFIX,
+                this::onPhaseChanged
+        );
 
         // Register itself at the RegistrationManager
         AID regManager = sendRegisterRequest();
@@ -57,20 +63,31 @@ public class TribeController extends Agent {
             log.warning(LOG_PREFIX + "No TribeAccountant found in Yellow Pages.");
         }
 
-        addBehaviour(new ReceiveResourcesBehaviour());
+        //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
+        //addBehaviour(new ReceiveResourcesBehaviour());
 
-        /*TODO: Currently this behaviours catch any inform, doesn't matter from which sender. This breaks the Registration
-        TODO: Need to fix it by either filtering only for the right informs somehow or only starting after
-        */
-        //Add behaviour to receive notification about end of registration/match
-        AID phaManager = sendPhaseChangeRequest();
-        addBehaviour(new ReceivePhaseChangeResponse(phaManager));
     }
 
     @Override
     protected void takeDown() {
         super.takeDown();
-        log.info(LOG_PREFIX+ tribeName + " is leaving the system.");
+        log.info(LOG_PREFIX + tribeName + " is leaving the system.");
+    }
+
+    private void onPhaseChanged(int newPhase) {
+        currentPhase = newPhase;
+        log.info(LOG_PREFIX + "New phase received in onPhaseChanged: " + newPhase);
+
+        switch (newPhase) {
+            case 1:
+                log.info(LOG_PREFIX + "Match phase started.");
+                break;
+            case 2:
+                log.info(LOG_PREFIX + "Results phase started.");
+                break;
+            default:
+                log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
+        }
     }
 
     private AID sendRegisterRequest() {
@@ -85,7 +102,7 @@ public class TribeController extends Agent {
             ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
             msg.addReceiver(regManager);
             msg.setLanguage(codec.getName());
-            msg.setOntology(ontology.getName());
+            msg.setOntology(ontologyWOA.getName());
 
             try {
                 getContentManager().fillContent(msg, new Action(regManager, register));
@@ -112,7 +129,7 @@ public class TribeController extends Agent {
         @Override
         public void action() {
             MessageTemplate template = MessageTemplate.and(
-                    MessageTemplate.MatchOntology(ontology.getName()),
+                    MessageTemplate.MatchOntology(ontologyWOA.getName()),
                     MessageTemplate.MatchSender(regManager)
             );
 
@@ -150,95 +167,6 @@ public class TribeController extends Agent {
         }
     }
 
-    // Phase Change
-
-    private AID sendPhaseChangeRequest() {
-        AID[] phaseManagers = Utils.searchDF(this, PHASE_MANAGER);
-
-        if (phaseManagers != null && phaseManagers.length > 0) {
-            log.info(LOG_PREFIX + "PhaseManager found.");
-            AID phaManager = phaseManagers[0];
-
-            ChangePhase changephase = new ChangePhase();
-
-            ACLMessage subscribe = new ACLMessage(ACLMessage.SUBSCRIBE);
-            subscribe.addReceiver(phaManager);
-            subscribe.setLanguage(codec.getName());
-            subscribe.setOntology(ontology.getName());
-            subscribe.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
-
-            addBehaviour(new SubscriptionInitiator(this, subscribe) {
-                protected void handleInform(ACLMessage inform) {
-                    System.out.println("[" + getLocalName() + "] Received notification: " + inform.getContent());
-                }
-
-                protected void handleRefuse(ACLMessage refuse) {
-                    System.out.println("Subscription refused by " + refuse.getSender().getLocalName());
-                }
-
-                protected void handleFailure(ACLMessage failure) {
-                    System.out.println("Subscription failed: " + failure.getSender().getLocalName());
-                }
-            });
-
-            try {
-                getContentManager().fillContent(subscribe, new Action(phaManager, changephase));
-                send(subscribe);
-                log.info(LOG_PREFIX+ tribeName + " sent phase change request.");
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-            return phaManager;
-        } else {
-            log.severe(LOG_PREFIX + "Tribe Controller did not find the phase manager.");
-        }
-        return null;
-    }
-
-    private class ReceivePhaseChangeResponse extends CyclicBehaviour {
-        AID phaManager = null;
-
-        public ReceivePhaseChangeResponse(AID phaManager) {
-            this.phaManager = phaManager;
-        }
-
-        @Override
-        public void action() {
-            MessageTemplate template = MessageTemplate.and(
-                    MessageTemplate.MatchOntology(ontology.getName()),
-                    MessageTemplate.MatchSender(phaManager)
-            );
-
-            ACLMessage reply = receive(template);
-
-            if (reply != null) {
-                int perf = reply.getPerformative();
-                switch (perf) {
-                    case ACLMessage.AGREE:
-                        log.info(LOG_PREFIX + "Phase change agreed by " + reply.getSender().getLocalName());
-                        break;
-                    case ACLMessage.REFUSE:
-                        log.warning(LOG_PREFIX + "Phase change refused: " + reply.getContent());
-                        doDelete();
-                        break;
-                    case ACLMessage.NOT_UNDERSTOOD:
-                        log.warning(LOG_PREFIX + "Phase change not understood by " + reply.getSender().getLocalName());
-                        doDelete();
-                        break;
-                    case ACLMessage.INFORM:
-                        log.info(LOG_PREFIX + "Phase change successful: " + reply.getContent());
-                        break;
-                    default:
-                        log.info(LOG_PREFIX + "Received unexpected response: " + reply);
-                        doDelete();
-                        break;
-                }
-            } else {
-                block();
-            }
-        }
-    }
-
     private class ReceiveResourcesBehaviour extends CyclicBehaviour {
         @Override
         public void action() {
@@ -251,7 +179,7 @@ public class TribeController extends Agent {
             MessageTemplate mt = MessageTemplate.and(
                     MessageTemplate.and(
                             MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                            MessageTemplate.MatchOntology(ontology.getName())
+                            MessageTemplate.MatchOntology(ontologyWOA.getName())
                     ),
                     MessageTemplate.MatchSender(tribeAccountant)
             );

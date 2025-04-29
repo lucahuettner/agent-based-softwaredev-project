@@ -4,9 +4,11 @@ import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 
+import es.upm.emse.absd.ontology.concepts.NewPhase;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
+import jade.content.onto.basic.Action;
 import jade.core.Agent;
 import jade.core.behaviours.SequentialBehaviour;
 import jade.core.behaviours.WakerBehaviour;
@@ -24,7 +26,7 @@ import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class PhaseManager extends Agent {
-    private static final String LOG_PREFIX = ANSI_CYAN + "PhaseManager: ";
+    private static final String LOG_PREFIX = ANSI_BLUE + "PhaseManager: ";
     private final List<SubscriptionResponder.Subscription> subscribers = new ArrayList<>();
 
     private final Codec codec = new SLCodec();
@@ -35,9 +37,10 @@ public class PhaseManager extends Agent {
 
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontologyWOA);
+        registerInYellowPages();
 
-        float durationRegistration = Float.parseFloat(Utils.getConfigProperty("duration_registration"));
-        float durationMatch = Float.parseFloat(Utils.getConfigProperty("duration_match"));
+        int durationRegistration = Integer.parseInt(Utils.getConfigProperty("duration_registration"));
+        int durationMatch = Integer.parseInt(Utils.getConfigProperty("duration_match"));
         int hourLength = Integer.parseInt(Utils.getConfigProperty("hour_length"));
 
         log.info(LOG_PREFIX + "duration_registration: " + durationRegistration
@@ -46,7 +49,7 @@ public class PhaseManager extends Agent {
         SequentialBehaviour phaseSequence = new SequentialBehaviour();
 
         // Registration Phase
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationRegistration * hourLength * 1000)) {
+        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) durationRegistration * hourLength * 1000) {
             protected void onWake() {
                 log.info(LOG_PREFIX + "Registration phase ended.");
                 notifySubscribersRegistrationEnd();
@@ -58,7 +61,7 @@ public class PhaseManager extends Agent {
         });
 
         // Match Phase
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) (durationMatch * hourLength * 1000)) {
+        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) durationMatch * hourLength * 1000) {
             protected void onWake() {
                 UIHelper.endGame();
                 log.info(LOG_PREFIX + "Match phase ended.");
@@ -74,72 +77,63 @@ public class PhaseManager extends Agent {
         // Add the sequence to the agent
         addBehaviour(phaseSequence);
 
-        //register in yellow pages
-        registerInYellowPages();
-
-        //TEST subscription
-
         MessageTemplate template = MessageTemplate.MatchProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
         addBehaviour(new SubscriptionResponder(this, template, new SubscriptionResponder.SubscriptionManager() {
 
+            @Override
             public boolean register(SubscriptionResponder.Subscription s) {
-                log.info(ANSI_BLUE+ "Subscriber registered: " + s.getMessage().getSender().getLocalName());
+                log.info(LOG_PREFIX + "Subscriber registered: " + s.getMessage().getSender().getLocalName());
                 subscribers.add(s);
                 return true;
             }
 
+            @Override
             public boolean deregister(SubscriptionResponder.Subscription s) {
                 return subscribers.remove(s);
             }
         }));
     }
 
-    private void notifySubscribersRegistrationEnd () {
+    private void notifySubscribersRegistrationEnd() {
+        NewPhase newPhase = new NewPhase();
+        newPhase.setPhase(1);
+        notifySubscribersOfNewPhase(newPhase);
+    }
+
+    private void notifySubscribersMatchEnd () {
+        NewPhase newPhase = new NewPhase();
+        newPhase.setPhase(2);
+        notifySubscribersOfNewPhase(newPhase);
+    }
+
+    private void notifySubscribersOfNewPhase(NewPhase newPhase) {
+        log.info(LOG_PREFIX + "Sending phase notification to " + subscribers.size() + " subscribers.");
+
         for (SubscriptionResponder.Subscription s : subscribers) {
-            ACLMessage inform = s.getMessage().createReply();
-            inform.setPerformative(ACLMessage.INFORM);
-            inform.setContent("End of registration phase");
-            s.notify(inform);
+            try {
+                ACLMessage inform = s.getMessage().createReply();
+                inform.setPerformative(ACLMessage.INFORM);
+                inform.setOntology(ontologyWOA.getName());
+                inform.setLanguage(codec.getName());
+
+                getContentManager().fillContent(inform, new Action(s.getMessage().getSender(), newPhase));
+
+                s.notify(inform);
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Error notifying subscribers of phase: " + newPhase.getPhase());
+                e.printStackTrace();
+            }
         }
-        System.out.println("Notified all subscribers of end of registration phase");
+        log.info(LOG_PREFIX + "Notified all subscribers of new phase: " + newPhase.getPhase());
     }
 
     private void registerInYellowPages() {
-        // Register the service
         if (Utils.register(this, PHASE_MANAGER)) {
             log.info(LOG_PREFIX + "service registered in Yellow Pages.");
         } else {
             log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
         }
     }
-
-/*    private void notifyRegistrationEnd() {
-        ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-        msg.addReceiver(new AID("TribeController", AID.ISLOCALNAME));
-        msg.addReceiver(new AID("RegistrationManager", AID.ISLOCALNAME));
-        msg.setContent("End of registration phase");
-        send(msg);
-        log.info(LOG_PREFIX + "Sent end of registration phase notification.");
-    }*/
-
-    private void notifySubscribersMatchEnd () {
-        for (SubscriptionResponder.Subscription s : subscribers) {
-            ACLMessage inform = s.getMessage().createReply();
-            inform.setPerformative(ACLMessage.INFORM);
-            inform.setContent("End of match phase");
-            s.notify(inform);
-        }
-        System.out.println("Notified all subscribers of end of match phase");
-    }
-
-    /*private void notifyMatchEnd() {
-        ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-        msg.addReceiver(new AID("TribeController", AID.ISLOCALNAME));
-        msg.setContent("End of match phase");
-        send(msg);
-        log.info(LOG_PREFIX + "Sent end of match phase notification.");
-    }*/
-
 
 }
 

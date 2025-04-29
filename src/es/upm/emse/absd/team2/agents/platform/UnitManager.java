@@ -34,6 +34,8 @@ public class UnitManager extends Agent {
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
+    private int currentGamePhase = 0;
+
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
     // Maps tribe name to list of their unit AIDs
@@ -60,6 +62,18 @@ public class UnitManager extends Agent {
 
     public boolean isUnitBlocked(AID unitID) {
         return unitBlocked.getOrDefault(unitID, false);
+    }
+
+    public void blockUnit(AID unitID) {
+        unitBlocked.put(unitID, true);
+    }
+
+    public void unblockUnit(AID unitID) {
+        unitBlocked.put(unitID, false);
+    }
+
+    public boolean isMatchOngoing() {
+        return currentGamePhase == 1;
     }
 
     private class UnitManagerBehaviour extends CyclicBehaviour {

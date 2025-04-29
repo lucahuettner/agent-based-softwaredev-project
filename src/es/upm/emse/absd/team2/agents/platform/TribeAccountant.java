@@ -111,19 +111,6 @@ public class TribeAccountant extends Agent {
         }
     }
 
-    CyclicBehaviour EoM = new CyclicBehaviour() {
-        public void action() {
-            MessageTemplate mtm = MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.SUBSCRIBE),
-                    MessageTemplate.MatchSender(new AID("RegistrationManager", AID.ISLOCALNAME))  // Match the ontologyWOA set in the accountant
-            );
-            ACLMessage msg = blockingReceive(mtm);
-            if (msg != null) {
-                log.info(LOG_PREFIX + this.getAgent().getLocalName() + " received end of match notification");
-            }
-        }
-    };
-
     private void sendResourcesToTribeController(AID tribeControllerAID) {
         log.info("Preparing to send resources to " + tribeControllerAID.getLocalName() + "...");
 

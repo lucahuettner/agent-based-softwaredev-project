@@ -6,6 +6,7 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.DistributeMap;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.HexGrid;
+import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -17,7 +18,6 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
-import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.Data;
@@ -32,7 +32,6 @@ import java.io.File;
 
 
 import static es.upm.emse.absd.Utils.ANSI_YELLOW;
-import static es.upm.emse.absd.Utils.PHASE_MANAGER;
 
 @Log
 public class MapManager extends Agent {
@@ -47,6 +46,7 @@ public class MapManager extends Agent {
     private int mapWidth;
 
     private Map<String, TribeData> registeredTribes = new HashMap<>();
+    int currentPhase = 0;
 
     @Override
     protected void setup() {
@@ -60,48 +60,31 @@ public class MapManager extends Agent {
         addBehaviour(new HandleTribeRegisterInform());
         addBehaviour(new HandleLocationRequest());
 
-        subscribeToPhaseManager();
+        PhaseSubscriptionHelper.subscribeToPhaseManager(
+                this,
+                ontologyWOA,
+                codec,
+                LOG_PREFIX,
+                this::onPhaseChanged
+        );
     }
 
-    private void subscribeToPhaseManager() {
-        AID[] phaseManagers = Utils.searchDF(this, PHASE_MANAGER);
-        if (phaseManagers != null && phaseManagers.length > 0) {
-            AID phaseManager = phaseManagers[0];
+    private void onPhaseChanged(int newPhase) {
+        currentPhase = newPhase;
+        log.info(LOG_PREFIX + "New phase received in onPhaseChanged: " + newPhase);
 
-            ACLMessage subscription = new ACLMessage(ACLMessage.SUBSCRIBE);
-            subscription.addReceiver(phaseManager);
-            subscription.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
-            send(subscription);
-
-            log.info(LOG_PREFIX + "Subscribed to PhaseManager for phase updates.");
-
-            // Add the behaviour to handle notifications
-            addBehaviour(new WaitForRegistrationEnd());
-        } else {
-            log.warning(LOG_PREFIX + "PhaseManager not found. Cannot subscribe.");
+        switch (newPhase) {
+            case 1:
+                log.info(LOG_PREFIX + "Match phase started.");
+                break;
+            case 2:
+                log.info(LOG_PREFIX + "Results phase started.");
+                break;
+            default:
+                log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
         }
     }
 
-    private class WaitForRegistrationEnd extends CyclicBehaviour {
-        @Override
-        public void action() {
-            ACLMessage msg = receive(MessageTemplate.MatchContent("End of registration phase"));
-            if (msg != null) {
-                log.info(LOG_PREFIX + "Received end of registration phase. Informing GUI of unit creation.");
-                informGUIofCreationNewUnit();
-                myAgent.removeBehaviour(this); // We're done with this behaviour
-            } else {
-                block();
-            }
-        }
-    }
-
-    private void createEmptyMap() {
-        String[] dimensions = Utils.getConfigProperty("map_dimensions").split(",");
-        mapHeight = Integer.parseInt(dimensions[0]);
-        mapWidth = Integer.parseInt(dimensions[1]);
-        mainMap = new HexGrid(mapHeight, mapWidth);
-    }
 
     private void fillMapJson() {
         loadMapFromJson("test-map.json");
@@ -147,7 +130,7 @@ public class MapManager extends Agent {
                     int amount = tile.has("resource_amount") ? tile.get("resource_amount").asInt() : 0;
                     int gold = tile.has("gold_percentage") ? tile.get("gold_percentage").asInt() : 0;
                     hex.setResource(resource, amount, gold);
-                    log.info("Tile at [" + x + "," + y + "], with resource : " + resource + ", in amount : " + amount + ", and with gold % : " + gold);
+                    // log.info("Tile at [" + x + "," + y + "], with resource : " + resource + ", in amount : " + amount + ", and with gold % : " + gold);
                 } else {
                     //System.out.printf("Skipping invalid hex at (%d,%d)%n", y, x);
                 }
@@ -265,6 +248,7 @@ public class MapManager extends Agent {
     }
 
 
+    //TODO(Ambre or Tom) trigger this function at the right point. Also it should use the actual position of the created unit (maybe as parameter?)
     private void informGUIofCreationNewUnit() {
             try {
                 ObjectMapper mapper = new ObjectMapper();

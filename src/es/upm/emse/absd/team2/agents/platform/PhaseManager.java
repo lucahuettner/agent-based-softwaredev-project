@@ -5,6 +5,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 
 import es.upm.emse.absd.ontology.concepts.NewPhase;
+import es.upm.emse.absd.team2.Team2Utils;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -41,7 +42,6 @@ public class PhaseManager extends Agent {
 
         int durationRegistration = Integer.parseInt(Utils.getConfigProperty("duration_registration"));
         int durationMatch = Integer.parseInt(Utils.getConfigProperty("duration_match"));
-        int hourLength = Integer.parseInt(Utils.getConfigProperty("hour_length"));
 
         log.info(LOG_PREFIX + "duration_registration: " + durationRegistration
                 + " duration_match: " + durationMatch);
@@ -49,7 +49,7 @@ public class PhaseManager extends Agent {
         SequentialBehaviour phaseSequence = new SequentialBehaviour();
 
         // Registration Phase
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) durationRegistration * hourLength * 1000) {
+        phaseSequence.addSubBehaviour(new WakerBehaviour(this, Team2Utils.convertToMs(durationRegistration)) {
             protected void onWake() {
                 log.info(LOG_PREFIX + "Registration phase ended.");
                 notifySubscribersRegistrationEnd();
@@ -61,7 +61,7 @@ public class PhaseManager extends Agent {
         });
 
         // Match Phase
-        phaseSequence.addSubBehaviour(new WakerBehaviour(this, (long) durationMatch * hourLength * 1000) {
+        phaseSequence.addSubBehaviour(new WakerBehaviour(this, Team2Utils.convertToMs(durationMatch)) {
             protected void onWake() {
                 UIHelper.endGame();
                 log.info(LOG_PREFIX + "Match phase ended.");
@@ -69,7 +69,7 @@ public class PhaseManager extends Agent {
             }
             public void onStart() {
                 super.onStart();
-                UIHelper.startGame("test-map.json", List.of("test", "player2"));
+                UIHelper.startGame(Utils.getConfigProperty("map_file"), List.of("test", "player2"));
                 log.info(LOG_PREFIX + "Match phase started.");
             }
         });

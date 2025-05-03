@@ -87,7 +87,7 @@ public class MapManager extends Agent {
 
 
     private void fillMapJson() {
-        loadMapFromJson("test-map.json");
+        loadMapFromJson(Utils.getConfigProperty("map_file"));
         Coordinate coordinate = new Coordinate();
         coordinate.setXValue(mapWidth);
         coordinate.setYValue(mapHeight);
@@ -143,10 +143,9 @@ public class MapManager extends Agent {
 
     private HexGrid.Hex getInitialTribePosition(int tribeNumber) {
 
-        String pathToJson = "test-map.json";
         ObjectMapper mapper = new ObjectMapper();
         try {
-            JsonNode root = mapper.readTree(new File(pathToJson));
+            JsonNode root = mapper.readTree(new File(Utils.getConfigProperty("map_file")));
             JsonNode positions = root.path("initialPositions");
 
             if (tribeNumber >= 0 && tribeNumber < positions.size()) {
@@ -252,7 +251,7 @@ public class MapManager extends Agent {
     private void informGUIofCreationNewUnit() {
             try {
                 ObjectMapper mapper = new ObjectMapper();
-                JsonNode root = mapper.readTree(new File("test-map.json"));
+                JsonNode root = mapper.readTree(new File(Utils.getConfigProperty("map_file")));
                 JsonNode positionsNode = root.get("initialPositions");
                 for (JsonNode posNode : positionsNode) {
                     int x = posNode.get("x").asInt();

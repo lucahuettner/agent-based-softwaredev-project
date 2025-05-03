@@ -5,7 +5,10 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.ontology.concepts.Destination;
+import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.platform.behaviours.HandleMoveRequestBehaviour;
+import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
 import jade.content.lang.Codec;
@@ -34,7 +37,7 @@ public class UnitManager extends Agent {
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
-    private int currentGamePhase = 0;
+    private int currentPhase = 0;
 
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
@@ -56,8 +59,32 @@ public class UnitManager extends Agent {
 
         registerInYellowPages();
 
+        PhaseSubscriptionHelper.subscribeToPhaseManager(
+                this,
+                ontologyWOA,
+                codec,
+                LOG_PREFIX,
+                this::onPhaseChanged
+        );
+
         addBehaviour(new UnitManagerBehaviour());
         addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
+    }
+
+    private void onPhaseChanged(int newPhase) {
+        currentPhase = newPhase;
+        log.info(LOG_PREFIX + "New phase received in onPhaseChanged: " + newPhase);
+
+        switch (newPhase) {
+            case 1:
+                log.info(LOG_PREFIX + "Match phase started.");
+                break;
+            case 2:
+                log.info(LOG_PREFIX + "Results phase started.");
+                break;
+            default:
+                log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
+        }
     }
 
     public boolean isUnitBlocked(AID unitID) {
@@ -73,12 +100,13 @@ public class UnitManager extends Agent {
     }
 
     public boolean isMatchOngoing() {
-        return currentGamePhase == 1;
+        return currentPhase == 1;
     }
 
     private class UnitManagerBehaviour extends CyclicBehaviour {
 
-        //TODO(Leon): enhance mt to only match messages handled here (maybe split behaviour as well)
+        //TODO(Leon): fix mt to only match messages handled here (maybe split behaviour as well). Currently it also catches the phase informs
+        //TODO: Probably should extend our team2 ontology, then first filter could be for ontology.
         MessageTemplate mt = MessageTemplate.MatchPerformative(ACLMessage.INFORM);
 
         @Override
@@ -97,6 +125,8 @@ public class UnitManager extends Agent {
                     } else if (msg.getContent().startsWith("InitialLocation")) {
                         // Handle initial location from MapManager
                         handleInitialLocation(msg);
+                    } else {
+                        log.severe(LOG_PREFIX + "Received message I can't handle: " + msg.getContent());
                     }
                 }
             } catch (Exception e) {
@@ -305,6 +335,11 @@ public class UnitManager extends Agent {
         coordinate.setYValue(yValue);
 
         return coordinate; // Return the Coordinate object
+    }
+
+    //TODO(Luca): Implement real logic
+    public Destination moveUnitTo(AID unitID, Direction direction) {
+        return new Destination() {};
     }
 
 }

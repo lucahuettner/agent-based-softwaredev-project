@@ -1,7 +1,9 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours;
 
+import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
+import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import jade.core.AID;
 import jade.content.ContentElement;
@@ -56,6 +58,11 @@ public class HandleMoveRequestBehaviour extends AchieveREResponder {
                 log.info(LOG_PREFIX + "Movement agreed for Unit " + unitName);
 
                 // TODO(Luca): Start movement
+                int moveDuration = Integer.parseInt(Utils.getConfigProperty("duration_movement"));
+                int moveDurationMs = Team2Utils.convertToMs(moveDuration);
+                unitManager.addBehaviour(
+                        new MovementTimerBehaviour(unitManager, unitID, direction, request, moveDurationMs, LOG_PREFIX)
+                );
 
                 return agree;
             }

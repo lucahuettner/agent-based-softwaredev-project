@@ -3,6 +3,10 @@ package es.upm.emse.absd.team2.agents.tribe;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
+import es.upm.emse.absd.ontology.actions.ChangePhase;
+import es.upm.emse.absd.ontology.actions.CollectResource;
+import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.team2.HexGrid;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
@@ -16,9 +20,17 @@ import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import jade.proto.SubscriptionInitiator;
+import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.java.Log;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Log
+@Data
 public class UnitController extends Agent {
     private String LOG_PREFIX;
     private final Codec codec = new SLCodec();
@@ -26,6 +38,9 @@ public class UnitController extends Agent {
     private String tribeName = "Unknown";
     private AID unitManager;
     private int currentPhase = 0;
+
+    @Getter @Setter
+    private Coordinate position;
 
     @Override
     protected void setup() {
@@ -40,9 +55,9 @@ public class UnitController extends Agent {
         getContentManager().registerOntology(OntologyWOA.getInstance());
 
         registerInYellowPages(tribeName);
+        addBehaviour(new HandleAllocationMessages(this));
         unitManager = searchUnitManager();
 
-        addBehaviour(new HandleAllocationMessages());
 
         PhaseSubscriptionHelper.subscribeToPhaseManager(
                 this,
@@ -54,7 +69,10 @@ public class UnitController extends Agent {
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
         sendMoveRequest(1);
+
+        addBehaviour(new HandleResourceExploitationResponse());
     }
+
 
     private void registerInYellowPages(String tribeName) {
         String serviceName = "UnitController_" + tribeName;
@@ -117,13 +135,19 @@ public class UnitController extends Agent {
         }
     }
 
-
     private class HandleAllocationMessages extends CyclicBehaviour {
+
+        private UnitController controller;
+
+        public HandleAllocationMessages(UnitController controller) {
+            this.controller = controller;
+        }
+
         @Override
         public void action() {
             MessageTemplate mt = MessageTemplate.and(
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchConversationId("allocate-unit")
+                    MessageTemplate.MatchOntology(ontologyWOA.getName())
             );
 
             ACLMessage msg = myAgent.receive(mt);
@@ -138,7 +162,10 @@ public class UnitController extends Agent {
                                 allocation.getInitialPosition().getXValue() + "," +
                                 allocation.getInitialPosition().getYValue() + ")");
                         // You can now store or act on this position
+                        controller.setPosition(allocation.getInitialPosition());
 
+                        //TODO remove, for now this is just there for test purposes
+                        requestResourceExploitation();
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to parse allocation message: " + e.getMessage());
@@ -147,6 +174,41 @@ public class UnitController extends Agent {
             } else {
                 block();
             }
+        }
+    }
+
+    private void requestResourceExploitation() {
+        AID[] unitManagers = Utils.searchDF(this, Utils.UNIT_MANAGER);
+
+        if (unitManagers != null && unitManagers.length > 0) {
+            AID unitManager = unitManagers[0];
+
+            AllocateUnit allocateUnit = new AllocateUnit();
+            allocateUnit.setInitialPosition(getPosition());
+            ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
+
+            msg.setConversationId("request-resource-collection");
+            msg.setLanguage(codec.getName());
+            msg.setOntology(ontologyWOA.getName());
+            msg.addReceiver(unitManager);
+
+            try {
+                getContentManager().fillContent(msg, new Action(unitManager, allocateUnit));
+                send(msg);
+                log.info(LOG_PREFIX + "Request Resource Collection");
+
+                addBehaviour(new HandleResourceExploitationResponse());
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to collection request message to UnitManager" + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private class HandleResourceExploitationResponse extends CyclicBehaviour {
+
+        @Override
+        public void action() {
+
         }
     }
 }

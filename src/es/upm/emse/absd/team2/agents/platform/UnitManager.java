@@ -24,10 +24,9 @@ import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+
+import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
 @Log
 public class UnitManager extends Agent {
@@ -47,7 +46,7 @@ public class UnitManager extends Agent {
     private final Map<AID, Boolean> unitBlocked = new HashMap<>();
 
     MessageTemplate moveTemplate = MessageTemplate.and(
-            MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
+            MatchPerformative(ACLMessage.REQUEST),
             MessageTemplate.MatchOntology(ontologyWOA.getName())
     );
 
@@ -69,6 +68,7 @@ public class UnitManager extends Agent {
 
         addBehaviour(new UnitManagerBehaviour());
         addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
+        addBehaviour(new HandleUnitResourceRequest());
     }
 
     private void onPhaseChanged(int newPhase) {
@@ -340,6 +340,88 @@ public class UnitManager extends Agent {
     //TODO(Luca): Implement real logic
     public Destination moveUnitTo(AID unitID, Direction direction) {
         return new Destination() {};
+    }
+
+    private class HandleUnitResourceRequest extends CyclicBehaviour {
+
+        MessageTemplate mt = MessageTemplate.and(
+                MatchPerformative(ACLMessage.REQUEST),
+                MessageTemplate.MatchConversationId("request-resource-collection")
+                );
+
+        @Override
+        public void action() {
+
+            ACLMessage msg = receive(mt);
+            ACLMessage responseToUnitController = new ACLMessage();
+            if (msg == null) {
+                block();
+                return;
+            }
+
+            try {
+                if (msg.getPerformative() == ACLMessage.REQUEST && msg.getContent() != null) {
+                    responseToUnitController.addReceiver(msg.getSender());
+
+                    if(isUnitBlocked(msg.getSender())) {
+                        //REFUSE
+                        responseToUnitController.setPerformative(ACLMessage.REFUSE);
+                    } else {
+                        blockUnit(msg.getSender());
+                        responseToUnitController.setPerformative(ACLMessage.AGREE);
+
+                        //Exploit resource
+                        Action action = (Action) getContentManager().extractContent(msg);
+
+                        if (action.getAction() instanceof AllocateUnit) {
+                            AllocateUnit allocation = (AllocateUnit) action.getAction();
+
+                            exploitFromResourceManager(allocation);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Error handling message: " + e.getMessage());
+                e.printStackTrace();
+
+                responseToUnitController.setPerformative(ACLMessage.NOT_UNDERSTOOD);
+            }
+
+        }
+    }
+
+    private void exploitFromResourceManager(AllocateUnit allocateUnit) {
+        AID[] resourceManagers = Utils.searchDF(this, Utils.RESOURCE_MANAGER);
+        if (resourceManagers != null && resourceManagers.length > 0) {
+            AID resourceManager = resourceManagers[0];
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+
+            msg.addReceiver(resourceManager);
+            msg.setLanguage(codec.getName());
+            msg.setOntology(ontologyWOA.getName());
+            msg.setConversationId("forward-resource-request-to-rm");
+
+            try {
+                getContentManager().fillContent(msg, new Action(resourceManager, allocateUnit));
+                send(msg);
+                log.info(LOG_PREFIX + "Request Resource Collection");
+
+                //wait for reply of resource manager
+                addBehaviour(new HandleResourceManagerReply());
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to collection request message to UnitManager" + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private class HandleResourceManagerReply extends CyclicBehaviour {
+        @Override
+        public void action() {
+            //TODO handle reply of resource Manager
+
+            //TODO send resources back to unit controller
+        }
     }
 
 }

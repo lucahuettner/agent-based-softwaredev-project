@@ -1,15 +1,15 @@
 package es.upm.emse.absd.team2.ontology;
 
+import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import jade.content.onto.BasicOntology;
 import jade.content.onto.Ontology;
 import jade.content.onto.OntologyException;
-import jade.content.schema.AgentActionSchema;
-import jade.content.schema.ObjectSchema;
-import jade.content.schema.PrimitiveSchema;
-import jade.content.schema.TermSchema;
+import jade.content.schema.*;
 import lombok.Getter;
+import lombok.Setter;
 
 public class OntologyTeam2 extends Ontology {
 
@@ -22,6 +22,15 @@ public class OntologyTeam2 extends Ontology {
     public static final String TRIBE_AID = "tribeAID";
     public static final String REQUEST_UNIT_DIMENSIONS = "RequestUnitDimensions";
     public static final String TRIBE_NAME = "tribeName";
+    public static final String RESOURCE_REQUEST = "ResourceRequest";
+    public static final String POSITION = "position";
+    @Getter @Setter
+    public static final String UNIT = "unit";
+
+    @Getter @Setter
+    public static final String COORDINATE = "coordinate";
+    public static final String COORDINATE_X = "xValue";
+    public static final String COORDINATE_Y = "yValue";
 
     private OntologyTeam2() {
         // Extend the base ontology
@@ -45,6 +54,25 @@ public class OntologyTeam2 extends Ontology {
             unitDimensionSchema.add(
                     TRIBE_NAME,
                     (TermSchema) getSchema(BasicOntology.STRING),
+                    ObjectSchema.MANDATORY
+            );
+
+            // Resource Request
+            AgentActionSchema resourceRequestSchema = new AgentActionSchema(RESOURCE_REQUEST);
+            add(resourceRequestSchema, ResourceRequest.class);
+
+            // Resource Request: Add position
+            ConceptSchema coordinateSchema = new ConceptSchema(COORDINATE);
+            add(coordinateSchema, Coordinate.class);
+            coordinateSchema.add(COORDINATE_X, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+            coordinateSchema.add(COORDINATE_Y, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+            resourceRequestSchema.add(POSITION, coordinateSchema, ObjectSchema.MANDATORY);
+
+            // Resource Request: Add unitAID
+
+            resourceRequestSchema.add(
+                    UNIT,
+                    (TermSchema) getSchema(BasicOntology.AID),
                     ObjectSchema.MANDATORY
             );
 

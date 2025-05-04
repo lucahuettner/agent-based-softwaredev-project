@@ -11,6 +11,7 @@ import es.upm.emse.absd.team2.agents.platform.behaviours.HandleMoveRequestBehavi
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -376,7 +377,12 @@ public class UnitManager extends Agent {
                         if (action.getAction() instanceof AllocateUnit) {
                             AllocateUnit allocation = (AllocateUnit) action.getAction();
 
-                            exploitFromResourceManager(allocation);
+                            // Send ResourceRequest instead of AllocateUnit --> also includes unitName
+                            ResourceRequest resourceRequest = new ResourceRequest();
+                            resourceRequest.setPosition(allocation.getInitialPosition());
+                            resourceRequest.setUnit(msg.getSender());
+
+                            exploitFromResourceManager(resourceRequest);
                         }
                     }
                 }
@@ -390,7 +396,7 @@ public class UnitManager extends Agent {
         }
     }
 
-    private void exploitFromResourceManager(AllocateUnit allocateUnit) {
+    private void exploitFromResourceManager(ResourceRequest resourceRequest) {
         AID[] resourceManagers = Utils.searchDF(this, Utils.RESOURCE_MANAGER);
         if (resourceManagers != null && resourceManagers.length > 0) {
             AID resourceManager = resourceManagers[0];
@@ -399,11 +405,11 @@ public class UnitManager extends Agent {
 
             msg.addReceiver(resourceManager);
             msg.setLanguage(codec.getName());
-            msg.setOntology(ontologyWOA.getName());
+            msg.setOntology(ontologyTeam2.getName());
             msg.setConversationId("forward-resource-request-to-rm");
 
             try {
-                getContentManager().fillContent(msg, new Action(resourceManager, allocateUnit));
+                getContentManager().fillContent(msg, new Action(resourceManager, resourceRequest));
                 send(msg);
                 log.info(LOG_PREFIX + "Request Resource Collection");
 

@@ -250,6 +250,7 @@ public class UnitManager extends Agent {
 
             ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
             informMsg.addReceiver(mapManager);
+            //TODO(Leon): use the right language here
             informMsg.setLanguage("JavaSerialization");
             informMsg.setConversationId("inform-mapManager-newUnit");
 

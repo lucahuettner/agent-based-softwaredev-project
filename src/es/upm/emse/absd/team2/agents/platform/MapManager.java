@@ -5,6 +5,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.DistributeMap;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.HexGrid;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
@@ -46,6 +47,7 @@ public class MapManager extends Agent {
     private int mapWidth;
 
     private Map<String, TribeData> registeredTribes = new HashMap<>();
+    private Map<AID, Coordinate> unitCoordinates = new HashMap<>();
     int currentPhase = 0;
 
     @Override
@@ -55,7 +57,6 @@ public class MapManager extends Agent {
         getContentManager().registerOntology(ontologyTeam2);
 
         registerInYellowPages();
-        //createEmptyMap();
         fillMapJson();
         addBehaviour(new HandleTribeRegisterInform());
         addBehaviour(new HandleLocationRequest());
@@ -160,6 +161,17 @@ public class MapManager extends Agent {
             e.printStackTrace();
         }
         return null; // or throw exception
+    }
+
+    private Coordinate calculateUnitMove(AID unitID, Direction direction) {
+        if (unitCoordinates.containsKey(unitID)){
+            Coordinate currentCoordinate = unitCoordinates.get(unitID);
+            return mainMap.getNeighbor(currentCoordinate, direction);
+
+        } else {
+            log.severe(LOG_PREFIX + "Cannot move Unit: Unit " + unitID + " not found.");
+            return null;
+        }
     }
 
     private class HandleTribeRegisterInform extends CyclicBehaviour {

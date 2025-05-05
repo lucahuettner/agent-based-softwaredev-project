@@ -7,6 +7,7 @@ import es.upm.emse.absd.ontology.actions.DistributeMap;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.HexGrid;
+import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
@@ -69,6 +70,17 @@ public class MapManager extends Agent {
                 LOG_PREFIX,
                 this::onPhaseChanged
         );
+
+        MessageTemplate moveRequestTemplate = MessageTemplate.and(
+                MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
+                        MessageTemplate.MatchConversationId("map-move")
+                )
+        );
+
+        addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));
+
     }
 
     private void onPhaseChanged(int newPhase) {
@@ -171,6 +183,18 @@ public class MapManager extends Agent {
 
         } else {
             log.severe(LOG_PREFIX + "Cannot move Unit: Unit " + unitID + " not found.");
+            return null;
+        }
+    }
+
+    public Coordinate moveUnit(AID unitID, Direction direction) {
+        Coordinate newCoordinate = calculateUnitMove(unitID, direction);
+        if (newCoordinate != null) {
+            //TODO(Luca) call gui to move and check storing logic (e.g. duplicates)
+            unitCoordinates.put(unitID, newCoordinate);
+            return newCoordinate;
+        } else {
+            log.severe(LOG_PREFIX + "Failed to move unit: " + unitID);
             return null;
         }
     }

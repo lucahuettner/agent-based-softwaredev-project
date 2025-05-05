@@ -187,8 +187,7 @@ public class TribeController extends Agent {
                     )
             );
 
-
-            ACLMessage msg = blockingReceive(mt);  // This will block until the message arrives
+            ACLMessage msg = myAgent.receive(mt);  // Nicht blockierend
 
             if (msg != null) {
                 try {
@@ -208,7 +207,10 @@ public class TribeController extends Agent {
                 } catch (OntologyException | Codec.CodecException e) {
                     log.severe(LOG_PREFIX + "Failed to extract content: " + e.getMessage());
                 }
+            } else {
+                block();  // Warten auf nächste passende Nachricht
             }
         }
     }
+
 }

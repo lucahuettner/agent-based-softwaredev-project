@@ -8,7 +8,6 @@ import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Destination;
 import es.upm.emse.absd.ontology.concepts.Direction;
-import es.upm.emse.absd.team2.agents.platform.behaviours.HandleMoveRequestBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -70,7 +69,8 @@ public class UnitManager extends Agent {
                 this::onPhaseChanged
         );
 
-        addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
+        //TODO(LUCA) reactivate
+        // addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
         addBehaviour(new HandleUnitResourceRequest());
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());

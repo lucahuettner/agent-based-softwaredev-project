@@ -8,6 +8,8 @@ import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Destination;
 import es.upm.emse.absd.ontology.concepts.Direction;
+import es.upm.emse.absd.team2.Team2Utils;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleMoveRequestFromController;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -48,9 +50,9 @@ public class UnitManager extends Agent {
 
     private final Map<AID, Boolean> unitBlocked = new HashMap<>();
 
-    MessageTemplate moveTemplate = MessageTemplate.and(
-            MatchPerformative(ACLMessage.REQUEST),
-            MessageTemplate.MatchOntology(ontologyWOA.getName())
+    MessageTemplate controllerMoveTemplate = MessageTemplate.and(
+            MessageTemplate.MatchOntology(ontologyWOA.getName()),
+            MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
     );
 
     @Override
@@ -69,8 +71,12 @@ public class UnitManager extends Agent {
                 this::onPhaseChanged
         );
 
-        //TODO(LUCA) reactivate
-        // addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
+        addBehaviour(new HandleMoveRequestFromController(
+                this,
+                controllerMoveTemplate,
+                Team2Utils.convertToMs(Integer.parseInt(Utils.getConfigProperty("duration_movement"))),
+                LOG_PREFIX
+        ));
         addBehaviour(new HandleUnitResourceRequest());
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());

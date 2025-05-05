@@ -67,9 +67,11 @@ public class UnitManager extends Agent {
                 this::onPhaseChanged
         );
 
-        addBehaviour(new UnitManagerBehaviour());
         addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
         addBehaviour(new HandleUnitResourceRequest());
+        addBehaviour(new HandleNewTribeRegistrationBehaviour());
+        addBehaviour(new HandleInitialLocationBehaviour());
+
     }
 
     private void onPhaseChanged(int newPhase) {
@@ -104,11 +106,12 @@ public class UnitManager extends Agent {
         return currentPhase == 1;
     }
 
-    private class UnitManagerBehaviour extends CyclicBehaviour {
+    private class HandleNewTribeRegistrationBehaviour extends CyclicBehaviour {
 
-        //TODO(Leon): fix mt to only match messages handled here (maybe split behaviour as well). Currently it also catches the phase informs
-        //TODO: Probably should extend our team2 ontology, then first filter could be for ontology.
-        MessageTemplate mt = MessageTemplate.MatchPerformative(ACLMessage.INFORM);
+        private final MessageTemplate mt = MessageTemplate.and(
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                MessageTemplate.MatchConversationId("new-tribe-registration")
+        );
 
         @Override
         public void action() {
@@ -119,55 +122,61 @@ public class UnitManager extends Agent {
             }
 
             try {
-                if (msg.getPerformative() == ACLMessage.INFORM && msg.getContent() != null) {
-                    if (msg.getContent().contains("TribeName")) {
-                        // Handle tribe info from RegistrationManager
-                        handleTribeInfo(msg);
-                    } else if (msg.getContent().startsWith("InitialLocation")) {
-                        // Handle initial location from MapManager
-                        handleInitialLocation(msg);
-                    } else {
-                        log.severe(LOG_PREFIX + "Received message I can't handle: " + msg.getContent());
-                    }
+                String content = msg.getContent();
+                String[] parts = content.split(",");
+                String tribeName = parts[0].split(":")[1].trim();
+                String tribeControllerName = parts[1].split(":")[1].trim();
+                AID tribeControllerAID = new AID(tribeControllerName, AID.ISLOCALNAME);
+
+                pendingTribes.put(tribeName, tribeControllerAID);
+                log.info(LOG_PREFIX + "Received new tribe: " + tribeName);
+
+                requestInitialLocation(tribeName, tribeControllerAID);
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to handle tribe registration: " + e.getMessage());
+            }
+        }
+    }
+
+    private class HandleInitialLocationBehaviour extends CyclicBehaviour {
+
+        private final MessageTemplate mt = MessageTemplate.and(
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                MessageTemplate.MatchOntology(ontologyTeam2.getName())
+        );
+
+        @Override
+        public void action() {
+            ACLMessage msg = receive(mt);
+            if (msg == null) {
+                block();
+                return;
+            }
+
+            try {
+                String content = msg.getContent();
+                if (!content.startsWith("InitialLocation")) {
+                    block();
+                    return;
+                }
+
+                Coordinate coordinate = parseCoordinates(content);
+                String tribeName = msg.getConversationId().replace("allocate-location-", "");
+                AID tribeControllerAID = pendingTribes.get(tribeName);
+
+                if (tribeControllerAID != null) {
+                    log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
+                    createUnits(tribeName, tribeControllerAID, coordinate);
+                    pendingTribes.remove(tribeName);
+                } else {
+                    log.warning(LOG_PREFIX + "No matching tribe found for initial location: " + tribeName);
                 }
             } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Error handling message: " + e.getMessage());
-                e.printStackTrace();
+                log.severe(LOG_PREFIX + "Error handling initial location: " + e.getMessage());
             }
         }
 
-        private void handleTribeInfo(ACLMessage msg) {
-            String content = msg.getContent();
-            String[] parts = content.split(",");
-            String tribeName = parts[0].split(":")[1].trim();
-            String tribeControllerName = parts[1].split(":")[1].trim();
-            AID tribeControllerAID = new AID(tribeControllerName, AID.ISLOCALNAME);
-
-            pendingTribes.put(tribeName, tribeControllerAID);
-            log.info(LOG_PREFIX + "Received new tribe: " + tribeName);
-
-            // Ask MapManager for initial location
-            requestInitialLocation(tribeName, tribeControllerAID);
-        }
-
-        private void handleInitialLocation(ACLMessage msg) {
-            // Format: "InitialLocation: x,y"
-            Coordinate coordinate = parseCoordinates(msg.getContent());
-
-            // Extract tribe name from conversation ID
-            String tribeName = msg.getConversationId().replace("allocate-location-", "");
-            AID tribeControllerAID = pendingTribes.get(tribeName);
-
-            if (tribeControllerAID != null) {
-                log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
-                createUnits(tribeName, tribeControllerAID, coordinate);
-                pendingTribes.remove(tribeName); // Done with this tribe
-            } else {
-                log.warning(LOG_PREFIX + "No matching tribe found for initial location");
-            }
-        }
-
-        private void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
+    private void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
 
             for (int i = 1; i <= 3; i++) {
                 String unitName = tribeName + "_unit" + i;

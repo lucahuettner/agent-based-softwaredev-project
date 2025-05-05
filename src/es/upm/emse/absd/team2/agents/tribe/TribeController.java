@@ -64,7 +64,7 @@ public class TribeController extends Agent {
         }
 
         //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
-        //addBehaviour(new ReceiveResourcesBehaviour());
+        addBehaviour(new ReceiveResourcesBehaviour());
 
     }
 
@@ -181,8 +181,12 @@ public class TribeController extends Agent {
                             MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                             MessageTemplate.MatchOntology(ontologyWOA.getName())
                     ),
-                    MessageTemplate.MatchSender(tribeAccountant)
+                    MessageTemplate.and(
+                            MessageTemplate.MatchSender(tribeAccountant),
+                            MessageTemplate.MatchConversationId("inform-initial-resources")
+                    )
             );
+
 
             ACLMessage msg = blockingReceive(mt);  // This will block until the message arrives
 

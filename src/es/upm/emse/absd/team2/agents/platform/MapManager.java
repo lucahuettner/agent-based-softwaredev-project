@@ -256,7 +256,7 @@ public class MapManager extends Agent {
                         reply.setLanguage(codec.getName());
                         reply.addReceiver(msg.getSender());
 
-                        reply.setConversationId("allocate-location-" + request.getTribeName());
+                        reply.setConversationId("allocate-location");
 
                         TribeLocation location = new TribeLocation();
                         location.setTribeName(request.getTribeName());

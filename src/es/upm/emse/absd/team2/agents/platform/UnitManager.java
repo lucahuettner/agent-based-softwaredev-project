@@ -156,9 +156,11 @@ public class UnitManager extends Agent {
     private class HandleInitialLocationBehaviour extends CyclicBehaviour {
 
         private final MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                MessageTemplate.MatchOntology(ontologyTeam2.getName())
-        );
+                MessageTemplate.MatchConversationId("allocate-location"),
+                MessageTemplate.and(
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                    MessageTemplate.MatchOntology(ontologyTeam2.getName())
+        ));
 
         @Override
         public void action() {

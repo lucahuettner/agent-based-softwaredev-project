@@ -1,7 +1,10 @@
 package es.upm.emse.absd.team2.ontology;
 
 import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.ontology.concepts.Destination;
+import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
+import es.upm.emse.absd.team2.ontology.actions.MoveUnit;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
 import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
@@ -21,6 +24,15 @@ public class OntologyTeam2 extends Ontology {
     // Vocabulary
     public static final String INFORM_REGISTRATION = "InformRegistration";
     public static final String TRIBE_AID = "tribeAID";
+
+    public static final String MOVE_UNIT = "MoveUnit";
+    public static final String UNIT_ID = "unitId";
+    public static final String DIRECTION = "direction";
+    public static final String DIR = "dir";
+
+    public static final String DESTINATION = "destination";
+    public static final String NEW_DEST = "newDest";
+
     public static final String REQUEST_UNIT_DIMENSIONS = "RequestUnitDimensions";
     public static final String TRIBE_NAME = "tribeName";
     public static final String RESOURCE_REQUEST = "ResourceRequest";
@@ -44,15 +56,22 @@ public class OntologyTeam2 extends Ontology {
             AgentActionSchema informRegSchema = new AgentActionSchema(INFORM_REGISTRATION);
             add(informRegSchema, InformRegistration.class);
 
-            AgentActionSchema unitDimensionSchema = new AgentActionSchema(REQUEST_UNIT_DIMENSIONS);
-            add(unitDimensionSchema, RequestUnitDimensions.class);
-
             // Add field: tribeAID
             informRegSchema.add(
                     TRIBE_AID,
                     (TermSchema) getSchema(BasicOntology.AID),
                     ObjectSchema.MANDATORY
             );
+
+
+
+
+
+
+            // Define schema for RequestUnitDimensions
+            AgentActionSchema unitDimensionSchema = new AgentActionSchema(REQUEST_UNIT_DIMENSIONS);
+            add(unitDimensionSchema, RequestUnitDimensions.class);
+
 
             unitDimensionSchema.add(
                     TRIBE_NAME,
@@ -70,6 +89,32 @@ public class OntologyTeam2 extends Ontology {
             coordinateSchema.add(COORDINATE_X, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
             coordinateSchema.add(COORDINATE_Y, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
             resourceRequestSchema.add(POSITION, coordinateSchema, ObjectSchema.MANDATORY);
+
+            ConceptSchema directionSchema = new ConceptSchema(DIRECTION);
+            add(directionSchema, Direction.class);
+
+            directionSchema.add(DIR, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+
+            ConceptSchema destinationSchema = new ConceptSchema(DESTINATION);
+            add(destinationSchema, Destination.class);
+
+            destinationSchema.add(NEW_DEST, coordinateSchema, ObjectSchema.MANDATORY);
+
+            // Define schema for MoveUnit
+            AgentActionSchema moveUnitSchema = new AgentActionSchema(MOVE_UNIT);
+            add(moveUnitSchema, MoveUnit.class);
+
+            // Add fields: unitId and direction
+            moveUnitSchema.add(
+                    UNIT_ID,
+                    (TermSchema) getSchema(BasicOntology.AID),
+                    ObjectSchema.MANDATORY
+            );
+            moveUnitSchema.add(
+                    DIRECTION,
+                    directionSchema,
+                    ObjectSchema.MANDATORY
+            );
 
             // Resource Request: Add unitAID
 

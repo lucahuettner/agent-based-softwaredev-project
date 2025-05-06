@@ -6,9 +6,8 @@ import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.ontology.concepts.Destination;
-import es.upm.emse.absd.ontology.concepts.Direction;
-import es.upm.emse.absd.team2.agents.platform.behaviours.HandleMoveRequestBehaviour;
+import es.upm.emse.absd.team2.Team2Utils;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleMoveRequestFromController;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -41,6 +40,7 @@ public class UnitManager extends Agent {
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
     private int currentPhase = 0;
+    private AID mapManagerAID;
 
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
@@ -49,9 +49,13 @@ public class UnitManager extends Agent {
 
     private final Map<AID, Boolean> unitBlocked = new HashMap<>();
 
-    MessageTemplate moveTemplate = MessageTemplate.and(
-            MatchPerformative(ACLMessage.REQUEST),
-            MessageTemplate.MatchOntology(ontologyWOA.getName())
+    private final Map<String, ACLMessage> requestMap = new HashMap<>();
+
+    MessageTemplate controllerMoveTemplate = MessageTemplate.and(
+            MessageTemplate.and(
+                MessageTemplate.MatchOntology(ontologyWOA.getName()),
+                MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
+            ), MessageTemplate.MatchConversationId("controller-move-request")
     );
 
     @Override
@@ -61,6 +65,7 @@ public class UnitManager extends Agent {
         getContentManager().registerOntology(ontologyTeam2);
 
         registerInYellowPages();
+        searchMapManager();
 
         PhaseSubscriptionHelper.subscribeToPhaseManager(
                 this,
@@ -70,7 +75,16 @@ public class UnitManager extends Agent {
                 this::onPhaseChanged
         );
 
-        addBehaviour(new HandleMoveRequestBehaviour(this, moveTemplate, LOG_PREFIX));
+        addBehaviour(new HandleMoveRequestFromController(
+                this,
+                controllerMoveTemplate,
+                Team2Utils.convertToMs(Integer.parseInt(Utils.getConfigProperty("duration_movement"))),
+                LOG_PREFIX,
+                codec,
+                ontologyTeam2,
+                requestMap,
+                mapManagerAID
+        ));
         addBehaviour(new HandleUnitResourceRequest());
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());
@@ -144,9 +158,11 @@ public class UnitManager extends Agent {
     private class HandleInitialLocationBehaviour extends CyclicBehaviour {
 
         private final MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                MessageTemplate.MatchOntology(ontologyTeam2.getName())
-        );
+                MessageTemplate.MatchConversationId("allocate-location"),
+                MessageTemplate.and(
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                    MessageTemplate.MatchOntology(ontologyTeam2.getName())
+        ));
 
         @Override
         public void action() {
@@ -253,27 +269,32 @@ public class UnitManager extends Agent {
         }
     }
 
-    private void informMapManagerNewUnitCreated(AID unitAID, Coordinate baseLocation) {
+    private void searchMapManager() {
         AID[] mapManagers = Utils.searchDF(this, Utils.MAP_MANAGER);
 
         if (mapManagers != null && mapManagers.length > 0) {
-            AID mapManager = mapManagers[0];
+            mapManagerAID = mapManagers[0];
+            log.info(LOG_PREFIX + "Found MapManager: " + mapManagerAID.getLocalName());
+        } else {
+            log.severe(LOG_PREFIX + "No MapManager found.");
+        }
+    }
 
-            ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
-            informMsg.addReceiver(mapManager);
-            //TODO(Leon): use the right language here
-            informMsg.setLanguage("JavaSerialization");
-            informMsg.setConversationId("inform-mapManager-newUnit");
+    private void informMapManagerNewUnitCreated(AID unitAID, Coordinate baseLocation) {
+        ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+        informMsg.addReceiver(mapManagerAID);
+        //TODO(Leon): use the right language here
+        informMsg.setLanguage("JavaSerialization");
+        informMsg.setConversationId("inform-mapManager-newUnit");
 
-            try {
-                // You can define a wrapper class or use an array/object array to send both pieces
-                Object[] content = new Object[] { unitAID, baseLocation };
-                informMsg.setContentObject(content);
-                send(informMsg);
-                log.info(LOG_PREFIX + "Informed MapManager about new Unit " + unitAID.getLocalName());
-            } catch (IOException e) {
-                log.severe(LOG_PREFIX + "Failed to inform MapManager of new unit: " + e.getMessage());
-            }
+        try {
+            // You can define a wrapper class or use an array/object array to send both pieces
+            Object[] content = new Object[] { unitAID, baseLocation };
+            informMsg.setContentObject(content);
+            send(informMsg);
+            log.info(LOG_PREFIX + "Informed MapManager about new Unit " + unitAID.getLocalName());
+        } catch (IOException e) {
+            log.severe(LOG_PREFIX + "Failed to inform MapManager of new unit: " + e.getMessage());
         }
     }
 
@@ -334,11 +355,6 @@ public class UnitManager extends Agent {
                 e.printStackTrace();
             }
         }
-    }
-
-    //TODO(Luca): Implement real logic
-    public Destination moveUnitTo(AID unitID, Direction direction) {
-        return new Destination() {};
     }
 
     private class HandleUnitResourceRequest extends CyclicBehaviour {

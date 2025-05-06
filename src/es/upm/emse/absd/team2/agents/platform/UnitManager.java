@@ -52,8 +52,10 @@ public class UnitManager extends Agent {
     private final Map<String, ACLMessage> requestMap = new HashMap<>();
 
     MessageTemplate controllerMoveTemplate = MessageTemplate.and(
-            MessageTemplate.MatchOntology(ontologyWOA.getName()),
-            MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
+            MessageTemplate.and(
+                MessageTemplate.MatchOntology(ontologyWOA.getName()),
+                MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
+            ), MessageTemplate.MatchConversationId("controller-move-request")
     );
 
     @Override

@@ -36,13 +36,13 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
 
     @Override
     protected void handleInform(ACLMessage inform) {
+        String convId = inform.getConversationId();
         try {
-            String convId = inform.getConversationId();
             ACLMessage original = requestMap.remove(convId);
 
             ContentElement ce = myAgent.getContentManager().extractContent(inform);
             if (ce instanceof Action action && action.getAction() instanceof Destination destination) {
-                log.info(LOG_PREFIX + "Received Destination from MapManager. Forwarding to controller.");
+                log.info(LOG_PREFIX + "Received Destination for " + original.getSender().getLocalName() + " from MapManager. Forwarding to controller.");
 
                 ACLMessage reply = original.createReply();
                 reply.setPerformative(ACLMessage.INFORM);
@@ -54,6 +54,7 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
 
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to handle MapManager INFORM: " + e.getMessage());
+            log.info(LOG_PREFIX + "ConvId was: " + convId + " and requestMap was: " + requestMap);
             e.printStackTrace();
         }
     }

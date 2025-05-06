@@ -16,6 +16,7 @@ import jade.core.behaviours.WakerBehaviour;
 import lombok.extern.java.Log;
 
 import java.util.Map;
+import java.util.UUID;
 
 @Log
 public class MovementTimerBehaviour extends WakerBehaviour {
@@ -88,13 +89,14 @@ public class MovementTimerBehaviour extends WakerBehaviour {
             request.setOntology(ontology.getName());
             request.setLanguage(codec.getName());
 
-            String convId = "map-move-" + System.currentTimeMillis();
+            String convId = "map-move-" + UUID.randomUUID();
             request.setConversationId(convId);
 
             unitManager.getContentManager().fillContent(request, new Action(mapManagerAID, moveUnit));
 
             // Store the controller's request for later reply
             requestMap.put(convId, originalRequest);
+            //log.info(LOG_PREFIX + "Conversation ID: " + convId + " for unit " + unitID.getLocalName());
 
             // Send move request to MapManager
             unitManager.addBehaviour(new RequestMapMoveBehaviour(

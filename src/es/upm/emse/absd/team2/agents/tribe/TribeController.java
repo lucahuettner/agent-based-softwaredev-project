@@ -64,7 +64,7 @@ public class TribeController extends Agent {
         }
 
         //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
-        //addBehaviour(new ReceiveResourcesBehaviour());
+        addBehaviour(new ReceiveResourcesBehaviour());
 
     }
 
@@ -181,10 +181,13 @@ public class TribeController extends Agent {
                             MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                             MessageTemplate.MatchOntology(ontologyWOA.getName())
                     ),
-                    MessageTemplate.MatchSender(tribeAccountant)
+                    MessageTemplate.and(
+                            MessageTemplate.MatchSender(tribeAccountant),
+                            MessageTemplate.MatchConversationId("inform-initial-resources")
+                    )
             );
 
-            ACLMessage msg = blockingReceive(mt);  // This will block until the message arrives
+            ACLMessage msg = myAgent.receive(mt);  // Nicht blockierend
 
             if (msg != null) {
                 try {
@@ -204,7 +207,10 @@ public class TribeController extends Agent {
                 } catch (OntologyException | Codec.CodecException e) {
                     log.severe(LOG_PREFIX + "Failed to extract content: " + e.getMessage());
                 }
+            } else {
+                block();  // Warten auf nächste passende Nachricht
             }
         }
     }
+
 }

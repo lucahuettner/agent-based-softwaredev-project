@@ -118,6 +118,7 @@ public class TribeAccountant extends Agent {
         msg.addReceiver(tribeControllerAID);  // Use the AID passed as a parameter
         msg.setLanguage(codec.getName());
         msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontologyWOA constant
+        msg.setConversationId("inform-initial-resources");
 
         // Create ontologyWOA objects
         Gold gold = new Gold();

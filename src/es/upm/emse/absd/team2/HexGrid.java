@@ -1,5 +1,7 @@
 package es.upm.emse.absd.team2;
 
+import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.ontology.concepts.Direction;
 import lombok.Getter;
 
 /**
@@ -39,6 +41,58 @@ public class HexGrid {
     // Determines if a hex cell should exist in the staggered layout
     private boolean isValidHex(int row, int col) {
         return (row % 2 != 0 && col % 2 != 0) || (row % 2 == 0 && col % 2 == 0);
+    }
+
+    private final int[][] AXIAL_DIR = {
+            {0,0}, // dummy for easier index access
+            {-2,0}, // 1 ↑
+            {-1,+1}, // 2 ↗
+            {+1, +1}, // 3 ↘
+            {+2,0}, // 4 ↓
+            {+1,-1}, // 5 ↙
+            {-1, -1} // 6 ↖
+    };
+
+    public Coordinate getNeighbor(Coordinate coordinate, Direction direction) {
+        final int MIN_DIRECTION = 1;
+        final int MAX_DIRECTION = 6;
+
+        if (direction.getDir() < MIN_DIRECTION || direction.getDir() > MAX_DIRECTION) {
+            throw new IllegalArgumentException("Direction must be between " + MIN_DIRECTION + " and " + MAX_DIRECTION);
+        }
+
+        int row = coordinate.getXValue();
+        int col = coordinate.getYValue();
+
+        if (!inBounds(row, col)) {
+            throw new IllegalArgumentException("Coordinate is out of bounds: (" + row + ", " + col + ")");
+        }
+
+        int dRow = AXIAL_DIR[direction.getDir()][0];
+        int dCol = AXIAL_DIR[direction.getDir()][1];
+
+        int newRow = row + dRow;
+        int newCol = col + dCol;
+
+        // Wrap around rows
+        if (newRow < 1) {
+            newRow = rows + (newRow % rows);
+        } else if (newRow > rows) {
+            newRow = ((newRow - 1) % rows) + 1;
+        }
+
+        // Wrap around cols
+        if (newCol < 1) {
+            newCol = cols + newCol;
+        } else if (newCol > cols) {
+            newCol = ((newCol - 1) % cols) + 1;
+        }
+
+        Coordinate newCoordinate = new Coordinate();
+        newCoordinate.setXValue(newRow);
+        newCoordinate.setYValue(newCol);
+
+        return newCoordinate;
     }
 
     public boolean isHexPresent(int row, int col) {

@@ -13,6 +13,8 @@ import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
 import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
+import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
+import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -155,22 +157,21 @@ public class UnitManager extends Agent {
             }
 
             try {
-                String content = msg.getContent();
-                if (!content.startsWith("InitialLocation")) {
-                    block();
-                    return;
-                }
+                ContentElement ce = getContentManager().extractContent(msg);
+                if (ce instanceof Action act &&
+                        act.getAction() instanceof TribeLocation tribeLocation) {
 
-                Coordinate coordinate = parseCoordinates(content);
-                String tribeName = msg.getConversationId().replace("allocate-location-", "");
-                AID tribeControllerAID = pendingTribes.get(tribeName);
+                    Coordinate coordinate = tribeLocation.getPosition();
+                    String tribeName = tribeLocation.getTribeName();
+                    AID tribeControllerAID = pendingTribes.get(tribeName);
 
-                if (tribeControllerAID != null) {
-                    log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
-                    createUnits(tribeName, tribeControllerAID, coordinate);
-                    pendingTribes.remove(tribeName);
-                } else {
-                    log.warning(LOG_PREFIX + "No matching tribe found for initial location: " + tribeName);
+                    if (tribeControllerAID != null) {
+                        log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
+                        createUnits(tribeName, tribeControllerAID, coordinate);
+                        pendingTribes.remove(tribeName);
+                    } else {
+                        log.warning(LOG_PREFIX + "No matching tribe found for initial location: " + tribeName);
+                    }
                 }
             } catch (Exception e) {
                 log.severe(LOG_PREFIX + "Error handling initial location: " + e.getMessage());
@@ -333,20 +334,6 @@ public class UnitManager extends Agent {
                 e.printStackTrace();
             }
         }
-    }
-
-    private Coordinate parseCoordinates(String content) {
-        // Assuming the content has coordinates in the format "InitialLocation: xValue,yValue"
-        String[] parts = content.split(":")[1].trim().split(",");
-        int xValue = Integer.parseInt(parts[0].trim()); // Parse x value
-        int yValue = Integer.parseInt(parts[1].trim()); // Parse y value
-
-        // Create the Coordinate object and use the setter methods
-        Coordinate coordinate = new Coordinate();
-        coordinate.setXValue(xValue);
-        coordinate.setYValue(yValue);
-
-        return coordinate; // Return the Coordinate object
     }
 
     //TODO(Luca): Implement real logic

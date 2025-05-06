@@ -11,6 +11,7 @@ import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -219,16 +220,22 @@ public class MapManager extends Agent {
                     if (ce instanceof Action act &&
                             act.getAction() instanceof RequestUnitDimensions request) {
 
-                        //TODO change tribe identification
-                        String dimensions = registeredTribes.get(request.getTribeName()).getPosition().getRow() + "," + registeredTribes.get(request.getTribeName()).getPosition().getCol();
+                        Coordinate dim = new Coordinate();
+                        dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
+                        dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
+
                         ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
 
                         reply.setOntology(ontologyTeam2.getName());
                         reply.setLanguage(codec.getName());
                         reply.addReceiver(msg.getSender());
-                        //TODO change tribe identifiation
+
                         reply.setConversationId("allocate-location-" + request.getTribeName());
-                        reply.setContent("InitialLocation:" + dimensions);
+
+                        TribeLocation location = new TribeLocation();
+                        location.setTribeName(request.getTribeName());
+                        location.setPosition(dim);
+                        getContentManager().fillContent(reply, new Action(msg.getSender(), location));
 
                         send(reply);
                         log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");

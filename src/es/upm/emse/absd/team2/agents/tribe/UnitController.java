@@ -3,10 +3,8 @@ package es.upm.emse.absd.team2.agents.tribe;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
-import es.upm.emse.absd.ontology.actions.ChangePhase;
 import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.team2.HexGrid;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
@@ -20,14 +18,10 @@ import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
-import jade.proto.SubscriptionInitiator;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.java.Log;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @Log
 @Data
@@ -120,10 +114,10 @@ public class UnitController extends Agent {
 
             //Create the REQUEST message
             ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-            request.addReceiver(unitManager); // stored AID of UnitManager
+            request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
-            request.setConversationId("move-" + System.currentTimeMillis()); // unique conversation ID
+            request.setConversationId("controller-move-request");
             getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response
@@ -165,7 +159,7 @@ public class UnitController extends Agent {
                         controller.setPosition(allocation.getInitialPosition());
 
                         //TODO remove, for now this is just there for test purposes
-                        requestResourceExploitation();
+                        //requestResourceExploitation();
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to parse allocation message: " + e.getMessage());

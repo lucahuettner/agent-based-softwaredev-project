@@ -1,5 +1,6 @@
 package es.upm.emse.absd.team2.agents.tribe.behaviours;
 
+import jade.content.onto.basic.Action;
 import jade.core.Agent;
 import jade.lang.acl.ACLMessage;
 import jade.proto.AchieveREInitiator;
@@ -41,8 +42,10 @@ public class MoveBehaviour extends AchieveREInitiator {
     protected void handleInform(ACLMessage inform) {
         log.info(LOG_PREFIX + "Move COMPLETED successfully!");
         try {
-            Destination dest = (Destination) myAgent.getContentManager().extractContent(inform);
-            log.info("New destination: " + dest.getNewDest());
+            Action action = (Action) myAgent.getContentManager().extractContent(inform);
+            if (action.getAction() instanceof Destination dest) {
+                log.info(LOG_PREFIX + "New destination: " + dest.getNewDest());
+            }
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Move response not understood: " + e.getMessage());
             e.printStackTrace();

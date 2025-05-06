@@ -32,7 +32,7 @@
         "food": 50
     },
     "mapWidth": 10,
-    "mapHeight": 13,
+    "mapHeight": 14,
     "tiles": [
         {
             "x": 1,

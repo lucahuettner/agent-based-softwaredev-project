@@ -73,10 +73,7 @@ public class MapManager extends Agent {
 
         MessageTemplate moveRequestTemplate = MessageTemplate.and(
                 MessageTemplate.MatchOntology(ontologyTeam2.getName()),
-                MessageTemplate.and(
-                        MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
-                        MessageTemplate.MatchConversationId("map-move")
-                )
+                MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
         );
 
         addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));
@@ -177,6 +174,11 @@ public class MapManager extends Agent {
     }
 
     private Coordinate calculateUnitMove(AID unitID, Direction direction) {
+        //TODO(Luca): Need to remove dummy coordinate
+        Coordinate dummyCoordinate = new Coordinate();
+        dummyCoordinate.setXValue(1);
+        dummyCoordinate.setYValue(1);
+        unitCoordinates.put(unitID, dummyCoordinate);
         if (unitCoordinates.containsKey(unitID)){
             Coordinate currentCoordinate = unitCoordinates.get(unitID);
             return mainMap.getNeighbor(currentCoordinate, direction);

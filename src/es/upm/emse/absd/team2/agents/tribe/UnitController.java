@@ -3,6 +3,7 @@ package es.upm.emse.absd.team2.agents.tribe;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
+import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
@@ -116,7 +117,7 @@ public class UnitController extends Agent {
             request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
-            request.setConversationId("move-" + System.currentTimeMillis()); // unique conversation ID
+            request.setConversationId("controller-move-request");
             getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response

@@ -4,6 +4,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
+import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Destination;
 import es.upm.emse.absd.ontology.concepts.Direction;
@@ -374,12 +375,14 @@ public class UnitManager extends Agent {
                         //Exploit resource
                         Action action = (Action) getContentManager().extractContent(msg);
 
-                        if (action.getAction() instanceof AllocateUnit) {
-                            AllocateUnit allocation = (AllocateUnit) action.getAction();
+                        if (action.getAction() instanceof CollectResource) {
+                            CollectResource allocation = (CollectResource) action.getAction();
 
                             // Send ResourceRequest instead of AllocateUnit --> also includes unitName
                             ResourceRequest resourceRequest = new ResourceRequest();
-                            resourceRequest.setPosition(allocation.getInitialPosition());
+
+                            //TODO fetch current position of unit
+                            resourceRequest.setPosition(null);
                             resourceRequest.setUnit(msg.getSender());
 
                             exploitFromResourceManager(resourceRequest);

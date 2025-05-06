@@ -183,8 +183,7 @@ public class UnitController extends Agent {
         if (unitManagers != null && unitManagers.length > 0) {
             AID unitManager = unitManagers[0];
 
-            AllocateUnit allocateUnit = new AllocateUnit();
-            allocateUnit.setInitialPosition(getPosition());
+            CollectResource collectResource = new CollectResource();
             ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
 
             msg.setConversationId("request-resource-collection");
@@ -193,7 +192,7 @@ public class UnitController extends Agent {
             msg.addReceiver(unitManager);
 
             try {
-                getContentManager().fillContent(msg, new Action(unitManager, allocateUnit));
+                getContentManager().fillContent(msg, new Action(unitManager, collectResource));
                 send(msg);
                 log.info(LOG_PREFIX + "Request Resource Collection");
 

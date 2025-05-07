@@ -7,10 +7,12 @@ import es.upm.emse.absd.ontology.actions.DistributeMap;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.HexGrid;
+import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -68,6 +70,14 @@ public class MapManager extends Agent {
                 LOG_PREFIX,
                 this::onPhaseChanged
         );
+
+        MessageTemplate moveRequestTemplate = MessageTemplate.and(
+                MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
+        );
+
+        addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));
+
     }
 
     private void onPhaseChanged(int newPhase) {
@@ -164,12 +174,29 @@ public class MapManager extends Agent {
     }
 
     private Coordinate calculateUnitMove(AID unitID, Direction direction) {
+        //TODO(Luca): Need to remove dummy coordinate
+        Coordinate dummyCoordinate = new Coordinate();
+        dummyCoordinate.setXValue(1);
+        dummyCoordinate.setYValue(1);
+        unitCoordinates.put(unitID, dummyCoordinate);
         if (unitCoordinates.containsKey(unitID)){
             Coordinate currentCoordinate = unitCoordinates.get(unitID);
             return mainMap.getNeighbor(currentCoordinate, direction);
 
         } else {
             log.severe(LOG_PREFIX + "Cannot move Unit: Unit " + unitID + " not found.");
+            return null;
+        }
+    }
+
+    public Coordinate moveUnit(AID unitID, Direction direction) {
+        Coordinate newCoordinate = calculateUnitMove(unitID, direction);
+        if (newCoordinate != null) {
+            //TODO(Luca) call gui to move and check storing logic (e.g. duplicates)
+            unitCoordinates.put(unitID, newCoordinate);
+            return newCoordinate;
+        } else {
+            log.severe(LOG_PREFIX + "Failed to move unit: " + unitID);
             return null;
         }
     }
@@ -219,16 +246,22 @@ public class MapManager extends Agent {
                     if (ce instanceof Action act &&
                             act.getAction() instanceof RequestUnitDimensions request) {
 
-                        //TODO change tribe identification
-                        String dimensions = registeredTribes.get(request.getTribeName()).getPosition().getRow() + "," + registeredTribes.get(request.getTribeName()).getPosition().getCol();
+                        Coordinate dim = new Coordinate();
+                        dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
+                        dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
+
                         ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
 
                         reply.setOntology(ontologyTeam2.getName());
                         reply.setLanguage(codec.getName());
                         reply.addReceiver(msg.getSender());
-                        //TODO change tribe identifiation
-                        reply.setConversationId("allocate-location-" + request.getTribeName());
-                        reply.setContent("InitialLocation:" + dimensions);
+
+                        reply.setConversationId("allocate-location");
+
+                        TribeLocation location = new TribeLocation();
+                        location.setTribeName(request.getTribeName());
+                        location.setPosition(dim);
+                        getContentManager().fillContent(reply, new Action(msg.getSender(), location));
 
                         send(reply);
                         log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");

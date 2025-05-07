@@ -67,7 +67,7 @@ public class ResourceManager extends Agent {
     private class HandleResourceRequest extends CyclicBehaviour {
 
         MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchConversationId("forward-resource-request-to-rm"),
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                 MessageTemplate.MatchOntology(ontologyTeam2.getName())
         );
 

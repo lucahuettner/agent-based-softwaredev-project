@@ -4,11 +4,19 @@ import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Destination;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.RequestMapMoveBehaviour;
+import es.upm.emse.absd.team2.ontology.actions.MoveUnit;
+import jade.content.lang.Codec;
+import jade.content.onto.Ontology;
+import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.lang.acl.ACLMessage;
 
 import jade.core.behaviours.WakerBehaviour;
 import lombok.extern.java.Log;
+
+import java.util.Map;
+import java.util.UUID;
 
 @Log
 public class MovementTimerBehaviour extends WakerBehaviour {
@@ -18,25 +26,39 @@ public class MovementTimerBehaviour extends WakerBehaviour {
     private final UnitManager unitManager;
     private final AID unitID;
     private final ACLMessage originalRequest;
-    private final long moveDurationMs;
     private final Direction direction;
+    private final Codec codec;
+    private final Ontology ontology;
+    private final Map<String, ACLMessage> requestMap;
+    private final AID mapManagerAID;
 
-    public MovementTimerBehaviour(UnitManager agent, AID unitID, Direction direction, ACLMessage originalRequest, long moveDurationMs, String logPrefix) {
+    public MovementTimerBehaviour(UnitManager agent,
+                                  AID unitID,
+                                  Direction direction,
+                                  ACLMessage originalRequest,
+                                  long moveDurationMs,
+                                  String logPrefix,
+                                  Codec codec,
+                                  Ontology ontology,
+                                  Map<String, ACLMessage> requestMap,
+                                  AID mapManagerAID
+    ) {
         super(agent, moveDurationMs);
         this.unitManager = agent;
         this.unitID = unitID;
         this.direction = direction;
         this.originalRequest = originalRequest;
-        this.moveDurationMs = moveDurationMs;
         this.LOG_PREFIX = logPrefix;
+        this.codec = codec;
+        this.ontology = ontology;
+        this.requestMap = requestMap;
+        this.mapManagerAID = mapManagerAID;
     }
 
     @Override
     public void onStart() {
         super.onStart();
         log.info(LOG_PREFIX + "Starting move timer for unit " + unitID.getLocalName());
-
-        // Block the unit immediately
         unitManager.blockUnit(unitID);
     }
 
@@ -44,43 +66,53 @@ public class MovementTimerBehaviour extends WakerBehaviour {
     protected void onWake() {
         log.info(LOG_PREFIX + "Movement timer expired for unit " + unitID.getLocalName());
 
-        if (unitManager.isMatchOngoing()) {
-            try {
-                // Unblock the unit
-                unitManager.unblockUnit(unitID);
+        if (!unitManager.isMatchOngoing()) {
+            // Match ended — send FAILURE to controller
+            ACLMessage failure = originalRequest.createReply();
+            failure.setPerformative(ACLMessage.FAILURE);
+            failure.setContent("Match is over. Cannot complete movement.");
+            myAgent.send(failure);
+            unitManager.unblockUnit(unitID);
+            log.warning(LOG_PREFIX + "Move aborted — match over.");
+            return;
+        }
 
-                //TODO(Luca): Move the unit and get the new destination (need to wait on teams response)
-                Destination destination = unitManager.moveUnitTo(unitID, direction);
-                Move moveAction = new Move();
+        try {
+            unitManager.unblockUnit(unitID);
 
-                // Send INFORM back to the unit controller
-                ACLMessage inform = originalRequest.createReply();
-                inform.setPerformative(ACLMessage.INFORM);
-                //unitManager.getContentManager().fillContent(inform, destination);
+            MoveUnit moveUnit = new MoveUnit();
+            moveUnit.setUnitId(unitID);
+            moveUnit.setDirection(direction);
 
-                //myAgent.send(inform);
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(mapManagerAID);
+            request.setOntology(ontology.getName());
+            request.setLanguage(codec.getName());
 
-                log.info(LOG_PREFIX + "Movement completed: Unit " + unitID.getLocalName() + " moved to new location.");
+            String convId = "map-move-" + UUID.randomUUID();
+            request.setConversationId(convId);
 
-            } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Error during movement completion: " + e.getMessage());
-                e.printStackTrace();
-            }
-        } else {
-            try {
-                // Match is over -> send FAILURE
-                ACLMessage failure = originalRequest.createReply();
-                failure.setPerformative(ACLMessage.FAILURE);
-                failure.setContent("Match is over. Cannot complete movement.");
+            unitManager.getContentManager().fillContent(request, new Action(mapManagerAID, moveUnit));
 
-                myAgent.send(failure);
+            // Store the controller's request for later reply
+            requestMap.put(convId, originalRequest);
+            //log.info(LOG_PREFIX + "Conversation ID: " + convId + " for unit " + unitID.getLocalName());
 
-                log.warning(LOG_PREFIX + "Movement failed: Match is over for unit " + unitID.getLocalName());
+            // Send move request to MapManager
+            unitManager.addBehaviour(new RequestMapMoveBehaviour(
+                    unitManager,
+                    request,
+                    requestMap,
+                    ontology,
+                    codec,
+                    LOG_PREFIX
+            ));
 
-            } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Error sending failure message: " + e.getMessage());
-                e.printStackTrace();
-            }
+            log.info(LOG_PREFIX + "Movement forwarded to MapManager for unit " + unitID.getLocalName());
+
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Error sending MapManager move request: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

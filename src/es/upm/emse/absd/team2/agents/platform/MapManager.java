@@ -23,10 +23,12 @@ import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import jade.lang.acl.UnreadableException;
 import lombok.Data;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -62,6 +64,10 @@ public class MapManager extends Agent {
         fillMapJson();
         addBehaviour(new HandleTribeRegisterInform());
         addBehaviour(new HandleLocationRequest());
+        addBehaviour(new HandleUnitCreationInform());
+        addBehaviour(new HandleCellContentRequest());
+
+
 
         PhaseSubscriptionHelper.subscribeToPhaseManager(
                 this,
@@ -291,29 +297,109 @@ public class MapManager extends Agent {
         }
     }
 
+    private class HandleUnitCreationInform extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("inform-mapManager-newUnit");
+            ACLMessage msg = receive(mt);
 
-    //TODO(Ambre or Tom) trigger this function at the right point. Also it should use the actual position of the created unit (maybe as parameter?)
-    private void informGUIofCreationNewUnit() {
-            try {
-                ObjectMapper mapper = new ObjectMapper();
-                JsonNode root = mapper.readTree(new File(Utils.getConfigProperty("map_file")));
-                JsonNode positionsNode = root.get("initialPositions");
-                for (JsonNode posNode : positionsNode) {
-                    int x = posNode.get("x").asInt();
-                    int y = posNode.get("y").asInt();
+            if (msg != null) {
+                try {
+                    Serializable contentObject = msg.getContentObject();
 
-                    // Build coordinate for message
-                    Coordinate coord = new Coordinate();
-                    coord.setXValue(x);
-                    coord.setYValue(y);
-                    //TODO: Needs to be updated
-                    UIHelper.notifyUnitCreated(1, 1, x,y);
-                    log.info(LOG_PREFIX + "Send initial Position of tribes to UIHelper");
+                    if (contentObject instanceof Object[] contentArray &&
+                            contentArray.length == 2 &&
+                            contentArray[0] instanceof AID unitAID &&
+                            contentArray[1] instanceof Coordinate baseLocation) {
+
+                        unitCoordinates.put(unitAID, baseLocation);
+                        log.info(LOG_PREFIX + "Received new unit creation: " +
+                                unitAID.getLocalName() + " at " + baseLocation);
+
+                        informGUIofCreationNewUnit(unitAID, baseLocation);
+
+                    } else {
+                        log.warning(LOG_PREFIX + "Received malformed content for unit creation.");
+                    }
+                } catch (UnreadableException e) {
+                    log.severe(LOG_PREFIX + "Failed to deserialize content object: " + e.getMessage());
                 }
-            } catch (IOException e) {
-                e.printStackTrace();
+            } else {
+                block();
             }
         }
+    }
+
+
+    //TODO(Ambre or Tom) trigger this function at the right point. Also it should use the actual position of the created unit (maybe as parameter?)
+    private void informGUIofCreationNewUnit(AID unitAID, Coordinate coordinate) {
+        try {
+            int x = coordinate.getXValue();
+            int y = coordinate.getYValue();
+
+            // Extract tribe and unit ID from AID local name, e.g., "Tribe1_Unit2"
+            String localName = unitAID.getLocalName();
+            int tribeId = extractTribeId(localName);  // e.g., Tribe1 => 1
+            int unitId = extractUnitId(localName);    // e.g., Unit2  => 2
+
+            UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
+            log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to notify GUI of unit creation: " + e.getMessage());
+        }
+    }
+
+    private int extractTribeId(String localName) {
+        try {
+            return Integer.parseInt(localName.replaceAll(".*?Tribe(\\d+).*", "$1"));
+        } catch (Exception e) {
+            log.warning(LOG_PREFIX + "Could not extract tribe ID from: " + localName);
+            return -1;
+        }
+    }
+
+    private int extractUnitId(String localName) {
+        try {
+            return Integer.parseInt(localName.replaceAll(".*?_unit(\\d+)$", "$1"));
+        } catch (Exception e) {
+            log.warning(LOG_PREFIX + "Could not extract unit ID from: " + localName);
+            return -1;
+        }
+    }
+
+    private class HandleCellContentRequest extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("request-cell-content");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    Coordinate coord = (Coordinate) msg.getContentObject();
+                    log.info(LOG_PREFIX + "Received resource content request for coordinate: " + coord);
+                    HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+
+                    Object[] content = new Object[] {
+                            hex.getAmount(),
+                            hex.getResource()
+                    };
+
+                    ACLMessage reply = msg.createReply();
+                    reply.setPerformative(ACLMessage.INFORM);
+                    reply.setContentObject(content);
+                    log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=" + hex.getResource());
+                    send(reply);
+
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
 
     @Data
     public class TribeData {

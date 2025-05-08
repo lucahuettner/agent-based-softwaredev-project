@@ -67,9 +67,11 @@ public class ResourceManager extends Agent {
     private class HandleResourceRequest extends CyclicBehaviour {
 
         MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                MessageTemplate.MatchOntology(ontologyTeam2.getName())
-        );
+                MessageTemplate.MatchConversationId("forward-resource-request-to-rm"),
+                MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                        MessageTemplate.MatchOntology(ontologyTeam2.getName())
+        ));
 
         @Override
         public void action() {
@@ -114,8 +116,43 @@ public class ResourceManager extends Agent {
     // TODO 2.2.7
     // Ask MapManager about what type of resource (if any) and initial Amount
     private ReservedResourceBundle askMapManagerForResourceAmount(Coordinate coordinate) {
-        return null;
+        try {
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(new AID("MapManager", AID.ISLOCALNAME));
+            request.setConversationId("request-cell-content");
+            request.setReplyWith("req" + System.currentTimeMillis());
+            request.setContentObject(coordinate); // Simple Java object
+            log.info(LOG_PREFIX + "Sending request to MapManager for cell content at: " + coordinate);
+
+            send(request);
+
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchConversationId("request-cell-content"),
+                    MessageTemplate.MatchInReplyTo(request.getReplyWith())
+            );
+
+            ACLMessage reply = blockingReceive(mt, 2000); // 2-second timeout
+
+            if (reply != null && reply.getPerformative() == ACLMessage.INFORM) {
+                Object[] content = (Object[]) reply.getContentObject();
+                int amount = (Integer) content[0];
+                String type = (String) content[1];
+
+                log.info(LOG_PREFIX + "Received response from MapManager: amount=" + amount + ", type=" + type);
+
+                ReservedResourceBundle result = new ReservedResourceBundle(amount, type);
+                reservedResources.put(coordinate, result);
+                return result;
+            } else {
+                log.warning(LOG_PREFIX + "No valid response from MapManager for cell: " + coordinate);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return new ReservedResourceBundle(0, ""); // Assume empty cell as fallback
     }
+
 
     @Data
     private class ReservedResourceBundle {

@@ -283,8 +283,6 @@ public class UnitManager extends Agent {
     private void informMapManagerNewUnitCreated(AID unitAID, Coordinate baseLocation) {
         ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
         informMsg.addReceiver(mapManagerAID);
-        //TODO(Leon): use the right language here
-        informMsg.setLanguage("JavaSerialization");
         informMsg.setConversationId("inform-mapManager-newUnit");
 
         try {

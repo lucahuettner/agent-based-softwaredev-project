@@ -116,11 +116,6 @@ public class TribeController extends Agent {
         return null;
     }
 
-    public void setPosition(Coordinate position) {
-        //potentially add some logic here
-        this.position = position;
-    }
-
 
     private class ReceiveRegistrationResponse extends CyclicBehaviour {
         AID regManager = null;

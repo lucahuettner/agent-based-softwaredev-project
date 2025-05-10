@@ -59,8 +59,6 @@ public class ResourceManager extends Agent {
 
         registerInYellowPages();
 
-        addBehaviour(new HandleResourceRequest());
-
         PhaseSubscriptionHelper.subscribeToPhaseManager(
                 this,
                 ontologyWOA,
@@ -72,7 +70,8 @@ public class ResourceManager extends Agent {
                         // Match phase begins
                         int matchDuration = Integer.parseInt(Utils.getConfigProperty("duration_match"));
                         matchPhaseEndTime = System.currentTimeMillis() + Team2Utils.convertToMs(matchDuration);
-                        log.info(LOG_PREFIX + "Match phase started, ending at: " + matchPhaseEndTime);
+                        log.info(LOG_PREFIX + "Match phase started");
+                        addBehaviour(new HandleResourceRequest());
                     } else if (phase == 2) {
                         // Match phase ends
                         matchPhaseEndTime = 0;
@@ -97,7 +96,7 @@ public class ResourceManager extends Agent {
         private int getExtractionDuration(String resourceType) {
             if (resourceType.equals("Ore") || resourceType.equals("Gold")) {
                 return Integer.parseInt(Utils.getConfigProperty("duration_extraction_ore"));
-            } else if (resourceType.equals("Wood")) {
+            } else if (resourceType.equals("Forest")) {
                 return Integer.parseInt(Utils.getConfigProperty("duration_extraction_wood"));
             } else {
                 // No extraction needed for ground or empty cells
@@ -130,14 +129,14 @@ public class ResourceManager extends Agent {
                             // Empty Cell (no resource)
                             log.info(LOG_PREFIX + "Cell at " + coordinate + " has no resource.");
                         } else if (resourceInformation != null &&
-                                (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Wood"))) {
+                                (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Forest"))) {
 
                             // Check if resources are already reserved
                             if (resourceInformation.getReserved().size() >= resourceInformation.getInitialAmount()) {
                                 log.warning(LOG_PREFIX + "Resource already fully reserved at " + coordinate);
                             } else {
                                 // Reserve resource for unit
-                                AID requestingUnit = request.getUnit();  // Ensure this gets the correct unit
+                                AID requestingUnit = request.getUnit();
 
                                 if (requestingUnit == null) {
                                     log.severe(LOG_PREFIX + "No unit specified in resource request.");
@@ -155,22 +154,16 @@ public class ResourceManager extends Agent {
                                 }
 
                                 int extractionDurationMs = Team2Utils.convertToMs(extractionDurationGameHours);
-                                long extractionEndTime = System.currentTimeMillis() + extractionDurationMs;
-
-                                // Debug Log: zeigt Match-Ende und geplantes Extraktionsende
-                                log.info(LOG_PREFIX + "Scheduled extraction. Now: " + System.currentTimeMillis() +
-                                        ", ExtractionEnd: " + extractionEndTime +
-                                        ", MatchEnd: " + matchPhaseEndTime);
 
                                 myAgent.addBehaviour(new WakerBehaviour(myAgent, extractionDurationMs) {
                                     protected void onWake() {
                                         long now = System.currentTimeMillis();
 
                                         if (now > matchPhaseEndTime) {
-                                            log.warning(LOG_PREFIX + "Extraction failed, match phase ended before completion. Now: " + now);
+                                            log.warning(LOG_PREFIX + "Extraction failed, match phase ended before completion.");
                                             resourceInformation.getReserved().remove(requestingUnit);
                                         } else {
-                                            log.info(LOG_PREFIX + "Extraction successful. Now: " + now);
+                                            log.info(LOG_PREFIX + "Extraction successful.");
                                             resourceInformation.setInitialAmount(resourceInformation.getInitialAmount() - 10);
                                             resourceInformation.getReserved().remove(requestingUnit);
 
@@ -248,7 +241,7 @@ public class ResourceManager extends Agent {
         }
 
         private String allocateResource(String resourceType) {
-            if (resourceType.equals("Ore") || resourceType.equals("Wood") || resourceType.isEmpty()) {
+            if (resourceType.equals("Ore") || resourceType.equals("Forest") || resourceType.isEmpty()) {
                 return resourceType;
             }
             else {

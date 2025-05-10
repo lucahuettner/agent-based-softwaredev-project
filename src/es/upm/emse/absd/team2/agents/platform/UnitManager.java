@@ -394,8 +394,8 @@ public class UnitManager extends Agent {
 
                             //TODO fetch current position of unit
                             Coordinate dummyPosition = new Coordinate();
-                            dummyPosition.setXValue(5);
-                            dummyPosition.setYValue(1);
+                            dummyPosition.setXValue(7);
+                            dummyPosition.setYValue(7);
                             resourceRequest.setPosition(dummyPosition); // nur zu Testzwecken!
                             resourceRequest.setUnit(msg.getSender());
 

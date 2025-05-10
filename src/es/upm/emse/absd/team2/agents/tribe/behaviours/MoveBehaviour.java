@@ -1,5 +1,6 @@
 package es.upm.emse.absd.team2.agents.tribe.behaviours;
 
+import es.upm.emse.absd.team2.agents.tribe.UnitController;
 import jade.content.onto.basic.Action;
 import jade.core.Agent;
 import jade.lang.acl.ACLMessage;
@@ -11,10 +12,12 @@ import es.upm.emse.absd.ontology.concepts.Destination;
 @Log
 public class MoveBehaviour extends AchieveREInitiator {
     private final String LOG_PREFIX;
+    private final UnitController unitController;
 
     public MoveBehaviour(Agent a, ACLMessage request, String logPrefix) {
         super(a, request);
         LOG_PREFIX = logPrefix;
+        unitController = (UnitController) a;
 
     }
 
@@ -45,6 +48,9 @@ public class MoveBehaviour extends AchieveREInitiator {
             Action action = (Action) myAgent.getContentManager().extractContent(inform);
             if (action.getAction() instanceof Destination dest) {
                 log.info(LOG_PREFIX + "New destination: " + dest.getNewDest());
+
+                // Update the unit's own position in the controller
+                unitController.setPosition(dest.getNewDest());
             }
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Move response not understood: " + e.getMessage());

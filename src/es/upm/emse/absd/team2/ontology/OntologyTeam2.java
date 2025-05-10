@@ -111,6 +111,11 @@ public class OntologyTeam2 extends Ontology {
                     ObjectSchema.MANDATORY
             );
             moveUnitSchema.add(
+                    POSITION,
+                    coordinateSchema,
+                    ObjectSchema.MANDATORY
+            );
+            moveUnitSchema.add(
                     DIRECTION,
                     directionSchema,
                     ObjectSchema.MANDATORY

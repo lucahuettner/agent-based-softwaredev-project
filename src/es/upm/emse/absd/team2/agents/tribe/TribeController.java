@@ -4,10 +4,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.Register;
-import es.upm.emse.absd.ontology.concepts.Gold;
-import es.upm.emse.absd.ontology.concepts.Stone;
-import es.upm.emse.absd.ontology.concepts.StorageCapacity;
-import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -32,6 +29,7 @@ public class TribeController extends Agent {
 
     private String tribeName;
     private int currentPhase = 0;
+    private Coordinate position;
 
     AID tribeAccountant;
 
@@ -116,6 +114,11 @@ public class TribeController extends Agent {
             log.severe(LOG_PREFIX + "Tribe Controller did not find any registration manager.");
         }
         return null;
+    }
+
+    public void setPosition(Coordinate position) {
+        //potentially add some logic here
+        this.position = position;
     }
 
 

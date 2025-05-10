@@ -22,6 +22,7 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
@@ -88,7 +89,6 @@ public class UnitManager extends Agent {
         addBehaviour(new HandleUnitResourceRequest());
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());
-
     }
 
     private void onPhaseChanged(int newPhase) {
@@ -393,7 +393,10 @@ public class UnitManager extends Agent {
                             ResourceRequest resourceRequest = new ResourceRequest();
 
                             //TODO fetch current position of unit
-                            resourceRequest.setPosition(null);
+                            Coordinate dummyPosition = new Coordinate();
+                            dummyPosition.setXValue(5);
+                            dummyPosition.setYValue(1);
+                            resourceRequest.setPosition(dummyPosition); // nur zu Testzwecken!
                             resourceRequest.setUnit(msg.getSender());
 
                             exploitFromResourceManager(resourceRequest);
@@ -416,7 +419,6 @@ public class UnitManager extends Agent {
             AID resourceManager = resourceManagers[0];
 
             ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-
             msg.addReceiver(resourceManager);
             msg.setLanguage(codec.getName());
             msg.setOntology(ontologyTeam2.getName());
@@ -425,23 +427,44 @@ public class UnitManager extends Agent {
             try {
                 getContentManager().fillContent(msg, new Action(resourceManager, resourceRequest));
                 send(msg);
-                log.info(LOG_PREFIX + "Request Resource Collection");
+                log.info(LOG_PREFIX + "Request Resource Collection forwarded to Resource Manager");
 
-                //wait for reply of resource manager
-                addBehaviour(new HandleResourceManagerReply());
+                // Wait for the Resource Manager's reply
+                addBehaviour(new HandleResourceManagerReply(resourceRequest));  // Pass resourceRequest to handle in reply
             } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Failed to collection request message to UnitManager" + ": " + e.getMessage());
+                log.severe(LOG_PREFIX + "Failed to forward resource request message to Resource Manager: " + e.getMessage());
             }
         }
     }
 
     private class HandleResourceManagerReply extends CyclicBehaviour {
+
+        private ResourceRequest resourceRequest;
+
+        public HandleResourceManagerReply(ResourceRequest resourceRequest) {
+            this.resourceRequest = resourceRequest;
+        }
+
         @Override
         public void action() {
-            //TODO handle reply of resource Manager
+            // Nachricht empfangen
+            ACLMessage reply = receive(MessageTemplate.MatchConversationId("forward-resource-request-to-rm"));
 
-            //TODO send resources back to unit controller
+            if (reply != null) {
+                try {
+                    if (reply.getPerformative() == ACLMessage.INFORM) {
+                        // Erfolgreiche Ressourcensammlung
+                        log.info(LOG_PREFIX + "Resource extraction successful for unit: " + resourceRequest.getUnit().getLocalName());
+                    } else if (reply.getPerformative() == ACLMessage.REFUSE) {
+                        // Ressourcensammlung fehlgeschlagen
+                        log.warning(LOG_PREFIX + "Resource extraction failed for unit: " + resourceRequest.getUnit().getLocalName());
+                    }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error handling Resource Manager reply: " + e.getMessage());
+                }
+            } else {
+                block();
+            }
         }
     }
-
 }

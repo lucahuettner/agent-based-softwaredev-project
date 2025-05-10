@@ -159,7 +159,7 @@ public class UnitController extends Agent {
                         controller.setPosition(allocation.getInitialPosition());
 
                         //TODO remove, for now this is just there for test purposes
-                        //requestResourceExploitation();
+                        requestResourceExploitation();
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to parse allocation message: " + e.getMessage());

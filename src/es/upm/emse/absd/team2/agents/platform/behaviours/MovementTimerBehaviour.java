@@ -1,7 +1,6 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours;
 
-import es.upm.emse.absd.ontology.actions.Move;
-import es.upm.emse.absd.ontology.concepts.Destination;
+import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.RequestMapMoveBehaviour;
@@ -26,6 +25,7 @@ public class MovementTimerBehaviour extends WakerBehaviour {
     private final UnitManager unitManager;
     private final AID unitID;
     private final ACLMessage originalRequest;
+    private final Coordinate position;
     private final Direction direction;
     private final Codec codec;
     private final Ontology ontology;
@@ -34,6 +34,7 @@ public class MovementTimerBehaviour extends WakerBehaviour {
 
     public MovementTimerBehaviour(UnitManager agent,
                                   AID unitID,
+                                  Coordinate position,
                                   Direction direction,
                                   ACLMessage originalRequest,
                                   long moveDurationMs,
@@ -46,6 +47,7 @@ public class MovementTimerBehaviour extends WakerBehaviour {
         super(agent, moveDurationMs);
         this.unitManager = agent;
         this.unitID = unitID;
+        this.position = position;
         this.direction = direction;
         this.originalRequest = originalRequest;
         this.LOG_PREFIX = logPrefix;
@@ -82,6 +84,7 @@ public class MovementTimerBehaviour extends WakerBehaviour {
 
             MoveUnit moveUnit = new MoveUnit();
             moveUnit.setUnitId(unitID);
+            moveUnit.setPosition(position);
             moveUnit.setDirection(direction);
 
             ACLMessage request = new ACLMessage(ACLMessage.REQUEST);

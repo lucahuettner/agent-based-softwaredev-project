@@ -56,9 +56,10 @@ public class HandleMoveUnitRequestBehaviour extends AchieveREResponder {
             if (content instanceof Action action && action.getAction() instanceof MoveUnit moveUnit) {
 
                 AID unitID = moveUnit.getUnitId();
+                Coordinate position = moveUnit.getPosition();
                 Direction direction = moveUnit.getDirection();
 
-                Coordinate newCoord = ((MapManager) myAgent).moveUnit(unitID, direction);
+                Coordinate newCoord = ((MapManager) myAgent).moveUnit(unitID, position, direction);
                 log.info(LOG_PREFIX + "Unit " + unitID.getLocalName() +  " moved to new coordinate: " + newCoord);
 
                 Destination destination = new Destination();

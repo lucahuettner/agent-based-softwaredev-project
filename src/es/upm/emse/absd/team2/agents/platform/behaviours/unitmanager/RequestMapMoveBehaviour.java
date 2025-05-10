@@ -1,6 +1,7 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager;
 
 import es.upm.emse.absd.ontology.concepts.Destination;
+import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import jade.content.lang.Codec;
 import jade.content.onto.Ontology;
 import jade.core.Agent;
@@ -19,6 +20,7 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
     private final Ontology ontology;
     private final Codec codec;
     private final String LOG_PREFIX;
+    private final UnitManager unitManager;
 
     public RequestMapMoveBehaviour(Agent agent,
                                    ACLMessage request,
@@ -32,6 +34,7 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
         this.ontology = ontology;
         this.codec = codec;
         this.LOG_PREFIX = logPrefix;
+        this.unitManager = (UnitManager) agent;
     }
 
     @Override
@@ -43,6 +46,9 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
             ContentElement ce = myAgent.getContentManager().extractContent(inform);
             if (ce instanceof Action action && action.getAction() instanceof Destination destination) {
                 log.info(LOG_PREFIX + "Received Destination for " + original.getSender().getLocalName() + " from MapManager. Forwarding to controller.");
+
+                //Save unit postition in the unit manager
+                unitManager.setUnitPosition(original.getSender(), destination.getNewDest());
 
                 ACLMessage reply = original.createReply();
                 reply.setPerformative(ACLMessage.INFORM);

@@ -169,7 +169,7 @@ public class TribeAccountant extends Agent {
                             act.getAction() instanceof AssignNewUnit assignNewUnit) {
 
                         AID unitId = assignNewUnit.getUnitID();
-                        String tribe = assignNewUnit.getUnitID().getLocalName().split("_")[0];
+                        String tribe = assignNewUnit.getUnitID().getLocalName().split("_")[1];
 
                         //TODO check if this how and where number of units of a tribe shall be stored
                         tribeResourcesMap.get(tribe).getUnits().add(unitId);

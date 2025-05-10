@@ -51,6 +51,9 @@ public class UnitManager extends Agent {
 
     private final Map<String, ACLMessage> requestMap = new HashMap<>();
 
+    //TODO: Recheck if it's smarter to have e.g. a unitInfo object with all related info
+    private final Map<AID, Coordinate> unitPositions = new HashMap<>();
+
     MessageTemplate controllerMoveTemplate = MessageTemplate.and(
             MessageTemplate.and(
                 MessageTemplate.MatchOntology(ontologyWOA.getName()),
@@ -121,6 +124,10 @@ public class UnitManager extends Agent {
 
     public boolean isMatchOngoing() {
         return currentPhase == 1;
+    }
+
+    public void setUnitPosition(AID unitID, Coordinate position) {
+        unitPositions.put(unitID, position);
     }
 
     private class HandleNewTribeRegistrationBehaviour extends CyclicBehaviour {

@@ -87,4 +87,20 @@ public class UIHelper {
         }
     }
 
+    public static void moveUnit(int unitId, int x, int y) {
+        ObjectNode moveNode = mapper.createObjectNode();
+        moveNode.put("agent_id", unitId);
+        ObjectNode tileNode = mapper.createObjectNode();
+        tileNode.put("x", x);
+        tileNode.put("y", y);
+        moveNode.set("tile", tileNode);
+
+        try {
+            String json = mapper.writeValueAsString(moveNode);
+            sendPostRequest("/api/agent/move", json);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+    }
+
 }

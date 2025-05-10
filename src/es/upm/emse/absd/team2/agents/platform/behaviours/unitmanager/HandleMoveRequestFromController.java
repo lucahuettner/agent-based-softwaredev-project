@@ -1,6 +1,7 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager;
 
 import es.upm.emse.absd.ontology.actions.Move;
+import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import es.upm.emse.absd.team2.agents.platform.behaviours.MovementTimerBehaviour;
@@ -51,12 +52,12 @@ public class HandleMoveRequestFromController extends AchieveREResponder {
             ContentElement content = unitManager.getContentManager().extractContent(request);
 
             if (!(content instanceof Action action) || !(action.getAction() instanceof Move move)) {
-                //TODO catches request resource as well
                 log.severe(LOG_PREFIX + "Received invalid move request." + request);
                 return createReply(request, ACLMessage.NOT_UNDERSTOOD);
             }
 
             Direction direction = move.getDest();
+            Coordinate position = unitManager.getUnitPosition(request.getSender());
             AID unitID = request.getSender();
 
             // Blocked?
@@ -68,7 +69,7 @@ public class HandleMoveRequestFromController extends AchieveREResponder {
             }
 
             // Start movement timer
-            unitManager.addBehaviour(new MovementTimerBehaviour(unitManager, unitID, direction, request,
+            unitManager.addBehaviour(new MovementTimerBehaviour(unitManager, unitID, position, direction, request,
                     moveDurationMs, LOG_PREFIX, codec, ontology, requestMap, mapManagerAID));
 
             log.info(LOG_PREFIX + "Accepted move request from " + unitID.getLocalName());

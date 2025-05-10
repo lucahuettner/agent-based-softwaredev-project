@@ -52,7 +52,8 @@ public class UnitManager extends Agent {
     private final Map<String, ACLMessage> requestMap = new HashMap<>();
 
     //TODO: Recheck if it's smarter to have e.g. a unitInfo object with all related info
-    private final Map<AID, Coordinate> unitPositions = new HashMap<>();
+    // Maps unit AID.getLocalName() to its position
+    private final Map<String, Coordinate> unitPositions = new HashMap<>();
 
     MessageTemplate controllerMoveTemplate = MessageTemplate.and(
             MessageTemplate.and(
@@ -127,7 +128,16 @@ public class UnitManager extends Agent {
     }
 
     public void setUnitPosition(AID unitID, Coordinate position) {
-        unitPositions.put(unitID, position);
+        unitPositions.put(unitID.getLocalName(), position);
+    }
+
+    public Coordinate getUnitPosition(AID unitID) {
+        if (!unitPositions.containsKey(unitID.getLocalName())) {
+            log.severe(LOG_PREFIX + "Unit position not found for unit: " + unitID.getLocalName() + " AID: " + unitID);
+            log.info(LOG_PREFIX + unitPositions);
+            return null;
+        }
+        return unitPositions.get(unitID.getLocalName());
     }
 
     private class HandleNewTribeRegistrationBehaviour extends CyclicBehaviour {
@@ -205,7 +215,7 @@ public class UnitManager extends Agent {
 
             for (int i = 1; i <= 3; i++) {
                 String unitName = tribeName + "_unit" + i;
-                AID unitAID = new AID(unitName, AID.ISLOCALNAME);
+                AID unitAID = new AID("UnitController_" + unitName, AID.ISLOCALNAME);
 
                 AssignNewUnit assignNewUnit = new AssignNewUnit();
                 assignNewUnit.setUnitID(unitAID);
@@ -229,6 +239,9 @@ public class UnitManager extends Agent {
                 }
 
                 informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
+
+                // Set the initial position of the unit
+                setUnitPosition(unitAID, baseLocation);
 
                 // Inform the UnitController about the new unit and allocate initial position
                 informMapManagerNewUnitCreated(unitAID, baseLocation);

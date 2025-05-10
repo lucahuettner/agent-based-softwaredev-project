@@ -32,6 +32,7 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
+import java.util.concurrent.atomic.AtomicInteger;
 
 
 import static es.upm.emse.absd.Utils.ANSI_YELLOW;
@@ -49,8 +50,10 @@ public class MapManager extends Agent {
     private int mapWidth;
 
     private Map<String, TribeData> registeredTribes = new HashMap<>();
-    private Map<AID, Coordinate> unitCoordinates = new HashMap<>();
     int currentPhase = 0;
+
+    private final Map<AID, Integer> unitIdMap = new HashMap<>();
+    private final AtomicInteger unitIdCounter = new AtomicInteger(1);
 
     @Override
     protected void setup() {
@@ -173,30 +176,18 @@ public class MapManager extends Agent {
         return null; // or throw exception
     }
 
-    private Coordinate calculateUnitMove(AID unitID, Direction direction) {
-        //TODO(Luca): Need to remove dummy coordinate
-        Coordinate dummyCoordinate = new Coordinate();
-        dummyCoordinate.setXValue(1);
-        dummyCoordinate.setYValue(1);
-        unitCoordinates.put(unitID, dummyCoordinate);
-        if (unitCoordinates.containsKey(unitID)){
-            Coordinate currentCoordinate = unitCoordinates.get(unitID);
-            return mainMap.getNeighbor(currentCoordinate, direction);
-
-        } else {
-            log.severe(LOG_PREFIX + "Cannot move Unit: Unit " + unitID + " not found.");
-            return null;
-        }
+    private Coordinate calculateUnitMove(Coordinate currentPosition, Direction direction) {
+        return mainMap.getNeighbor(currentPosition, direction);
     }
 
-    public Coordinate moveUnit(AID unitID, Direction direction) {
-        Coordinate newCoordinate = calculateUnitMove(unitID, direction);
+    public Coordinate moveUnit(AID unitAID, Coordinate position, Direction direction) {
+        Coordinate newCoordinate = calculateUnitMove(position, direction);
         if (newCoordinate != null) {
-            //TODO(Luca) call gui to move and check storing logic (e.g. duplicates)
-            unitCoordinates.put(unitID, newCoordinate);
+            int unitId = getOrAssignUnitId(unitAID);
+            UIHelper.moveUnit(unitId, newCoordinate.getXValue(), newCoordinate.getYValue());
             return newCoordinate;
         } else {
-            log.severe(LOG_PREFIX + "Failed to move unit: " + unitID);
+            log.severe(LOG_PREFIX + "Failed to move unit: " + unitAID);
             return null;
         }
     }
@@ -324,6 +315,10 @@ public class MapManager extends Agent {
             this.aid = tribeAID;
             this.position = position;
         }
+    }
+
+    public int getOrAssignUnitId(AID aid) {
+        return unitIdMap.computeIfAbsent(aid, a -> unitIdCounter.getAndIncrement());
     }
 
 }

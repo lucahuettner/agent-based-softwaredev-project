@@ -455,9 +455,32 @@ public class UnitManager extends Agent {
                     if (reply.getPerformative() == ACLMessage.INFORM) {
                         // Erfolgreiche Ressourcensammlung
                         log.info(LOG_PREFIX + "Resource extraction successful for unit: " + resourceRequest.getUnit().getLocalName());
+
+                        //Unblocking the unit
+                        unblockUnit(resourceRequest.getUnit());
+
+                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.INFORM);
+                        notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
+                        notifyUnit.setLanguage(codec.getName());
+                        notifyUnit.setOntology(ontologyWOA.getName());
+                        notifyUnit.setConversationId("resource-collection-result");
+                        send(notifyUnit);
+
                     } else if (reply.getPerformative() == ACLMessage.REFUSE) {
                         // Ressourcensammlung fehlgeschlagen
                         log.warning(LOG_PREFIX + "Resource extraction failed for unit: " + resourceRequest.getUnit().getLocalName());
+
+                        //Unblocking the unit
+                        unblockUnit(resourceRequest.getUnit());
+
+                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.REFUSE);
+                        notifyUnit.addReceiver(resourceRequest.getUnit());
+                        notifyUnit.setLanguage(codec.getName());
+                        notifyUnit.setOntology(ontologyWOA.getName());
+                        notifyUnit.setConversationId("resource-collection-result");
+
+                        send(notifyUnit);
+
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Error handling Resource Manager reply: " + e.getMessage());

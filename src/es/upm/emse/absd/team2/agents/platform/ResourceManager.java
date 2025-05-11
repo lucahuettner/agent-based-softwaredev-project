@@ -23,7 +23,9 @@ import jade.lang.acl.MessageTemplate;
 import lombok.Data;
 import lombok.Getter;
 import lombok.extern.java.Log;
+import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 
+import java.io.IOException;
 import java.util.*;
 
 import static es.upm.emse.absd.Utils.*;
@@ -118,6 +120,8 @@ public class ResourceManager extends Agent {
             if (msg != null) {
                 try {
                     ContentElement content = getContentManager().extractContent(msg);
+                    AID unitManager = msg.getSender();
+
 
                     if (content instanceof Action action && action.getAction() instanceof ResourceRequest request) {
                         Coordinate coordinate = request.getPosition();
@@ -132,9 +136,11 @@ public class ResourceManager extends Agent {
                                 (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Forest"))) {
 
                             // Check if resources are already reserved
-                            if (resourceInformation.getReserved().size() >= resourceInformation.getInitialAmount()) {
-                                log.warning(LOG_PREFIX + "Resource already fully reserved at " + coordinate);
-                            } else {
+                            if (resourceInformation.getReservedAmount() + 10 > resourceInformation.getInitialAmount()) {
+                                log.warning(LOG_PREFIX + "Not enough resource available to reserve 10 units at " + coordinate);
+                                return;
+                            }
+                            else {
                                 // Reserve resource for unit
                                 AID requestingUnit = request.getUnit();
 
@@ -143,7 +149,9 @@ public class ResourceManager extends Agent {
                                     return;
                                 }
 
-                                resourceInformation.getReserved().add(requestingUnit); // Reserve for the unit
+                                resourceInformation.getReserved().add(requestingUnit);
+                                resourceInformation.setReservedAmount(resourceInformation.getReservedAmount() + 10);
+
 
                                 // Determine extraction duration
                                 int extractionDurationGameHours = getExtractionDuration(resourceInformation.getResourceType());
@@ -162,10 +170,57 @@ public class ResourceManager extends Agent {
                                         if (now > matchPhaseEndTime) {
                                             log.warning(LOG_PREFIX + "Extraction failed, match phase ended before completion.");
                                             resourceInformation.getReserved().remove(requestingUnit);
+
+                                            ACLMessage refuse = new ACLMessage(ACLMessage.REFUSE);
+                                            refuse.addReceiver(unitManager);
+                                            refuse.setLanguage(codec.getName());
+                                            refuse.setOntology(ontologyTeam2.getName());
+                                            refuse.setConversationId("forward-resource-request-to-rm");
+
+                                            send(refuse);
+
+
+
                                         } else {
-                                            log.info(LOG_PREFIX + "Extraction successful.");
+                                            log.info(LOG_PREFIX + "Extraction of 10 " + resourceInformation.getResourceType() + " successful for Unit " + requestingUnit.getLocalName() + ".");
                                             resourceInformation.setInitialAmount(resourceInformation.getInitialAmount() - 10);
+                                            resourceInformation.setReservedAmount(resourceInformation.getReservedAmount() - 10);
                                             resourceInformation.getReserved().remove(requestingUnit);
+
+                                            ACLMessage response = new ACLMessage(ACLMessage.INFORM);
+                                            response.addReceiver(unitManager);
+                                            response.setLanguage(codec.getName());
+                                            response.setOntology(ontologyTeam2.getName());
+                                            response.setConversationId("forward-resource-request-to-rm");
+
+                                            send(response);
+
+                                            // Extract tribe name from unit AID
+                                            String[] parts = requestingUnit.getLocalName().split("_");
+                                            String tribeName = parts.length >= 3 ? parts[1] : "UnknownTribe";
+
+
+                                            AID[] accountantAgents = Utils.searchDF(myAgent, Utils.TRIBE_ACCOUNTANT);
+
+                                            if (accountantAgents.length > 0) {
+                                                ACLMessage accountantMsg = new ACLMessage(ACLMessage.INFORM);
+                                                accountantMsg.addReceiver(accountantAgents[0]);  // or broadcast to all if needed
+                                                accountantMsg.setConversationId("inform-resource-extraction");
+
+                                                try {
+                                                    accountantMsg.setContentObject(new ResourceExtractionReport(
+                                                            tribeName,
+                                                            resourceInformation.getResourceType(),
+                                                            10
+                                                    ));
+                                                    send(accountantMsg);
+                                                    log.info(LOG_PREFIX + "Informed TribeAccountant about extraction of 10 " + resourceInformation.getResourceType() + " by " + tribeName);
+                                                } catch (IOException e) {
+                                                    log.severe(LOG_PREFIX + "Failed to send resource extraction report: " + e.getMessage());
+                                                }
+                                            } else {
+                                                log.severe(LOG_PREFIX + "No TribeAccountant agent found in DF.");
+                                            }
 
                                             // TODO: Inform TribeAccountant and UnitManager here
                                         }
@@ -228,6 +283,8 @@ public class ResourceManager extends Agent {
     @Data
     private class ReservedResourceBundle {
         private int initialAmount;
+        private int reservedAmount = 0; // tracks total reserved quantity
+
         /**
          * TODO change ResourceType to ENUM, also in {@link es.upm.emse.absd.team2.HexGrid.Hex}
          */

@@ -8,10 +8,12 @@ import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
+import es.upm.emse.absd.team2.agents.tribe.behaviours.ResourceExploitationBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
+import jade.content.onto.OntologyException;
 import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
@@ -63,8 +65,6 @@ public class UnitController extends Agent {
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
         sendMoveRequest(1);
-
-        addBehaviour(new HandleResourceExploitationResponse());
     }
 
 
@@ -159,7 +159,7 @@ public class UnitController extends Agent {
                         controller.setPosition(allocation.getInitialPosition());
 
                         //TODO remove, for now this is just there for test purposes
-                        //requestResourceExploitation();
+                        requestResourceExploitation();
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to parse allocation message: " + e.getMessage());
@@ -176,33 +176,23 @@ public class UnitController extends Agent {
 
         if (unitManagers != null && unitManagers.length > 0) {
             AID unitManager = unitManagers[0];
-
-            CollectResource collectResource = new CollectResource();
-            ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
-
-            msg.setConversationId("request-resource-collection");
-            msg.setLanguage(codec.getName());
-            msg.setOntology(ontologyWOA.getName());
-            msg.addReceiver(unitManager);
-
             try {
+                CollectResource collectResource = new CollectResource();
+                ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
+                msg.setConversationId("request-resource-collection");
+                msg.setLanguage(codec.getName());
+                msg.setOntology(ontologyWOA.getName());
+                msg.addReceiver(unitManager);
                 getContentManager().fillContent(msg, new Action(unitManager, collectResource));
-                send(msg);
-                log.info(LOG_PREFIX + "Request Resource Collection");
 
-                addBehaviour(new HandleResourceExploitationResponse());
+                addBehaviour(new ResourceExploitationBehaviour(this, msg, LOG_PREFIX));
             } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Failed to collection request message to UnitManager" + ": " + e.getMessage());
+                log.severe(LOG_PREFIX + "Failed to send resource collection request: " + e.getMessage());
             }
-        }
-    }
 
-    private class HandleResourceExploitationResponse extends CyclicBehaviour {
-
-        @Override
-        public void action() {
 
         }
     }
+
 }
 

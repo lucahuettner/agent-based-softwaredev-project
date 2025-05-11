@@ -8,6 +8,7 @@ import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleMoveRequestFromController;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleResourceRequestFromController;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -41,10 +42,10 @@ public class UnitManager extends Agent {
 
     private int currentPhase = 0;
     private AID mapManagerAID;
-
+    // Maps tribe name to list of their unit AIDs
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
-    // Maps tribe name to list of their unit AIDs
+
     private final Map<String, List<AID>> tribeUnits = new HashMap<>();
 
     private final Map<AID, Boolean> unitBlocked = new HashMap<>();
@@ -56,6 +57,11 @@ public class UnitManager extends Agent {
                 MessageTemplate.MatchOntology(ontologyWOA.getName()),
                 MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
             ), MessageTemplate.MatchConversationId("controller-move-request")
+    );
+
+    MessageTemplate resourceRequestTemplate = MessageTemplate.and(
+            MatchPerformative(ACLMessage.REQUEST),
+            MessageTemplate.MatchConversationId("request-resource-collection")
     );
 
     @Override
@@ -85,10 +91,12 @@ public class UnitManager extends Agent {
                 requestMap,
                 mapManagerAID
         ));
-        addBehaviour(new HandleUnitResourceRequest());
+        //addBehaviour(new HandleUnitResourceRequest());
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());
-
+        addBehaviour(new HandleResourceRequestFromController(
+                this, resourceRequestTemplate, LOG_PREFIX,
+                codec, ontologyWOA, ontologyTeam2));
     }
 
     private void onPhaseChanged(int newPhase) {
@@ -395,7 +403,11 @@ public class UnitManager extends Agent {
                             ResourceRequest resourceRequest = new ResourceRequest();
 
                             //TODO fetch current position of unit
-                            resourceRequest.setPosition(null);
+                            // this is just test example
+                            Coordinate coord = new Coordinate();
+                            coord.setXValue(1);
+                            coord.setYValue(1);
+                            resourceRequest.setPosition(coord);
                             resourceRequest.setUnit(msg.getSender());
 
                             exploitFromResourceManager(resourceRequest);
@@ -437,7 +449,7 @@ public class UnitManager extends Agent {
         }
     }
 
-    private class HandleResourceManagerReply extends CyclicBehaviour {
+    public static class HandleResourceManagerReply extends CyclicBehaviour {
         @Override
         public void action() {
             //TODO handle reply of resource Manager

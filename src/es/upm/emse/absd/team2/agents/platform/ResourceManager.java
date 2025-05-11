@@ -58,9 +58,9 @@ public class ResourceManager extends Agent {
 
     private void registerInYellowPages() {
         if (Utils.register(this, RESOURCE_MANAGER)) {
-            log.info("Resource Manager service registered in Yellow Pages.");
+            log.info(LOG_PREFIX +  "Resource Manager service registered in Yellow Pages.");
         } else {
-            log.severe("Failed to register Resource Manager service in Yellow Pages.");
+            log.severe(LOG_PREFIX + "Failed to register Resource Manager service in Yellow Pages.");
         }
     }
 

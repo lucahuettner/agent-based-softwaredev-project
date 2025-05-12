@@ -5,6 +5,8 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.concepts.Cell;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.team2.Team2Utils;
+import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import jade.content.ContentElement;
@@ -15,12 +17,15 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.core.behaviours.WakerBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.Data;
 import lombok.Getter;
 import lombok.extern.java.Log;
+import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 
+import java.io.IOException;
 import java.util.*;
 
 import static es.upm.emse.absd.Utils.*;
@@ -33,11 +38,14 @@ import static es.upm.emse.absd.Utils.*;
  */
 @Log
 public class ResourceManager extends Agent {
-    private static final String LOG_PREFIX = ANSI_MAGENTA + "RegistrationManager: "; //TODO change color
+    private static final String LOG_PREFIX = ANSI_MAGENTA + "ResourceManager: "; //TODO change color
 
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
+    private long matchPhaseEndTime = Long.MAX_VALUE;
+    private int currentPhase = 0;
+
 
     /**
      * for every cell that is called to be extracted at some point, this stores its initial resource Amount and
@@ -53,7 +61,28 @@ public class ResourceManager extends Agent {
 
         registerInYellowPages();
 
-        addBehaviour(new HandleResourceRequest());
+        PhaseSubscriptionHelper.subscribeToPhaseManager(
+                this,
+                ontologyWOA,
+                codec,
+                LOG_PREFIX,
+                phase -> {
+                    currentPhase = phase;
+                    if (phase == 1) {
+                        // Match phase begins
+                        int matchDuration = Integer.parseInt(Utils.getConfigProperty("duration_match"));
+                        matchPhaseEndTime = System.currentTimeMillis() + Team2Utils.convertToMs(matchDuration);
+                        log.info(LOG_PREFIX + "Match phase started");
+                        addBehaviour(new HandleResourceRequest());
+                    } else if (phase == 2) {
+                        // Match phase ends
+                        matchPhaseEndTime = 0;
+                        log.info(LOG_PREFIX + "Match phase ended.");
+                    }
+                }
+        );
+
+
     }
 
     private void registerInYellowPages() {
@@ -66,60 +95,196 @@ public class ResourceManager extends Agent {
 
     private class HandleResourceRequest extends CyclicBehaviour {
 
+        private int getExtractionDuration(String resourceType) {
+            if (resourceType.equals("Ore") || resourceType.equals("Gold")) {
+                return Integer.parseInt(Utils.getConfigProperty("duration_extraction_ore"));
+            } else if (resourceType.equals("Forest")) {
+                return Integer.parseInt(Utils.getConfigProperty("duration_extraction_wood"));
+            } else {
+                // No extraction needed for ground or empty cells
+                return 0;
+            }
+        }
+
         MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                MessageTemplate.MatchOntology(ontologyTeam2.getName())
-        );
+                MessageTemplate.MatchConversationId("forward-resource-request-to-rm"),
+                MessageTemplate.and(
+                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                        MessageTemplate.MatchOntology(ontologyTeam2.getName())
+                ));
 
         @Override
         public void action() {
-
             ACLMessage msg = receive(mt);
 
             if (msg != null) {
-                    try {
-                        ContentElement content = getContentManager().extractContent(msg);
+                try {
+                    ContentElement content = getContentManager().extractContent(msg);
+                    AID unitManager = msg.getSender();
 
-                        if (content instanceof Action action && action.getAction() instanceof ResourceRequest request) {
-                            Coordinate coordinate = request.getPosition();
 
-                            //TODO 2.2.7
-                            var resourceInformation = reservedResources.getOrDefault(coordinate, askMapManagerForResourceAmount(coordinate));
+                    if (content instanceof Action action && action.getAction() instanceof ResourceRequest request) {
+                        Coordinate coordinate = request.getPosition();
 
-                            if (resourceInformation != null && resourceInformation.getResourceType().isEmpty()) {
-                                //Empty Cell
+                        // Fetch resource info, either from map manager or cached info
+                        var resourceInformation = reservedResources.getOrDefault(coordinate, askMapManagerForResourceAmount(coordinate));
+
+                        if (resourceInformation != null && resourceInformation.getResourceType().isEmpty()) {
+                            // Empty Cell (no resource)
+                            log.info(LOG_PREFIX + "Cell at " + coordinate + " has no resource.");
+                        } else if (resourceInformation != null &&
+                                (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Forest"))) {
+
+                            // Check if resources are already reserved
+                            if (resourceInformation.getReservedAmount() + 10 > resourceInformation.getInitialAmount()) {
+                                log.warning(LOG_PREFIX + "Not enough resource available to reserve 10 units at " + coordinate);
+                                return;
                             }
-                            else if (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Wood")) {
-                                if (resourceInformation.getReserved().size() >= resourceInformation.getInitialAmount()) {
-                                    // every resource already reserved for a unit
-                                }
-                                else {
-                                    //reserve resource for unit
-                                    //begin timer and start resource extraction process (?)
+                            else {
+                                // Reserve resource for unit
+                                AID requestingUnit = request.getUnit();
 
-                                    //TODO 2.2.8 inform UnitManager
-
-                                    //TODO 2.2.9 inform TribeAccountant
+                                if (requestingUnit == null) {
+                                    log.severe(LOG_PREFIX + "No unit specified in resource request.");
+                                    return;
                                 }
+
+                                resourceInformation.getReserved().add(requestingUnit);
+                                resourceInformation.setReservedAmount(resourceInformation.getReservedAmount() + 10);
+
+
+                                // Determine extraction duration
+                                int extractionDurationGameHours = getExtractionDuration(resourceInformation.getResourceType());
+
+                                if (extractionDurationGameHours == 0) {
+                                    log.info(LOG_PREFIX + "No extractable resource found (plain ground). Skipping extraction.");
+                                    return;
+                                }
+
+                                int extractionDurationMs = Team2Utils.convertToMs(extractionDurationGameHours);
+
+                                myAgent.addBehaviour(new WakerBehaviour(myAgent, extractionDurationMs) {
+                                    protected void onWake() {
+                                        long now = System.currentTimeMillis();
+
+                                        if (now > matchPhaseEndTime) {
+                                            log.warning(LOG_PREFIX + "Extraction failed, match phase ended before completion.");
+                                            resourceInformation.getReserved().remove(requestingUnit);
+
+                                            ACLMessage refuse = new ACLMessage(ACLMessage.REFUSE);
+                                            refuse.addReceiver(unitManager);
+                                            refuse.setLanguage(codec.getName());
+                                            refuse.setOntology(ontologyTeam2.getName());
+                                            refuse.setConversationId("forward-resource-request-to-rm");
+
+                                            send(refuse);
+
+
+
+                                        } else {
+                                            log.info(LOG_PREFIX + "Extraction of 10 " + resourceInformation.getResourceType() + " successful for Unit " + requestingUnit.getLocalName() + ".");
+                                            resourceInformation.setInitialAmount(resourceInformation.getInitialAmount() - 10);
+                                            resourceInformation.setReservedAmount(resourceInformation.getReservedAmount() - 10);
+                                            resourceInformation.getReserved().remove(requestingUnit);
+
+                                            ACLMessage response = new ACLMessage(ACLMessage.INFORM);
+                                            response.addReceiver(unitManager);
+                                            response.setLanguage(codec.getName());
+                                            response.setOntology(ontologyTeam2.getName());
+                                            response.setConversationId("forward-resource-request-to-rm");
+
+                                            send(response);
+
+                                            // Extract tribe name from unit AID
+                                            String[] parts = requestingUnit.getLocalName().split("_");
+                                            String tribeName = parts.length >= 3 ? parts[1] : "UnknownTribe";
+
+
+                                            AID[] accountantAgents = Utils.searchDF(myAgent, Utils.TRIBE_ACCOUNTANT);
+
+                                            if (accountantAgents.length > 0) {
+                                                ACLMessage accountantMsg = new ACLMessage(ACLMessage.INFORM);
+                                                accountantMsg.addReceiver(accountantAgents[0]);  // or broadcast to all if needed
+                                                accountantMsg.setConversationId("inform-resource-extraction");
+
+                                                try {
+                                                    accountantMsg.setContentObject(new ResourceExtractionReport(
+                                                            tribeName,
+                                                            resourceInformation.getResourceType(),
+                                                            10
+                                                    ));
+                                                    send(accountantMsg);
+                                                    log.info(LOG_PREFIX + "Informed TribeAccountant about extraction of 10 " + resourceInformation.getResourceType() + " by " + tribeName);
+                                                } catch (IOException e) {
+                                                    log.severe(LOG_PREFIX + "Failed to send resource extraction report: " + e.getMessage());
+                                                }
+                                            } else {
+                                                log.severe(LOG_PREFIX + "No TribeAccountant agent found in DF.");
+                                            }
+
+                                            // TODO: Inform TribeAccountant and UnitManager here
+                                        }
+                                    }
+                                });
                             }
                         }
-                    } catch (Exception e) {
-                        e.printStackTrace();
                     }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error processing resource request: " + e.getMessage());
+                    e.printStackTrace();
+                }
             }
-
         }
     }
+
+
 
     // TODO 2.2.7
     // Ask MapManager about what type of resource (if any) and initial Amount
     private ReservedResourceBundle askMapManagerForResourceAmount(Coordinate coordinate) {
-        return null;
+        try {
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(new AID("MapManager", AID.ISLOCALNAME));
+            request.setConversationId("request-cell-content");
+            request.setReplyWith("req" + System.currentTimeMillis());
+            request.setContentObject(coordinate); // Simple Java object
+            log.info(LOG_PREFIX + "Sending request to MapManager for cell content at: " + coordinate);
+
+            send(request);
+
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchConversationId("request-cell-content"),
+                    MessageTemplate.MatchInReplyTo(request.getReplyWith())
+            );
+
+            ACLMessage reply = blockingReceive(mt, 2000); // 2-second timeout
+
+            if (reply != null && reply.getPerformative() == ACLMessage.INFORM) {
+                Object[] content = (Object[]) reply.getContentObject();
+                int amount = (Integer) content[0];
+                String type = (String) content[1];
+
+                log.info(LOG_PREFIX + "Received response from MapManager: amount=" + amount + ", type=" + type);
+
+                ReservedResourceBundle result = new ReservedResourceBundle(amount, type);
+                reservedResources.put(coordinate, result);
+                return result;
+            } else {
+                log.warning(LOG_PREFIX + "No valid response from MapManager for cell: " + coordinate);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return new ReservedResourceBundle(0, ""); // Assume empty cell as fallback
     }
+
 
     @Data
     private class ReservedResourceBundle {
         private int initialAmount;
+        private int reservedAmount = 0; // tracks total reserved quantity
+
         /**
          * TODO change ResourceType to ENUM, also in {@link es.upm.emse.absd.team2.HexGrid.Hex}
          */
@@ -133,7 +298,7 @@ public class ResourceManager extends Agent {
         }
 
         private String allocateResource(String resourceType) {
-            if (resourceType.equals("Ore") || resourceType.equals("Wood") || resourceType.isEmpty()) {
+            if (resourceType.equals("Ore") || resourceType.equals("Forest") || resourceType.isEmpty()) {
                 return resourceType;
             }
             else {
@@ -142,5 +307,7 @@ public class ResourceManager extends Agent {
         }
 
     }
-
+    public int getCurrentPhase() {
+        return currentPhase;
+    }
 }

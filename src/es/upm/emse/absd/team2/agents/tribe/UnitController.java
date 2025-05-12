@@ -159,7 +159,7 @@ public class UnitController extends Agent {
                         controller.setPosition(allocation.getInitialPosition());
 
                         //TODO remove, for now this is just there for test purposes
-                        //requestResourceExploitation();
+                        requestResourceExploitation();
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to parse allocation message: " + e.getMessage());
@@ -197,11 +197,30 @@ public class UnitController extends Agent {
         }
     }
 
-    private class HandleResourceExploitationResponse extends CyclicBehaviour {
+    public class HandleResourceExploitationResponse extends CyclicBehaviour {
 
         @Override
         public void action() {
+            ACLMessage msg = myAgent.receive(
+                    MessageTemplate.and(
+                            MessageTemplate.MatchConversationId("resource-collection-result"),
+                            MessageTemplate.MatchOntology(ontologyWOA.getName())
+                    )
+            );
 
+            if (msg != null) {
+                if (msg.getPerformative() == ACLMessage.INFORM) {
+                    log.info(LOG_PREFIX + "Resource extraction completed. Unit is unblocked.");
+
+                    // TODO: Trigger next action here (e.g., sendMoveRequest, decide next target, etc.)
+                } else if (msg.getPerformative() == ACLMessage.REFUSE) {
+                    log.warning(LOG_PREFIX + "Resource extraction failed. Handling fallback...");
+
+                    // Optionally, retry or change strategy
+                }
+            } else {
+                block();
+            }
         }
     }
 }

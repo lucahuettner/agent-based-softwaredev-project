@@ -8,6 +8,7 @@ import es.upm.emse.absd.ontology.concepts.Gold;
 import es.upm.emse.absd.ontology.concepts.Stone;
 import es.upm.emse.absd.ontology.concepts.StorageCapacity;
 import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import jade.content.ContentElement;
@@ -19,6 +20,7 @@ import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.MessageTemplate;
+import jade.lang.acl.UnreadableException;
 import lombok.extern.java.Log;
 import jade.content.onto.basic.Action;
 import java.util.HashMap;
@@ -64,6 +66,8 @@ public class TribeAccountant extends Agent {
 
         addBehaviour(new HandleRegisterInformBehaviour());
         addBehaviour(new HandleUnitCreationInformBehaviour());
+        addBehaviour(new HandleResourceExtractionInformBehaviour());
+
 
     }
 
@@ -181,4 +185,44 @@ public class TribeAccountant extends Agent {
             }
         }
     }
+
+    private class HandleResourceExtractionInformBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("inform-resource-extraction");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    Object obj = msg.getContentObject();
+                    if (obj instanceof ResourceExtractionReport report) {
+                        String tribe = report.getTribeName();
+                        String type = report.getResourceType();
+                        int amount = report.getAmount();
+
+                        TribeResources resources = tribeResourcesMap.get(tribe);
+
+                        if (resources != null) {
+                            switch (type) {
+                                case "Gold" -> resources.setGold(resources.getGold() + amount);
+                                case "Forest" -> resources.setWood(resources.getWood() + amount);
+                                case "Ore" -> resources.setStone(resources.getStone() + amount);
+                                default -> log.warning(LOG_PREFIX + "Unknown resource type: " + type);
+                            }
+
+                            log.info(LOG_PREFIX + "Updated resources for " + tribe +
+                                    ": +" + amount + " " + type);
+                        } else {
+                            log.warning(LOG_PREFIX + "Tribe not found: " + tribe);
+                        }
+                    }
+                } catch (UnreadableException e) {
+                    log.severe(LOG_PREFIX + "Failed to read resource extraction message: " + e.getMessage());
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
 }

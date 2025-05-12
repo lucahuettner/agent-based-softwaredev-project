@@ -140,9 +140,13 @@ public class UnitController extends Agent {
         @Override
         public void action() {
             MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                    MessageTemplate.MatchOntology(ontologyWOA.getName())
+                    MessageTemplate.and(
+                            MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                            MessageTemplate.MatchOntology(ontologyWOA.getName())
+                    ),
+                    MessageTemplate.MatchConversationId(Utils.ALLOCATE_UNIT_INFORM)
             );
+
 
             ACLMessage msg = myAgent.receive(mt);
 

@@ -122,7 +122,7 @@ public class TribeAccountant extends Agent {
         msg.addReceiver(tribeControllerAID);  // Use the AID passed as a parameter
         msg.setLanguage(codec.getName());
         msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontologyWOA constant
-        msg.setConversationId("inform-initial-resources");
+        msg.setConversationId(Utils.INITIAL_RESOURCES_INFORM);
 
         // Create ontologyWOA objects
         Gold gold = new Gold();
@@ -161,7 +161,7 @@ public class TribeAccountant extends Agent {
         public void action() {
             MessageTemplate mt = MessageTemplate.and(
                     MessageTemplate.MatchOntology(ontologyWOA.getName()),
-                    MessageTemplate.MatchConversationId("inform-tribeAccountant-newUnit")
+                    MessageTemplate.MatchConversationId(Utils.ASSIGN_NEW_UNIT_INFORM)
             );
 
             ACLMessage msg = receive(mt);

@@ -49,6 +49,17 @@ public final class Utils {
     public static final String RESOURCE_MANAGER = "resourceManager";
     public static final String MAP_MANAGER = "mapManager";
 
+    //Conversation IDs for shared communication
+    public static final String REVEAL_CELL_INFORM = "revealCellInform";
+    public static final String COLLECT_RESOURCE_REQUEST = "collectResourceRequest";
+    public static final String MOVE_REQUEST = "moveRequest";
+    public static final String ALLOCATE_UNIT_INFORM = "allocateUnitInform";
+    public static final String DISTRIBUTE_MAP_INFORM = "distributeMapInform";
+    public static final String ASSIGN_NEW_UNIT_INFORM = "assignNewUnitInform";
+    public static final String CHANGE_PHASE_SUBSCRIBE = "changePhaseSubscribe";
+    public static final String INITIAL_RESOURCES_INFORM = "initialResourcesInform";
+    public static final String REGISTER_REQUEST = "registerRequest";
+
     private static int cidCnt = 0;
     private static String cidBase;
 

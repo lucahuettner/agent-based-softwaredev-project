@@ -181,7 +181,7 @@ public class TribeController extends Agent {
                     ),
                     MessageTemplate.and(
                             MessageTemplate.MatchSender(tribeAccountant),
-                            MessageTemplate.MatchConversationId("inform-initial-resources")
+                            MessageTemplate.MatchConversationId(Utils.INITIAL_RESOURCES_INFORM)
                     )
             );
 

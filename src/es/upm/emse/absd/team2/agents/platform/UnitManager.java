@@ -25,6 +25,7 @@ import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import jdk.jshell.execution.Util;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
@@ -276,7 +277,7 @@ public class UnitManager extends Agent {
 
         ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
         msg.addReceiver(unitControllerAID);
-        msg.setConversationId("allocate-unit");
+        msg.setConversationId(Utils.ALLOCATE_UNIT_INFORM);
         msg.setLanguage(codec.getName());
         msg.setOntology(ontologyWOA.getName());
 
@@ -330,7 +331,8 @@ public class UnitManager extends Agent {
             informMsg.addReceiver(tribeAccountant);
             informMsg.setLanguage(codec.getName());
             informMsg.setOntology(ontologyWOA.getName());
-            informMsg.setConversationId("inform-tribeAccountant-newUnit");
+            informMsg.setConversationId(Utils.ASSIGN_NEW_UNIT_INFORM);
+
 
             try {
                 getContentManager().fillContent(informMsg, new Action(tribeAccountant, assignNewUnit));

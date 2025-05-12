@@ -182,9 +182,20 @@ public class ResourceManager extends Agent {
 
 
                                         } else {
-                                            log.info(LOG_PREFIX + "Extraction of 10 " + resourceInformation.getResourceType() + " successful for Unit " + requestingUnit.getLocalName() + ".");
+                                            int goldExtracted = 0;
+                                            int stoneExtracted = 10;
+
+                                            if (resourceInformation.getResourceType().equals("Ore")) {
+                                                goldExtracted = (int) Math.round(10 * resourceInformation.getGoldPercentage() / 100.0);
+                                                stoneExtracted = 10 - goldExtracted;
+                                                log.info(LOG_PREFIX + "Extraction of 10 Ore successful and yielded " + stoneExtracted + " Stone and " + goldExtracted + " Gold.");
+                                            } else {
+                                                log.info(LOG_PREFIX + "Extraction of 10 Wood successful.");
+                                            }
+
                                             resourceInformation.setInitialAmount(resourceInformation.getInitialAmount() - 10);
                                             resourceInformation.setReservedAmount(resourceInformation.getReservedAmount() - 10);
+
                                             resourceInformation.getReserved().remove(requestingUnit);
 
                                             ACLMessage response = new ACLMessage(ACLMessage.INFORM);
@@ -202,27 +213,35 @@ public class ResourceManager extends Agent {
 
                                             AID[] accountantAgents = Utils.searchDF(myAgent, Utils.TRIBE_ACCOUNTANT);
 
+
                                             if (accountantAgents.length > 0) {
                                                 ACLMessage accountantMsg = new ACLMessage(ACLMessage.INFORM);
                                                 accountantMsg.addReceiver(accountantAgents[0]);  // or broadcast to all if needed
                                                 accountantMsg.setConversationId("inform-resource-extraction");
 
+                                                Map<String, Integer> extractedResources = new HashMap<>();
+
+                                                if (resourceInformation.getResourceType().equals("Ore")) {
+                                                    if (stoneExtracted > 0)
+                                                        extractedResources.put("Stone", stoneExtracted);
+                                                    if (goldExtracted > 0)
+                                                        extractedResources.put("Gold", goldExtracted);
+                                                } else {
+                                                    String actualType = resourceInformation.getResourceType().equals("Forest") ? "Wood" : resourceInformation.getResourceType();
+                                                    extractedResources.put(actualType, 10);
+
+                                                }
+
                                                 try {
-                                                    accountantMsg.setContentObject(new ResourceExtractionReport(
-                                                            tribeName,
-                                                            resourceInformation.getResourceType(),
-                                                            10
-                                                    ));
+                                                    accountantMsg.setContentObject(new ResourceExtractionReport(tribeName, extractedResources));
                                                     send(accountantMsg);
-                                                    log.info(LOG_PREFIX + "Informed TribeAccountant about extraction of 10 " + resourceInformation.getResourceType() + " by " + tribeName);
+                                                    log.info(LOG_PREFIX + "Informed TribeAccountant about extraction: " + extractedResources + " by " + tribeName);
                                                 } catch (IOException e) {
                                                     log.severe(LOG_PREFIX + "Failed to send resource extraction report: " + e.getMessage());
                                                 }
                                             } else {
                                                 log.severe(LOG_PREFIX + "No TribeAccountant agent found in DF.");
                                             }
-
-                                            // TODO: Inform TribeAccountant and UnitManager here
                                         }
                                     }
                                 });
@@ -263,10 +282,13 @@ public class ResourceManager extends Agent {
                 Object[] content = (Object[]) reply.getContentObject();
                 int amount = (Integer) content[0];
                 String type = (String) content[1];
+                int goldPercentage = (content.length > 2) ? (Integer) content[2] : 0;
+
 
                 log.info(LOG_PREFIX + "Received response from MapManager: amount=" + amount + ", type=" + type);
 
-                ReservedResourceBundle result = new ReservedResourceBundle(amount, type);
+                ReservedResourceBundle result = new ReservedResourceBundle(amount, type, goldPercentage);
+
                 reservedResources.put(coordinate, result);
                 return result;
             } else {
@@ -276,7 +298,7 @@ public class ResourceManager extends Agent {
             e.printStackTrace();
         }
 
-        return new ReservedResourceBundle(0, ""); // Assume empty cell as fallback
+        return new ReservedResourceBundle(0, "", 0); // Assume empty cell as fallback
     }
 
 
@@ -289,11 +311,14 @@ public class ResourceManager extends Agent {
          * TODO change ResourceType to ENUM, also in {@link es.upm.emse.absd.team2.HexGrid.Hex}
          */
         private String resourceType;
+        private int goldPercentage = 0;
         private Set<AID> reserved;
 
-        public ReservedResourceBundle(int initialAmount, String resourceType) {
+
+        public ReservedResourceBundle(int initialAmount, String resourceType, int goldPercentage) {
             this.initialAmount = initialAmount;
             this.resourceType = allocateResource(resourceType);
+            this.goldPercentage = goldPercentage;
             reserved = new HashSet<>();
         }
 

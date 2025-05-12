@@ -197,21 +197,25 @@ public class TribeAccountant extends Agent {
                     Object obj = msg.getContentObject();
                     if (obj instanceof ResourceExtractionReport report) {
                         String tribe = report.getTribeName();
-                        String type = report.getResourceType();
-                        int amount = report.getAmount();
+                        Map<String, Integer> extracted = report.getExtractedResources();
 
                         TribeResources resources = tribeResourcesMap.get(tribe);
 
                         if (resources != null) {
-                            switch (type) {
-                                case "Gold" -> resources.setGold(resources.getGold() + amount);
-                                case "Forest" -> resources.setWood(resources.getWood() + amount);
-                                case "Ore" -> resources.setStone(resources.getStone() + amount);
-                                default -> log.warning(LOG_PREFIX + "Unknown resource type: " + type);
-                            }
+                            for (Map.Entry<String, Integer> entry : extracted.entrySet()) {
+                                String type = entry.getKey();
+                                int amount = entry.getValue();
 
-                            log.info(LOG_PREFIX + "Updated resources for " + tribe +
-                                    ": +" + amount + " " + type);
+                                switch (type) {
+                                    case "Gold" -> resources.setGold(resources.getGold() + amount);
+                                    case "Stone" -> resources.setStone(resources.getStone() + amount);
+                                    case "Wood" -> resources.setWood(resources.getWood() + amount);
+                                    default -> log.warning(LOG_PREFIX + "Unknown resource type: " + type);
+                                }
+
+                                log.info(LOG_PREFIX + "Updated resources for " + tribe +
+                                        ": +" + amount + " " + type);
+                            }
                         } else {
                             log.warning(LOG_PREFIX + "Tribe not found: " + tribe);
                         }
@@ -224,5 +228,6 @@ public class TribeAccountant extends Agent {
             }
         }
     }
+
 
 }

@@ -372,15 +372,26 @@ public class MapManager extends Agent {
                     log.info(LOG_PREFIX + "Received resource content request for coordinate: " + coord);
                     HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
 
-                    Object[] content = new Object[] {
-                            hex.getAmount(),
-                            hex.getResource()
-                    };
+                    Object[] content;
+
+                    if (hex.getResource().equals("Ore")) {
+                        content = new Object[] {
+                                hex.getAmount(),
+                                hex.getResource(),
+                                hex.getGoldPercentage()
+                        };
+                        log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=Ore, gold=" + hex.getGoldPercentage() + "%");
+                    } else {
+                        content = new Object[] {
+                                hex.getAmount(),
+                                hex.getResource()
+                        };
+                        log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=" + hex.getResource());
+                    }
 
                     ACLMessage reply = msg.createReply();
                     reply.setPerformative(ACLMessage.INFORM);
                     reply.setContentObject(content);
-                    log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=" + hex.getResource());
                     send(reply);
 
 

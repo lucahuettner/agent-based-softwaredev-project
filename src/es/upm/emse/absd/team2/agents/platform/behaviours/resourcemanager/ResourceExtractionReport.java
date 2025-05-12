@@ -1,27 +1,22 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager;
 import java.io.Serializable;
+import java.util.Map;
 
 public class ResourceExtractionReport implements Serializable {
     private String tribeName;
-    private String resourceType;
-    private int amount;
+    private Map<String, Integer> extractedResources;
 
-    public ResourceExtractionReport(String tribeName, String resourceType, int amount) {
+    public ResourceExtractionReport(String tribeName, Map<String, Integer> extractedResources) {
         this.tribeName = tribeName;
-        this.resourceType = resourceType;
-        this.amount = amount;
+        this.extractedResources = extractedResources;
     }
 
-    // Getters
     public String getTribeName() {
         return tribeName;
     }
 
-    public String getResourceType() {
-        return resourceType;
-    }
-
-    public int getAmount() {
-        return amount;
+    public Map<String, Integer> getExtractedResources() {
+        return extractedResources;
     }
 }
+

@@ -56,6 +56,8 @@ public class MapManager extends Agent {
 
     private final Map<AID, Integer> unitIdMap = new HashMap<>();
     private final AtomicInteger unitIdCounter = new AtomicInteger(1);
+    private final Map<AID, Coordinate> unitCoordinates = new HashMap<>();
+
 
     @Override
     protected void setup() {

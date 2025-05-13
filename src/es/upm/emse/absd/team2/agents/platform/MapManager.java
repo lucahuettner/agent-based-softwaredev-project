@@ -30,10 +30,12 @@ import lombok.extern.java.Log;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 
@@ -54,9 +56,11 @@ public class MapManager extends Agent {
     private Map<String, TribeData> registeredTribes = new HashMap<>();
     int currentPhase = 0;
 
-    private final Map<AID, Integer> unitIdMap = new HashMap<>();
-    private final AtomicInteger unitIdCounter = new AtomicInteger(1);
+    private static final Map<AID, Integer> unitIdMap = new HashMap<>();
+    private static final AtomicInteger unitIdCounter = new AtomicInteger(1);
     private final Map<AID, Coordinate> unitCoordinates = new HashMap<>();
+    //tracking cell of each tribe
+    private final Map<String, Set<String>> tribeExploredCells = new HashMap<>();
 
 
     @Override
@@ -71,6 +75,7 @@ public class MapManager extends Agent {
         addBehaviour(new HandleLocationRequest());
         addBehaviour(new HandleUnitCreationInform());
         addBehaviour(new HandleCellContentRequest());
+        addBehaviour(new HandleResourceDepletion());
 
 
 
@@ -203,6 +208,8 @@ public class MapManager extends Agent {
         if (newCoordinate != null) {
             int unitId = getOrAssignUnitId(unitAID);
             UIHelper.moveUnit(unitId, newCoordinate.getXValue(), newCoordinate.getYValue());
+            String tribeName = extractTribeNameFromUnit(unitAID);
+            revealCellIfUnseen(tribeName, newCoordinate);
             return newCoordinate;
         } else {
             log.severe(LOG_PREFIX + "Failed to move unit: " + unitAID);
@@ -346,6 +353,8 @@ public class MapManager extends Agent {
 
             UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
             log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
+            String tribeName = "tribe" + tribeId;
+            revealCellIfUnseen(tribeName, coordinate);
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to notify GUI of unit creation: " + e.getMessage());
         }
@@ -356,15 +365,6 @@ public class MapManager extends Agent {
             return Integer.parseInt(localName.replaceAll(".*?Tribe(\\d+).*", "$1"));
         } catch (Exception e) {
             log.warning(LOG_PREFIX + "Could not extract tribe ID from: " + localName);
-            return -1;
-        }
-    }
-
-    private int extractUnitId(String localName) {
-        try {
-            return Integer.parseInt(localName.replaceAll(".*?_unit(\\d+)$", "$1"));
-        } catch (Exception e) {
-            log.warning(LOG_PREFIX + "Could not extract unit ID from: " + localName);
             return -1;
         }
     }
@@ -425,8 +425,83 @@ public class MapManager extends Agent {
         }
     }
 
-    public int getOrAssignUnitId(AID aid) {
+    public static int getOrAssignUnitId(AID aid) {
         return unitIdMap.computeIfAbsent(aid, a -> unitIdCounter.getAndIncrement());
     }
+
+    private class HandleResourceDepletion extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                    MessageTemplate.MatchConversationId("resource-depleted")
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act && act.getAction() instanceof Coordinate coord) {
+                        int x = coord.getXValue();
+                        int y = coord.getYValue();
+
+                        HexGrid.Hex hex = mainMap.getHex(x, y);
+                        if (hex != null) {
+                            hex.setResource("", 0, 0); // Reset resource info
+                            UIHelper.notifyTileEmpty(x, y);  // Update GUI
+                            log.info(LOG_PREFIX + "Updated cell at [" + x + "," + y + "] to empty (resource depleted).");
+                        } else {
+                            log.warning(LOG_PREFIX + "Attempted to update non-existent hex at [" + x + "," + y + "].");
+                        }
+                    }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error handling resource depletion message: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private void revealCellIfUnseen(String tribeName, Coordinate coord) {
+        String key = coord.getXValue() + "_" + coord.getYValue();
+        tribeExploredCells.putIfAbsent(tribeName, new HashSet<>());
+
+        if (!tribeExploredCells.get(tribeName).contains(key)) {
+            // First time the tribe sees this cell
+            HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+
+            try {
+                ACLMessage inform = new ACLMessage(ACLMessage.INFORM);
+                AID tribeController = new AID(tribeName, AID.ISLOCALNAME);
+                inform.addReceiver(tribeController);
+                inform.setLanguage(codec.getName());
+                inform.setOntology(ontologyTeam2.getName());
+                inform.setConversationId("inform-new-cell-visibility");
+
+                Object[] content = new Object[]{
+                        coord,
+                        hex.getResource(),
+                        hex.getAmount(),
+                        hex.getGoldPercentage()
+                };
+                inform.setContentObject(content);
+                send(inform);
+
+                tribeExploredCells.get(tribeName).add(key);
+                log.info(LOG_PREFIX + "Revealed new cell at [" + key + "] to " + tribeName);
+            } catch (IOException e) {
+                log.severe(LOG_PREFIX + "Failed to reveal new cell to " + tribeName + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private String extractTribeNameFromUnit(AID unitAID) {
+        String name = unitAID.getLocalName(); // e.g., UnitController_Tribe1_unit2
+        String[] parts = name.split("_");
+        return parts.length >= 3 ? parts[1] : "UnknownTribe";
+    }
+
 
 }

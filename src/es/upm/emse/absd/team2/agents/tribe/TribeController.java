@@ -6,6 +6,7 @@ import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
+import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -63,6 +64,9 @@ public class TribeController extends Agent {
 
         //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
         addBehaviour(new ReceiveResourcesBehaviour());
+        addBehaviour(new ReceiveNewCellInformation());
+        addBehaviour(new ReceiveMapDimensionInform());
+
 
     }
 
@@ -215,5 +219,64 @@ public class TribeController extends Agent {
             }
         }
     }
+    private class ReceiveNewCellInformation extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchConversationId("inform-new-cell-visibility"),
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    Object[] content = (Object[]) msg.getContentObject();
+                    Coordinate coord = (Coordinate) content[0];
+                    String resource = (String) content[1];
+                    int amount = (Integer) content[2];
+                    int gold = (Integer) content[3];
+
+                    log.info(LOG_PREFIX + "New cell discovered at (" + coord.getXValue() + ", " + coord.getYValue() +
+                            ") -> Resource: " + resource + ", Amount: " + amount + ", Gold: " + gold + "%");
+
+                    // You may also update a GUI or internal map structure here
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to process new cell info: " + e.getMessage());
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private class ReceiveMapDimensionInform extends CyclicBehaviour {
+        MessageTemplate mt = MessageTemplate.and(
+                MessageTemplate.MatchConversationId(DISTRIBUTE_MAP_INFORM),
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+        );
+
+        @Override
+        public void action() {
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action action && action.getAction() instanceof Coordinate coord) {
+                        int mapWidth = coord.getXValue();
+                        int mapHeight = coord.getYValue();
+                        log.info("Received map dimensions: " + mapWidth + "x" + mapHeight);
+
+
+                    }
+                } catch (Exception e) {
+                    log.severe("Error processing map dimensions: " + e.getMessage());
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+
 
 }

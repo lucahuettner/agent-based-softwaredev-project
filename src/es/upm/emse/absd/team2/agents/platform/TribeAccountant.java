@@ -1,5 +1,6 @@
 package es.upm.emse.absd.team2.agents.platform;
 
+import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
@@ -215,6 +216,14 @@ public class TribeAccountant extends Agent {
 
                                 log.info(LOG_PREFIX + "Updated resources for " + tribe +
                                         ": +" + amount + " " + type);
+
+                                int playerId = Integer.parseInt(tribe.replaceAll("[^0-9]", ""));
+                                AID agentAID = msg.getSender();
+                                int agentId = (agentAID != null) ? MapManager.getOrAssignUnitId(agentAID) : -1;
+                                    String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
+
+                                UIHelper.notifyResourceGain(playerId, agentId, resourceName, amount);
+
                             }
                         } else {
                             log.warning(LOG_PREFIX + "Tribe not found: " + tribe);

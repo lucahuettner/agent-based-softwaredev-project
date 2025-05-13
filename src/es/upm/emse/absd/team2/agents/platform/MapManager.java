@@ -353,6 +353,8 @@ public class MapManager extends Agent {
 
             UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
             log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
+            String tribeName = "tribe" + tribeId;
+            revealCellIfUnseen(tribeName, coordinate);
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to notify GUI of unit creation: " + e.getMessage());
         }
@@ -363,15 +365,6 @@ public class MapManager extends Agent {
             return Integer.parseInt(localName.replaceAll(".*?Tribe(\\d+).*", "$1"));
         } catch (Exception e) {
             log.warning(LOG_PREFIX + "Could not extract tribe ID from: " + localName);
-            return -1;
-        }
-    }
-
-    private int extractUnitId(String localName) {
-        try {
-            return Integer.parseInt(localName.replaceAll(".*?_unit(\\d+)$", "$1"));
-        } catch (Exception e) {
-            log.warning(LOG_PREFIX + "Could not extract unit ID from: " + localName);
             return -1;
         }
     }

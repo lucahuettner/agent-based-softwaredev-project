@@ -6,6 +6,7 @@ import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
+import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -60,11 +61,11 @@ public class TribeController extends Agent {
         } else {
             log.warning(LOG_PREFIX + "No TribeAccountant found in Yellow Pages.");
         }
-        addBehaviour(new ReceiveMapInform());
 
         //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
         addBehaviour(new ReceiveResourcesBehaviour());
         addBehaviour(new ReceiveNewCellInformation());
+        addBehaviour(new ReceiveMapDimensionInform());
 
 
     }
@@ -243,36 +244,34 @@ public class TribeController extends Agent {
         }
     }
 
-    private class ReceiveMapInform extends CyclicBehaviour {
+    private class ReceiveMapDimensionInform extends CyclicBehaviour {
+        MessageTemplate mt = MessageTemplate.and(
+                MessageTemplate.MatchConversationId(DISTRIBUTE_MAP_INFORM),
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+        );
+
         @Override
         public void action() {
-            MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchConversationId(DISTRIBUTE_MAP_INFORM),
-                    MessageTemplate.MatchPerformative(ACLMessage.INFORM)
-            );
-
             ACLMessage msg = receive(mt);
             if (msg != null) {
                 try {
-                    Object content = getContentManager().extractContent(msg);
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action action && action.getAction() instanceof Coordinate coord) {
+                        int mapWidth = coord.getXValue();
+                        int mapHeight = coord.getYValue();
+                        log.info("Received map dimensions: " + mapWidth + "x" + mapHeight);
 
-                    if (content instanceof Action) {
-                        Action action = (Action) content;
-                        if (action.getAction() instanceof Coordinate) {
-                            Coordinate coordinate = (Coordinate) action.getAction();
 
-                            log.info("Received map dimension: " + coordinate);
-                        }
                     }
                 } catch (Exception e) {
-                    log.severe(LOG_PREFIX + "Failed to recieve map dimension: " + e.getMessage());
-
+                    log.severe("Error processing map dimensions: " + e.getMessage());
                 }
             } else {
                 block();
             }
         }
     }
+
 
 
 }

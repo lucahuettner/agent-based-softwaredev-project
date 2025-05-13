@@ -62,8 +62,7 @@ public class UnitController extends Agent {
         );
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
-        //sendMoveRequest(1);
-        requestResourceExploitation();
+        sendMoveRequest(1);
 
     }
 

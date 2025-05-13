@@ -288,7 +288,7 @@ public class MapManager extends Agent {
         informMsg.addReceiver(tribeController);
         informMsg.setLanguage(codec.getName());
         informMsg.setOntology(ontologyWOA.getName());
-        informMsg.setConversationId("inform-tribeController-mapDimension");
+        informMsg.setConversationId(Utils.DISTRIBUTE_MAP_INFORM);
         Coordinate coordinate = distributeMap.getMapSize();
 
         try {

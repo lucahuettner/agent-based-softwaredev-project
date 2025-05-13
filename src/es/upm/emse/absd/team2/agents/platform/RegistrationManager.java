@@ -89,9 +89,14 @@ public class RegistrationManager extends Agent {
         @Override
         public void action() {
             MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
-                    MessageTemplate.MatchOntology(ontologyWOA.getName())
+                    MessageTemplate.and(
+                            MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
+                            MessageTemplate.MatchOntology(ontologyWOA.getName())
+                    ),
+                    MessageTemplate.MatchConversationId(Utils.REGISTER_REQUEST)
             );
+
+
             ACLMessage msg = receive(mt);
             if (msg!=null) {
                 try {
@@ -100,6 +105,7 @@ public class RegistrationManager extends Agent {
                     if (!(content instanceof Action action) || !(action.getAction() instanceof Register register)) {
                         ACLMessage notUnderstood = msg.createReply();
                         notUnderstood.setPerformative(ACLMessage.NOT_UNDERSTOOD);
+                        notUnderstood.setConversationId(Utils.REGISTER_REQUEST);
                         send(notUnderstood);
                         return;
                     }
@@ -112,6 +118,7 @@ public class RegistrationManager extends Agent {
                         ACLMessage refuse = msg.createReply();
                         refuse.setPerformative(ACLMessage.REFUSE);
                         refuse.setContent("Registration phase is over");
+                        refuse.setConversationId(Utils.REGISTER_REQUEST);
                         log.warning(LOG_PREFIX + "Refused registration of " + tribeName
                                 + ", registration phase is over");
                         send(refuse);
@@ -120,6 +127,7 @@ public class RegistrationManager extends Agent {
 
                     ACLMessage agree = msg.createReply();
                     agree.setPerformative(ACLMessage.AGREE);
+                    agree.setConversationId(Utils.REGISTER_REQUEST);
                     send(agree);
                     log.info(LOG_PREFIX + "Agreed registration of " + tribeName);
 
@@ -127,6 +135,7 @@ public class RegistrationManager extends Agent {
                         ACLMessage failure = msg.createReply();
                         failure.setPerformative(ACLMessage.FAILURE);
                         failure.setContent("Tribe already registered");
+                        failure.setConversationId(Utils.REGISTER_REQUEST);
                         log.warning(LOG_PREFIX + "Tribe " + tribeName + " already registered");
                         send(failure);
                         return;
@@ -139,6 +148,7 @@ public class RegistrationManager extends Agent {
                     ACLMessage inform = msg.createReply();
                     inform.setPerformative(ACLMessage.INFORM);
                     inform.setContent("Tribe " + tribeName + " successfully registered.");
+                    inform.setConversationId(Utils.REGISTER_REQUEST);
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
                     sendInformToAccountant(tribeAID);
@@ -148,6 +158,7 @@ public class RegistrationManager extends Agent {
                 } catch (Exception e) {
                     ACLMessage notUnderstood = msg.createReply();
                     notUnderstood.setPerformative(ACLMessage.NOT_UNDERSTOOD);
+                    notUnderstood.setConversationId(Utils.REGISTER_REQUEST);
                     send(notUnderstood);
                     e.printStackTrace();
                 }

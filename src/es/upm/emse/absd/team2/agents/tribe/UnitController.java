@@ -63,8 +63,6 @@ public class UnitController extends Agent {
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
         sendMoveRequest(1);
-
-        addBehaviour(new HandleResourceExploitationResponse());
     }
 
 
@@ -181,7 +179,7 @@ public class UnitController extends Agent {
             CollectResource collectResource = new CollectResource();
             ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
 
-            msg.setConversationId("request-resource-collection");
+            msg.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
             msg.setLanguage(codec.getName());
             msg.setOntology(ontologyWOA.getName());
             msg.addReceiver(unitManager);
@@ -204,7 +202,7 @@ public class UnitController extends Agent {
         public void action() {
             ACLMessage msg = myAgent.receive(
                     MessageTemplate.and(
-                            MessageTemplate.MatchConversationId("resource-collection-result"),
+                            MessageTemplate.MatchConversationId(Utils.COLLECT_RESOURCE_REQUEST),
                             MessageTemplate.MatchOntology(ontologyWOA.getName())
                     )
             );

@@ -98,12 +98,22 @@ public class MapManager extends Agent {
         switch (newPhase) {
             case 1:
                 log.info(LOG_PREFIX + "Match phase started.");
+                informGUIofUnitCreation();
                 break;
             case 2:
                 log.info(LOG_PREFIX + "Results phase started.");
                 break;
             default:
                 log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
+        }
+    }
+
+    //iterate over unit coordinates and inform GUI
+    private void informGUIofUnitCreation() {
+        for (Map.Entry<AID, Coordinate> entry : unitCoordinates.entrySet()) {
+            AID unitAID = entry.getKey();
+            Coordinate coordinate = entry.getValue();
+            informGUIofCreationNewUnit(unitAID, coordinate);
         }
     }
 
@@ -309,7 +319,6 @@ public class MapManager extends Agent {
                         log.info(LOG_PREFIX + "Received new unit creation: " +
                                 unitAID.getLocalName() + " at " + baseLocation);
 
-                        informGUIofCreationNewUnit(unitAID, baseLocation);
 
                     } else {
                         log.warning(LOG_PREFIX + "Received malformed content for unit creation.");
@@ -333,7 +342,7 @@ public class MapManager extends Agent {
             // Extract tribe and unit ID from AID local name, e.g., "Tribe1_Unit2"
             String localName = unitAID.getLocalName();
             int tribeId = extractTribeId(localName);  // e.g., Tribe1 => 1
-            int unitId = extractUnitId(localName);    // e.g., Unit2  => 2
+            int unitId = getOrAssignUnitId(unitAID);   // e.g., Unit2  => 2
 
             UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
             log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");

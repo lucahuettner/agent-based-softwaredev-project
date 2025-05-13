@@ -382,8 +382,8 @@ public class UnitManager extends Agent {
 
         MessageTemplate mt = MessageTemplate.and(
                 MatchPerformative(ACLMessage.REQUEST),
-                MessageTemplate.MatchConversationId("request-resource-collection")
-                );
+                MessageTemplate.MatchConversationId(Utils.COLLECT_RESOURCE_REQUEST)
+        );
 
         @Override
         public void action() {
@@ -415,7 +415,7 @@ public class UnitManager extends Agent {
                             // Send ResourceRequest instead of AllocateUnit --> also includes unitName
                             ResourceRequest resourceRequest = new ResourceRequest();
 
-                            //TODO fetch current position of unit
+                            //TODO(Tom) fetch current position of unit
                             Coordinate dummyPosition = new Coordinate();
                             dummyPosition.setXValue(5);
                             dummyPosition.setYValue(7);

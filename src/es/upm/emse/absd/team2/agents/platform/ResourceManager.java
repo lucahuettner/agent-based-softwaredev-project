@@ -242,6 +242,28 @@ public class ResourceManager extends Agent {
                                             } else {
                                                 log.severe(LOG_PREFIX + "No TribeAccountant agent found in DF.");
                                             }
+
+                                            // TODO: Inform TribeAccountant and UnitManager here
+                                            //Inform Map manager of depletion of a cell
+                                            if (resourceInformation.getInitialAmount() <= 0) {
+                                                try {
+                                                    ACLMessage depletionMsg = new ACLMessage(ACLMessage.INFORM);
+                                                    depletionMsg.addReceiver(new AID("MapManager", AID.ISLOCALNAME));
+                                                    depletionMsg.setConversationId("resource-depleted");
+                                                    depletionMsg.setLanguage(codec.getName());
+                                                    depletionMsg.setOntology(ontologyTeam2.getName());
+
+                                                    // Just send the coordinate of the depleted cell
+                                                    getContentManager().fillContent(depletionMsg, new Action(getAID(), coordinate));
+                                                    send(depletionMsg);
+
+                                                    log.info(LOG_PREFIX + "Informed MapManager that resource at " + coordinate + " is depleted.");
+                                                } catch (Exception e) {
+                                                    log.severe(LOG_PREFIX + "Failed to inform MapManager about resource depletion: " + e.getMessage());
+                                                    e.printStackTrace();
+                                                }
+                                            }
+
                                         }
                                     }
                                 });

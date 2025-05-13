@@ -60,9 +60,12 @@ public class TribeController extends Agent {
         } else {
             log.warning(LOG_PREFIX + "No TribeAccountant found in Yellow Pages.");
         }
+        addBehaviour(new ReceiveMapInform());
 
         //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
         addBehaviour(new ReceiveResourcesBehaviour());
+        addBehaviour(new ReceiveNewCellInformation());
+
 
     }
 
@@ -210,5 +213,66 @@ public class TribeController extends Agent {
             }
         }
     }
+    private class ReceiveNewCellInformation extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchConversationId("inform-new-cell-visibility"),
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    Object[] content = (Object[]) msg.getContentObject();
+                    Coordinate coord = (Coordinate) content[0];
+                    String resource = (String) content[1];
+                    int amount = (Integer) content[2];
+                    int gold = (Integer) content[3];
+
+                    log.info(LOG_PREFIX + "New cell discovered at (" + coord.getXValue() + ", " + coord.getYValue() +
+                            ") -> Resource: " + resource + ", Amount: " + amount + ", Gold: " + gold + "%");
+
+                    // You may also update a GUI or internal map structure here
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to process new cell info: " + e.getMessage());
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private class ReceiveMapInform extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchConversationId(DISTRIBUTE_MAP_INFORM),
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    Object content = getContentManager().extractContent(msg);
+
+                    if (content instanceof Action) {
+                        Action action = (Action) content;
+                        if (action.getAction() instanceof Coordinate) {
+                            Coordinate coordinate = (Coordinate) action.getAction();
+
+                            log.info("Received map dimension: " + coordinate);
+                        }
+                    }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to recieve map dimension: " + e.getMessage());
+
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
 
 }

@@ -103,4 +103,35 @@ public class UIHelper {
         }
     }
 
+    public static void notifyTileEmpty(int x, int y) {
+        ObjectNode tileNode = mapper.createObjectNode();
+        tileNode.put("x", x);
+        tileNode.put("y", y);
+        tileNode.put("resource", ""); // Empty or null string to represent depletion
+
+        try {
+            String json = mapper.writeValueAsString(tileNode);
+            sendPostRequest("/api/tile/deplete", json);  // This assumes the endpoint is /api/tile/update
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void notifyResourceGain(int playerId, int agentId, String resource, int amount) {
+        ObjectNode gainNode = mapper.createObjectNode();
+        gainNode.put("player_id", playerId);
+        gainNode.put("agent_id", agentId);
+        gainNode.put("resource", resource);
+        gainNode.put("amount", amount);
+
+        try {
+            String json = mapper.writeValueAsString(gainNode);
+            sendPostRequest("/api/resource/gain", json);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+
 }

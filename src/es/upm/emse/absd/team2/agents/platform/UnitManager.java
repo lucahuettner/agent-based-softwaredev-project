@@ -256,6 +256,7 @@ public class UnitManager extends Agent {
     private void createUnitControllerForTribe(String unitName) {
         String agentName = "UnitController_" + unitName;
 
+        //TODO: Add switch here to use different UnitController classes depending on Tribe
         try {
             jade.wrapper.AgentController controller = getContainerController().createNewAgent(
                     agentName,

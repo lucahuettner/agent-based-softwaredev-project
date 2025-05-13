@@ -161,9 +161,6 @@ public class UnitController extends Agent {
                                 allocation.getInitialPosition().getYValue() + ")");
                         // You can now store or act on this position
                         controller.setPosition(allocation.getInitialPosition());
-
-                        //TODO remove, for now this is just there for test purposes
-                        requestResourceExploitation();
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Failed to parse allocation message: " + e.getMessage());

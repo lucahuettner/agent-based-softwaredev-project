@@ -16,6 +16,8 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.core.behaviours.OneShotBehaviour;
+import jade.core.behaviours.SequentialBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.Data;
@@ -49,7 +51,18 @@ public class UnitController extends Agent {
         getContentManager().registerOntology(OntologyWOA.getInstance());
 
         registerInYellowPages(tribeName);
-        addBehaviour(new HandleAllocationMessages(this));
+
+        SequentialBehaviour seq = new SequentialBehaviour(this);
+        seq.addSubBehaviour(new HandleAllocationMessages(this));
+        seq.addSubBehaviour(new OneShotBehaviour() {
+            @Override
+            public void action() {
+                sendMoveRequest(1);
+                requestResourceExploitation();
+            }
+        });
+        addBehaviour(seq);
+
         unitManager = searchUnitManager();
 
 
@@ -62,7 +75,6 @@ public class UnitController extends Agent {
         );
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
-        sendMoveRequest(1);
 
     }
 
@@ -128,7 +140,7 @@ public class UnitController extends Agent {
         }
     }
 
-    private class HandleAllocationMessages extends CyclicBehaviour {
+    private class HandleAllocationMessages extends OneShotBehaviour {
 
         private UnitController controller;
 
@@ -147,7 +159,7 @@ public class UnitController extends Agent {
             );
 
 
-            ACLMessage msg = myAgent.receive(mt);
+            ACLMessage msg = myAgent.blockingReceive(mt);
 
             if (msg != null) {
                 try {

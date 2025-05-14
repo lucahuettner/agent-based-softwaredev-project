@@ -420,11 +420,7 @@ public class UnitManager extends Agent {
                             // Send ResourceRequest instead of AllocateUnit --> also includes unitName
                             ResourceRequest resourceRequest = new ResourceRequest();
 
-                            //TODO(Tom) fetch current position of unit
-                            Coordinate dummyPosition = new Coordinate();
-                            dummyPosition.setXValue(5);
-                            dummyPosition.setYValue(7);
-                            resourceRequest.setPosition(dummyPosition); // nur zu Testzwecken!
+                            resourceRequest.setPosition(unitPositions.get(msg.getSender().getLocalName()));
                             resourceRequest.setUnit(msg.getSender());
 
                             exploitFromResourceManager(resourceRequest);

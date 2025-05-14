@@ -345,7 +345,8 @@ public class ResourceManager extends Agent {
         }
 
         private String allocateResource(String resourceType) {
-            if (resourceType.equals("Ore") || resourceType.equals("Forest") || resourceType.isEmpty()) {
+            //TODO is Ground correct here?
+            if (resourceType.equals("Ore") || resourceType.equals("Forest") || resourceType.equals("Ground") || resourceType.isEmpty()) {
                 return resourceType;
             }
             else {

@@ -389,7 +389,9 @@ public class UnitManager extends Agent {
         public void action() {
 
             ACLMessage msg = receive(mt);
-            ACLMessage responseToUnitController = msg.createReply();
+
+            //TODO use createReply but without causing NPE
+            ACLMessage responseToUnitController = new ACLMessage();
             if (msg == null) {
                 block();
                 return;

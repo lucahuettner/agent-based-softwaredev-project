@@ -54,16 +54,16 @@ public class UnitController extends Agent {
 
         SequentialBehaviour seq = new SequentialBehaviour(this);
         seq.addSubBehaviour(new HandleAllocationMessages(this));
-        seq.addSubBehaviour(new OneShotBehaviour() {
-            @Override
-            public void action() {
-                sendMoveRequest(1);
-                requestResourceExploitation();
-            }
-        });
-        addBehaviour(seq);
+
+
+
 
         unitManager = searchUnitManager();
+
+        sendMoveRequest(1, seq);
+
+        requestResourceExploitation(seq);
+        addBehaviour(seq);
 
 
         PhaseSubscriptionHelper.subscribeToPhaseManager(
@@ -115,7 +115,7 @@ public class UnitController extends Agent {
         }
     }
 
-    private void sendMoveRequest(int direction) {
+    private void sendMoveRequest(int direction, SequentialBehaviour seq) {
         try {
             //Build the Move action
             Move move = new Move();
@@ -132,7 +132,7 @@ public class UnitController extends Agent {
             getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response
-            addBehaviour(new MoveBehaviour(this, request, LOG_PREFIX));
+            seq.addSubBehaviour(new MoveBehaviour(this, request, LOG_PREFIX));
 
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to send move request: " + e.getMessage());
@@ -183,7 +183,7 @@ public class UnitController extends Agent {
         }
     }
 
-    private void requestResourceExploitation() {
+    private void requestResourceExploitation(SequentialBehaviour seq) {
         AID[] unitManagers = Utils.searchDF(this, Utils.UNIT_MANAGER);
 
         if (unitManagers != null && unitManagers.length > 0) {
@@ -199,10 +199,8 @@ public class UnitController extends Agent {
 
             try {
                 getContentManager().fillContent(msg, new Action(unitManager, collectResource));
-                send(msg);
                 log.info(LOG_PREFIX + "Request Resource Collection");
-
-                addBehaviour(new HandleResourceExploitationResponse());
+                seq.addSubBehaviour(new HandleResourceExploitationResponse());
             } catch (Exception e) {
                 log.severe(LOG_PREFIX + "Failed to collection request message to UnitManager" + ": " + e.getMessage());
             }

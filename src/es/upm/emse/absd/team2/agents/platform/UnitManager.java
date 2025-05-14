@@ -30,6 +30,7 @@ import lombok.extern.java.Log;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.regex.Pattern;
 
 import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
@@ -256,11 +257,13 @@ public class UnitManager extends Agent {
     private void createUnitControllerForTribe(String unitName) {
         String agentName = "UnitController_" + unitName;
 
+
+        char unitNumber = unitName.replaceAll("[^0-9]+", " ").charAt(1);
         //TODO: Add switch here to use different UnitController classes depending on Tribe
         try {
             jade.wrapper.AgentController controller = getContainerController().createNewAgent(
                     agentName,
-                    "es.upm.emse.absd.team2.agents.tribe.UnitController", // full class name
+                    "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.UnitController", // full class name
                     new Object[]{unitName} // pass tribe name as constructor argument
             );
             controller.start();

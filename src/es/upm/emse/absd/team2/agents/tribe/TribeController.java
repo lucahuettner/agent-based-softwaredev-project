@@ -105,7 +105,6 @@ public class TribeController extends Agent {
             msg.addReceiver(regManager);
             msg.setLanguage(codec.getName());
             msg.setOntology(ontologyWOA.getName());
-            msg.setConversationId(Utils.REGISTER_REQUEST);
 
             try {
                 getContentManager().fillContent(msg, new Action(regManager, register));
@@ -131,13 +130,9 @@ public class TribeController extends Agent {
 
         @Override
         public void action() {
-
             MessageTemplate template = MessageTemplate.and(
-                    MessageTemplate.and(
-                            MessageTemplate.MatchSender(regManager),
-                            MessageTemplate.MatchOntology(ontologyWOA.getName())
-                    ),
-                    MessageTemplate.MatchConversationId(Utils.REGISTER_REQUEST)
+                    MessageTemplate.MatchOntology(ontologyWOA.getName()),
+                    MessageTemplate.MatchSender(regManager)
             );
 
             ACLMessage reply = receive(template);

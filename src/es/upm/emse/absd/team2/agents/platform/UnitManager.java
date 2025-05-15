@@ -62,7 +62,7 @@ public class UnitManager extends Agent {
             MessageTemplate.and(
                 MessageTemplate.MatchOntology(ontologyWOA.getName()),
                 MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
-            ), MessageTemplate.MatchConversationId(Utils.MOVE_REQUEST)
+            ), MessageTemplate.MatchConversationId("controller-move-request")
     );
 
     @Override
@@ -487,7 +487,7 @@ public class UnitManager extends Agent {
                         notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
                         notifyUnit.setLanguage(codec.getName());
                         notifyUnit.setOntology(ontologyWOA.getName());
-                        notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
+                        notifyUnit.setConversationId("resource-collection-result");
                         send(notifyUnit);
 
                     } else if (reply.getPerformative() == ACLMessage.REFUSE) {
@@ -501,7 +501,7 @@ public class UnitManager extends Agent {
                         notifyUnit.addReceiver(resourceRequest.getUnit());
                         notifyUnit.setLanguage(codec.getName());
                         notifyUnit.setOntology(ontologyWOA.getName());
-                        notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
+                        notifyUnit.setConversationId("resource-collection-result");
 
                         send(notifyUnit);
 

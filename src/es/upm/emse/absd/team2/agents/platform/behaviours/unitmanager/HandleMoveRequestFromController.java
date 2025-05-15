@@ -13,6 +13,7 @@ import jade.lang.acl.MessageTemplate;
 import jade.proto.AchieveREResponder;
 import jade.content.ContentElement;
 import jade.content.onto.basic.Action;
+import lombok.Getter;
 import lombok.extern.java.Log;
 
 import java.util.Map;
@@ -26,6 +27,8 @@ public class HandleMoveRequestFromController extends AchieveREResponder {
     private final Codec codec;
     private final Ontology ontology;
     private final Map<String, ACLMessage> requestMap;
+
+    @Getter
     private final AID mapManagerAID;
 
     public HandleMoveRequestFromController(UnitManager unitManager,

@@ -18,6 +18,7 @@ import lombok.extern.java.Log;
 
 import java.util.Map;
 
+//TODO(TOM) Outdated and should be deleted
 @Log
 public class HandleMoveRequestFromController extends AchieveREResponder {
 

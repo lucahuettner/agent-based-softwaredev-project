@@ -1,4 +1,4 @@
-package es.upm.emse.absd.team2.agents.tribe.behaviours;
+package es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
@@ -24,7 +24,7 @@ import lombok.extern.java.Log;
 import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
 @Log
-public class HandleUnitControllerRequest extends CyclicBehaviour {
+public class HandleRequestsFromUnitController extends CyclicBehaviour {
     private UnitManager unitManager;
 
     private final Codec codec = new SLCodec();
@@ -32,7 +32,7 @@ public class HandleUnitControllerRequest extends CyclicBehaviour {
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
     private static final String LOG_PREFIX = UnitManager.getLOG_PREFIX();
 
-    public HandleUnitControllerRequest(UnitManager unitManager) {
+    public HandleRequestsFromUnitController(UnitManager unitManager) {
         super();
         this.unitManager = unitManager;
     }
@@ -86,6 +86,7 @@ public class HandleUnitControllerRequest extends CyclicBehaviour {
             log.info(LOG_PREFIX + "Refused move from " + unitID.getLocalName());
 
             unitManager.send(refuse);
+            return;
         }
 
         // Start movement timer

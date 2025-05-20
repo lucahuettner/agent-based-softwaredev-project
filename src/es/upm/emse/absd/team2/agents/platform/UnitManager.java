@@ -4,15 +4,11 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
-import es.upm.emse.absd.ontology.actions.CollectResource;
-import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.team2.Team2Utils;
-import es.upm.emse.absd.team2.agents.tribe.behaviours.HandleUnitControllerRequest;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleRequestsFromUnitController;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
-import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
@@ -23,17 +19,14 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
-import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.wrapper.AgentController;
-import jdk.jshell.execution.Util;
 import lombok.Getter;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.regex.Pattern;
 
 import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
@@ -84,7 +77,7 @@ public class UnitManager extends Agent {
                 this::onPhaseChanged
         );
 
-        addBehaviour(new HandleUnitControllerRequest(this));
+        addBehaviour(new HandleRequestsFromUnitController(this));
 
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());

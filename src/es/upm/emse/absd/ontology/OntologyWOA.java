@@ -66,10 +66,9 @@ public class OntologyWOA extends Ontology
     public static final String COLLECT_RESOURCE = "collectResource";
 
     public static final String BUILDING = "building";
-    public static final String BUILDING_TYPE = "buildingType";
+    public static final String TYPE = "type";
 
     public static final String CONSTRUCT_BUILDING = "constructBuilding";
-    public static final String BUILDING_ATTR = "buildingAttribute";
 
     public static final String CREATE_UNIT = "createUnit";
 
@@ -184,9 +183,9 @@ public class OntologyWOA extends Ontology
 
             revealCellSchema.add(CELL_CONTENT, cellSchema, ObjectSchema.MANDATORY);
 
-            buildingSchema.add(BUILDING_TYPE,(TermSchema) getSchema(BasicOntology.STRING), ObjectSchema.MANDATORY);
+            buildingSchema.add(TYPE,(TermSchema) getSchema(BasicOntology.STRING), ObjectSchema.MANDATORY);
 
-            constructBuildingSchema.add(BUILDING_ATTR, buildingSchema, ObjectSchema.MANDATORY);
+            constructBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
 
             informNewUnitSchema.add(BUILDING_ATTR_INU, buildingSchema, ObjectSchema.MANDATORY);
             informNewUnitSchema.add(CELL_CONTENT_INU, cellSchema, ObjectSchema.MANDATORY);

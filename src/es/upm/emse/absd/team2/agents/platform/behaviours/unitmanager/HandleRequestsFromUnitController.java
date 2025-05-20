@@ -3,6 +3,7 @@ package es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.CollectResource;
+import es.upm.emse.absd.ontology.actions.ConstructBuilding;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
@@ -61,6 +62,8 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             }
             else if (action.getAction() instanceof Move move) {
                 handleMove(move, msg);
+            } else if (action.getAction() instanceof ConstructBuilding constructBuilding) {
+                handleConstructBuilding(constructBuilding, msg);
             }
             else {
                     log.severe(LOG_PREFIX + "Received invalid request." + msg);
@@ -71,6 +74,13 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             unitManager.send(createReply(msg, ACLMessage.NOT_UNDERSTOOD));
         }
 
+    }
+
+    private void handleConstructBuilding(ConstructBuilding constructBuilding, ACLMessage msg) {
+        //TODO(Luca) implement
+        log.info(LOG_PREFIX + "Received construct building from: " + msg.getSender().getLocalName());
+        ACLMessage reply = createReply(msg, ACLMessage.AGREE);
+        unitManager.send(reply);
     }
 
     private void handleMove(Move move, ACLMessage msg) {
@@ -100,7 +110,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         unitManager.send(reply);
     }
 
-    //TODO
+    //TODO(Tom)
     // what happens with responseToUnitController - necessary?
     private void handleResource(ACLMessage responseToUnitController, ACLMessage msg) {
         responseToUnitController.addReceiver(msg.getSender());

@@ -4,10 +4,13 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.CollectResource;
+import es.upm.emse.absd.ontology.actions.ConstructBuilding;
+import es.upm.emse.absd.ontology.concepts.Building;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
+import es.upm.emse.absd.team2.agents.tribe.behaviours.RequestBuildBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -57,6 +60,7 @@ public class UnitController extends Agent {
         seq.addSubBehaviour(new OneShotBehaviour() {
             @Override
             public void action() {
+                sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
                 sendMoveRequest(1);
                 requestResourceExploitation();
             }
@@ -128,7 +132,6 @@ public class UnitController extends Agent {
             request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
-            request.setConversationId("controller-move-request");
             getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response
@@ -138,6 +141,30 @@ public class UnitController extends Agent {
             log.severe(LOG_PREFIX + "Failed to send move request: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    private void sendBuildRequest(String buildingType) {
+        try {
+            ConstructBuilding constructBuilding = new ConstructBuilding();
+            Building building = new Building();
+            building.setType(buildingType);
+            constructBuilding.setBuilding(building);
+
+            //Create the REQUEST message
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(unitManager);
+            request.setOntology(ontologyWOA.getName());
+            request.setLanguage(codec.getName());
+            getContentManager().fillContent(request, new Action(unitManager, constructBuilding));
+
+            //Add behavior to send the request and handle the response
+            addBehaviour(new RequestBuildBehaviour(this, request, LOG_PREFIX));
+
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to send building request: " + e.getMessage());
+            e.printStackTrace();
+        }
+
     }
 
     private class HandleAllocationMessages extends OneShotBehaviour {

@@ -65,6 +65,21 @@ public class OntologyWOA extends Ontology
 
     public static final String COLLECT_RESOURCE = "collectResource";
 
+    public static final String BUILDING = "building";
+    public static final String BUILDING_TYPE = "buildingType";
+
+    public static final String CONSTRUCT_BUILDING = "constructBuilding";
+    public static final String BUILDING_ATTR = "buildingAttribute";
+
+    public static final String CREATE_UNIT = "createUnit";
+
+    public static final String INFORM_NEW_UNIT = "informNewUnit";
+    public static final String BUILDING_ATTR_INU = "buildingAttributeINU";
+    public static final String CELL_CONTENT_INU = "cellContentINU";
+
+
+
+
     private OntologyWOA() {
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
         try
@@ -97,6 +112,9 @@ public class OntologyWOA extends Ontology
             ConceptSchema cellSchema = new ConceptSchema(CELL);
             add(cellSchema, Cell.class);
 
+            ConceptSchema buildingSchema = new ConceptSchema(BUILDING);
+            add(buildingSchema, Building.class);
+
             // adding AgentAction(s)
             AgentActionSchema registerSchema = new AgentActionSchema(REGISTER);
             add(registerSchema, Register.class);
@@ -124,6 +142,15 @@ public class OntologyWOA extends Ontology
 
             AgentActionSchema revealCellSchema = new AgentActionSchema(REVEAL_CELL);
             add(revealCellSchema, RevealCell.class);
+
+            AgentActionSchema constructBuildingSchema = new AgentActionSchema(CONSTRUCT_BUILDING);
+            add(constructBuildingSchema, ConstructBuilding.class);
+
+            AgentActionSchema createUnitSchema = new AgentActionSchema(CREATE_UNIT);
+            add(createUnitSchema, CreateUnit.class);
+
+            AgentActionSchema informNewUnitSchema = new AgentActionSchema(INFORM_NEW_UNIT);
+            add(informNewUnitSchema, InformNewUnit.class);
 
             // adding fields
             woodSchema.add(WOOD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
@@ -157,6 +184,12 @@ public class OntologyWOA extends Ontology
 
             revealCellSchema.add(CELL_CONTENT, cellSchema, ObjectSchema.MANDATORY);
 
+            buildingSchema.add(BUILDING_TYPE,(TermSchema) getSchema(BasicOntology.STRING), ObjectSchema.MANDATORY);
+
+            constructBuildingSchema.add(BUILDING_ATTR, buildingSchema, ObjectSchema.MANDATORY);
+
+            informNewUnitSchema.add(BUILDING_ATTR_INU, buildingSchema, ObjectSchema.MANDATORY);
+            informNewUnitSchema.add(CELL_CONTENT_INU, cellSchema, ObjectSchema.MANDATORY);
         }
         catch (java.lang.Exception e)
         {

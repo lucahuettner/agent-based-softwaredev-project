@@ -46,6 +46,7 @@ public class Main {
             cc.createNewAgent("MapManager", MapManager.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("UnitManager", UnitManager.class.getName(), new Object[]{"0"}).start();
             cc.createNewAgent("ResourceManager", ResourceManager.class.getName(), new Object[]{"0"}).start();
+            cc.createNewAgent("BuildingManager", BuildingManager.class.getName(), new Object[]{"0"}).start();
         } catch (StaleProxyException e) {
             System.err.println("Error creating platform agents!!!");
             e.printStackTrace();

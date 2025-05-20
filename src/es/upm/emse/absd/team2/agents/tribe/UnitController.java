@@ -128,7 +128,7 @@ public class UnitController extends Agent {
             request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
-            request.setConversationId(Utils.MOVE_REQUEST);
+            request.setConversationId("controller-move-request");
             getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response

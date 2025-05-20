@@ -7,12 +7,13 @@ import jade.domain.FIPAAgentManagement.DFAgentDescription;
 import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
+import lombok.extern.java.Log;
 
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.Properties;
 
-
+@Log
 public final class Utils {
 
     public static final String TRIBE_0 = "Tribe-0";
@@ -39,6 +40,7 @@ public final class Utils {
     public static final String ANSI_BRIGHT_YELLOW = "\u001B[38;5;226m"; // bright yellow
     public static final String ANSI_GREENISH  = "\u001B[38;5;34m";  // greenish
     public static final String ANSI_DEEP_ORANGE = "\u001B[38;5;202m"; // deep orange
+    public static final String ANSI_RESETGRAY = "\u001B[0m";
 
     public static final String PHASE_MANAGER = "phaseManager";
     public static final String REGISTRATION_MANAGER = "registrationManager";
@@ -186,6 +188,17 @@ public final class Utils {
         }
         catch (FIPAException e) { return null; }
 
+    }
+
+    public static AID findAgentOrTerminate(Agent ourAgent, String serviceType, String agentName) {
+        AID[] agents = Utils.searchDF(ourAgent, serviceType);
+        if (agents != null && agents.length > 0) {
+            return agents[0];
+        } else {
+            log.severe(ANSI_RED + ourAgent.getLocalName() + ": No " + agentName + " found!" + ANSI_RESETGRAY);
+            ourAgent.doDelete();
+            return null;
+        }
     }
 
 

@@ -115,7 +115,6 @@ public class PhaseManager extends Agent {
                 inform.setPerformative(ACLMessage.INFORM);
                 inform.setOntology(ontologyWOA.getName());
                 inform.setLanguage(codec.getName());
-                inform.setConversationId(Utils.CHANGE_PHASE_SUBSCRIBE);
 
                 getContentManager().fillContent(inform, new Action(s.getMessage().getSender(), newPhase));
 

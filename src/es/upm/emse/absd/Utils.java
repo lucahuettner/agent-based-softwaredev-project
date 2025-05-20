@@ -36,7 +36,7 @@ public final class Utils {
 
     public static final String ANSI_ORANGE = "\u001B[38;5;208m"; // tribe controller
     public static final String ANSI_MAGENTA = "\u001B[38;5;129m"; // light magenta
-    public static final String ANSI_AQUA_BLUE  = "\u001B[38;5;45m";  // aqua blue
+    public static final String ANSI_AQUA_BLUE  = "\u001B[38;5;45m";  // building manager
     public static final String ANSI_BRIGHT_YELLOW = "\u001B[38;5;226m"; // bright yellow
     public static final String ANSI_GREENISH  = "\u001B[38;5;34m";  // greenish
     public static final String ANSI_DEEP_ORANGE = "\u001B[38;5;202m"; // deep orange

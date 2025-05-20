@@ -4,14 +4,11 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
-import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.team2.Team2Utils;
-import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleMoveRequestFromController;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleRequestsFromUnitController;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
-import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
@@ -22,20 +19,20 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
-import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
-import jdk.jshell.execution.Util;
+import jade.wrapper.AgentController;
+import lombok.Getter;
 import lombok.extern.java.Log;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.regex.Pattern;
 
 import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
 @Log
 public class UnitManager extends Agent {
+    @Getter
     private static final String LOG_PREFIX = Utils.ANSI_RED + "UnitManager: ";
 
     private final Codec codec = new SLCodec();
@@ -43,6 +40,8 @@ public class UnitManager extends Agent {
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
     private int currentPhase = 0;
+
+    @Getter
     private AID mapManagerAID;
 
     // Store pending tribes until location received
@@ -52,18 +51,14 @@ public class UnitManager extends Agent {
 
     private final Map<AID, Boolean> unitBlocked = new HashMap<>();
 
+    @Getter
     private final Map<String, ACLMessage> requestMap = new HashMap<>();
 
     //TODO: Recheck if it's smarter to have e.g. a unitInfo object with all related info
     // Maps unit AID.getLocalName() to its position
+    @Getter
     private final Map<String, Coordinate> unitPositions = new HashMap<>();
 
-    MessageTemplate controllerMoveTemplate = MessageTemplate.and(
-            MessageTemplate.and(
-                MessageTemplate.MatchOntology(ontologyWOA.getName()),
-                MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
-            ), MessageTemplate.MatchConversationId(Utils.MOVE_REQUEST)
-    );
 
     @Override
     protected void setup() {
@@ -82,17 +77,8 @@ public class UnitManager extends Agent {
                 this::onPhaseChanged
         );
 
-        addBehaviour(new HandleMoveRequestFromController(
-                this,
-                controllerMoveTemplate,
-                Team2Utils.convertToMs(Integer.parseInt(Utils.getConfigProperty("duration_movement"))),
-                LOG_PREFIX,
-                codec,
-                ontologyTeam2,
-                requestMap,
-                mapManagerAID
-        ));
-        addBehaviour(new HandleUnitResourceRequest());
+        addBehaviour(new HandleRequestsFromUnitController(this));
+
         addBehaviour(new HandleNewTribeRegistrationBehaviour());
         addBehaviour(new HandleInitialLocationBehaviour());
     }
@@ -145,7 +131,7 @@ public class UnitManager extends Agent {
     private class HandleNewTribeRegistrationBehaviour extends CyclicBehaviour {
 
         private final MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                MatchPerformative(ACLMessage.INFORM),
                 MessageTemplate.MatchConversationId("new-tribe-registration")
         );
 
@@ -179,7 +165,7 @@ public class UnitManager extends Agent {
         private final MessageTemplate mt = MessageTemplate.and(
                 MessageTemplate.MatchConversationId("allocate-location"),
                 MessageTemplate.and(
-                    MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                    MatchPerformative(ACLMessage.INFORM),
                     MessageTemplate.MatchOntology(ontologyTeam2.getName())
         ));
 
@@ -261,11 +247,21 @@ public class UnitManager extends Agent {
         char unitNumber = unitName.replaceAll("[^0-9]+", " ").charAt(1);
         //TODO: Add switch here to use different UnitController classes depending on Tribe
         try {
-            jade.wrapper.AgentController controller = getContainerController().createNewAgent(
-                    agentName,
-                    "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.UnitController", // full class name
-                    new Object[]{unitName} // pass tribe name as constructor argument
-            );
+
+            AgentController controller = switch (unitNumber) {
+                case '3'-> getContainerController().createNewAgent(
+                        agentName,
+                        "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.AgUnit",
+                        new Object[]{unitName}
+                );
+                case '1','2' -> getContainerController().createNewAgent(
+                            agentName,
+                            "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.UnitController", // full class name
+                            new Object[]{unitName}
+                    );
+                default -> throw new IllegalStateException("Unexpected value: " + unitNumber);
+            };
+
             controller.start();
             log.info(LOG_PREFIX + "Spawned UnitController agent for unit " + unitName);
         } catch (Exception e) {
@@ -381,137 +377,4 @@ public class UnitManager extends Agent {
         }
     }
 
-    private class HandleUnitResourceRequest extends CyclicBehaviour {
-
-        MessageTemplate mt = MessageTemplate.and(
-                MatchPerformative(ACLMessage.REQUEST),
-                MessageTemplate.MatchConversationId(Utils.COLLECT_RESOURCE_REQUEST)
-        );
-
-        @Override
-        public void action() {
-
-            ACLMessage msg = receive(mt);
-
-            //TODO use createReply but without causing NPE
-            ACLMessage responseToUnitController = new ACLMessage();
-            if (msg == null) {
-                block();
-                return;
-            }
-
-            try {
-                if (msg.getPerformative() == ACLMessage.REQUEST && msg.getContent() != null) {
-                    responseToUnitController.addReceiver(msg.getSender());
-
-                    if(isUnitBlocked(msg.getSender())) {
-                        //REFUSE
-                        responseToUnitController.setPerformative(ACLMessage.REFUSE);
-                    } else {
-                        blockUnit(msg.getSender());
-                        responseToUnitController.setPerformative(ACLMessage.AGREE);
-
-                        //Exploit resource
-                        Action action = (Action) getContentManager().extractContent(msg);
-
-                        if (action.getAction() instanceof CollectResource) {
-                            CollectResource allocation = (CollectResource) action.getAction();
-
-                            // Send ResourceRequest instead of AllocateUnit --> also includes unitName
-                            ResourceRequest resourceRequest = new ResourceRequest();
-
-                            resourceRequest.setPosition(unitPositions.get(msg.getSender().getLocalName()));
-                            resourceRequest.setUnit(msg.getSender());
-
-                            exploitFromResourceManager(resourceRequest);
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Error handling message: " + e.getMessage());
-                e.printStackTrace();
-
-                responseToUnitController.setPerformative(ACLMessage.NOT_UNDERSTOOD);
-            }
-
-        }
-    }
-
-    private void exploitFromResourceManager(ResourceRequest resourceRequest) {
-        AID[] resourceManagers = Utils.searchDF(this, Utils.RESOURCE_MANAGER);
-        if (resourceManagers != null && resourceManagers.length > 0) {
-            AID resourceManager = resourceManagers[0];
-
-            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
-            msg.addReceiver(resourceManager);
-            msg.setLanguage(codec.getName());
-            msg.setOntology(ontologyTeam2.getName());
-            msg.setConversationId("forward-resource-request-to-rm");
-
-            try {
-                getContentManager().fillContent(msg, new Action(resourceManager, resourceRequest));
-                send(msg);
-                log.info(LOG_PREFIX + "Request Resource Collection forwarded to Resource Manager");
-
-                // Wait for the Resource Manager's reply
-                addBehaviour(new HandleResourceManagerReply(resourceRequest));  // Pass resourceRequest to handle in reply
-            } catch (Exception e) {
-                log.severe(LOG_PREFIX + "Failed to forward resource request message to Resource Manager: " + e.getMessage());
-            }
-        }
-    }
-
-    private class HandleResourceManagerReply extends CyclicBehaviour {
-
-        private ResourceRequest resourceRequest;
-
-        public HandleResourceManagerReply(ResourceRequest resourceRequest) {
-            this.resourceRequest = resourceRequest;
-        }
-
-        @Override
-        public void action() {
-            // Nachricht empfangen
-            ACLMessage reply = receive(MessageTemplate.MatchConversationId("forward-resource-request-to-rm"));
-
-            if (reply != null) {
-                try {
-                    if (reply.getPerformative() == ACLMessage.INFORM) {
-                        // Erfolgreiche Ressourcensammlung
-                        log.info(LOG_PREFIX + "Resource extraction successful for unit: " + resourceRequest.getUnit().getLocalName());
-
-                        //Unblocking the unit
-                        unblockUnit(resourceRequest.getUnit());
-
-                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.INFORM);
-                        notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
-                        notifyUnit.setLanguage(codec.getName());
-                        notifyUnit.setOntology(ontologyWOA.getName());
-                        notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
-                        send(notifyUnit);
-
-                    } else if (reply.getPerformative() == ACLMessage.REFUSE) {
-                        // Ressourcensammlung fehlgeschlagen
-                        log.warning(LOG_PREFIX + "Resource extraction failed for unit: " + resourceRequest.getUnit().getLocalName());
-
-                        //Unblocking the unit
-                        unblockUnit(resourceRequest.getUnit());
-
-                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.REFUSE);
-                        notifyUnit.addReceiver(resourceRequest.getUnit());
-                        notifyUnit.setLanguage(codec.getName());
-                        notifyUnit.setOntology(ontologyWOA.getName());
-                        notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
-
-                        send(notifyUnit);
-
-                    }
-                } catch (Exception e) {
-                    log.severe(LOG_PREFIX + "Error handling Resource Manager reply: " + e.getMessage());
-                }
-            } else {
-                block();
-            }
-        }
-    }
 }

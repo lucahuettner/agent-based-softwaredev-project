@@ -1,0 +1,212 @@
+package es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager;
+
+import es.upm.emse.absd.Utils;
+import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.CollectResource;
+import es.upm.emse.absd.ontology.actions.Move;
+import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.ontology.concepts.Direction;
+import es.upm.emse.absd.team2.Team2Utils;
+import es.upm.emse.absd.team2.agents.platform.UnitManager;
+import es.upm.emse.absd.team2.agents.platform.behaviours.MovementTimerBehaviour;
+import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
+import jade.content.lang.Codec;
+import jade.content.lang.sl.SLCodec;
+import jade.content.onto.Ontology;
+import jade.content.onto.basic.Action;
+import jade.core.AID;
+import jade.core.behaviours.CyclicBehaviour;
+import jade.lang.acl.ACLMessage;
+import jade.lang.acl.MessageTemplate;
+import lombok.extern.java.Log;
+
+import static jade.lang.acl.MessageTemplate.MatchPerformative;
+
+@Log
+public class HandleRequestsFromUnitController extends CyclicBehaviour {
+    private UnitManager unitManager;
+
+    private final Codec codec = new SLCodec();
+    private final Ontology ontologyWOA = OntologyWOA.getInstance();
+    private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
+    private static final String LOG_PREFIX = UnitManager.getLOG_PREFIX();
+
+    public HandleRequestsFromUnitController(UnitManager unitManager) {
+        super();
+        this.unitManager = unitManager;
+    }
+
+    MessageTemplate mt = MessageTemplate.and(
+            MatchPerformative(ACLMessage.REQUEST),
+            MessageTemplate.MatchOntology(ontologyWOA.getName())
+    );
+
+    @Override
+    public void action() {
+        ACLMessage msg = unitManager.receive(mt);
+
+        //TODO use createReply but without causing NPE
+        ACLMessage responseToUnitController = new ACLMessage();
+        if (msg == null) {
+            block();
+            return;
+        }
+
+        try {
+            Action action = (Action) unitManager.getContentManager().extractContent(msg);
+
+            if (action.getAction() instanceof CollectResource collectResource) {
+                handleResource(responseToUnitController, msg);
+            }
+            else if (action.getAction() instanceof Move move) {
+                handleMove(move, msg);
+            }
+            else {
+                    log.severe(LOG_PREFIX + "Received invalid request." + msg);
+                    unitManager.send(createReply(msg, ACLMessage.NOT_UNDERSTOOD));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            unitManager.send(createReply(msg, ACLMessage.NOT_UNDERSTOOD));
+        }
+
+    }
+
+    private void handleMove(Move move, ACLMessage msg) {
+        ACLMessage reply;
+        Direction direction = move.getDest();
+        Coordinate position = unitManager.getUnitPosition(msg.getSender());
+        AID unitID = msg.getSender();
+
+        // Blocked?
+        if (unitManager.isUnitBlocked(unitID)) {
+            ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
+            refuse.setContent("Unit is currently blocked.");
+            log.info(LOG_PREFIX + "Refused move from " + unitID.getLocalName());
+
+            unitManager.send(refuse);
+            return;
+        }
+
+        // Start movement timer
+        unitManager.addBehaviour(new MovementTimerBehaviour(unitManager, unitID, position, direction, msg,
+                Team2Utils.convertToMs(Integer.parseInt(Utils.getConfigProperty("duration_movement"))),
+                LOG_PREFIX, codec, ontologyTeam2, unitManager.getRequestMap(), unitManager.getMapManagerAID()));
+
+        log.info(LOG_PREFIX + "Accepted move request from " + unitID.getLocalName());
+
+        reply = createReply(msg, ACLMessage.AGREE);
+        unitManager.send(reply);
+    }
+
+    //TODO
+    // what happens with responseToUnitController - necessary?
+    private void handleResource(ACLMessage responseToUnitController, ACLMessage msg) {
+        responseToUnitController.addReceiver(msg.getSender());
+
+        if(unitManager.isUnitBlocked(msg.getSender())) {
+            //REFUSE
+            responseToUnitController.setPerformative(ACLMessage.REFUSE);
+        } else {
+            unitManager.blockUnit(msg.getSender());
+            responseToUnitController.setPerformative(ACLMessage.AGREE);
+
+
+            // Send ResourceRequest instead of AllocateUnit --> also includes unitName
+            ResourceRequest resourceRequest = new ResourceRequest();
+
+            resourceRequest.setPosition(unitManager.getUnitPositions().get(msg.getSender().getLocalName()));
+            resourceRequest.setUnit(msg.getSender());
+
+            exploitFromResourceManager(resourceRequest);
+        }
+    }
+
+    private ACLMessage createReply(ACLMessage request, int performative) {
+        ACLMessage reply = request.createReply();
+        reply.setPerformative(performative);
+
+        return reply;
+    }
+
+    private void exploitFromResourceManager(ResourceRequest resourceRequest) {
+        AID[] resourceManagers = Utils.searchDF(unitManager, Utils.RESOURCE_MANAGER);
+        if (resourceManagers != null && resourceManagers.length > 0) {
+            AID resourceManager = resourceManagers[0];
+
+            ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+            msg.addReceiver(resourceManager);
+            msg.setLanguage(codec.getName());
+            msg.setOntology(ontologyTeam2.getName());
+            msg.setConversationId("forward-resource-request-to-rm");
+
+            try {
+                unitManager.getContentManager().fillContent(msg, new Action(resourceManager, resourceRequest));
+                unitManager.send(msg);
+                log.info(LOG_PREFIX + "Request Resource Collection forwarded to Resource Manager");
+
+                // Wait for the Resource Manager's reply
+                unitManager.addBehaviour(new HandleResourceManagerReply(resourceRequest));  // Pass resourceRequest to handle in reply
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to forward resource request message to Resource Manager: " + e.getMessage());
+            }
+        }
+    }
+
+    private class HandleResourceManagerReply extends CyclicBehaviour {
+
+        private ResourceRequest resourceRequest;
+
+        public HandleResourceManagerReply(ResourceRequest resourceRequest) {
+            this.resourceRequest = resourceRequest;
+        }
+
+        @Override
+        public void action() {
+            // Nachricht empfangen
+            ACLMessage reply = unitManager.receive(MessageTemplate.MatchConversationId("forward-resource-request-to-rm"));
+
+            if (reply != null) {
+                try {
+                    if (reply.getPerformative() == ACLMessage.INFORM) {
+                        // Erfolgreiche Ressourcensammlung
+                        log.info(LOG_PREFIX + "Resource extraction successful for unit: " + resourceRequest.getUnit().getLocalName());
+
+                        //Unblocking the unit
+                        unitManager.unblockUnit(resourceRequest.getUnit());
+
+                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.INFORM);
+                        notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
+                        notifyUnit.setLanguage(codec.getName());
+                        notifyUnit.setOntology(ontologyWOA.getName());
+                        notifyUnit.setConversationId("resource-collection-result");
+                        unitManager.send(notifyUnit);
+
+                    } else if (reply.getPerformative() == ACLMessage.REFUSE) {
+                        // Ressourcensammlung fehlgeschlagen
+                        log.warning(LOG_PREFIX + "Resource extraction failed for unit: " + resourceRequest.getUnit().getLocalName());
+
+                        //Unblocking the unit
+                        unitManager.unblockUnit(resourceRequest.getUnit());
+
+                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.REFUSE);
+                        notifyUnit.addReceiver(resourceRequest.getUnit());
+                        notifyUnit.setLanguage(codec.getName());
+                        notifyUnit.setOntology(ontologyWOA.getName());
+                        notifyUnit.setConversationId("resource-collection-result");
+
+                        unitManager.send(notifyUnit);
+
+                    }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error handling Resource Manager reply: " + e.getMessage());
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+}
+

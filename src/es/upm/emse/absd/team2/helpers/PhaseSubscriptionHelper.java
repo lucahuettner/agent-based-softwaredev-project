@@ -31,7 +31,6 @@ public class PhaseSubscriptionHelper {
             subscribe.setLanguage(codec.getName());
             subscribe.setOntology(ontologyWOA.getName());
             subscribe.setProtocol(jade.domain.FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
-            subscribe.setConversationId(Utils.CHANGE_PHASE_SUBSCRIBE);
 
             try {
                 agent.getContentManager().fillContent(subscribe, new Action(phaManager, changePhase));

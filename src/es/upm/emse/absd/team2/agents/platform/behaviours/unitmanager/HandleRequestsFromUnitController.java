@@ -77,7 +77,17 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
     }
 
     private void handleConstructBuilding(ConstructBuilding constructBuilding, ACLMessage msg) {
-        //TODO(Luca) implement
+        AID unitID = msg.getSender();
+
+        if (unitManager.isUnitBlocked(unitID)) {
+            ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
+            refuse.setContent("Unit is currently blocked.");
+            log.info(LOG_PREFIX + "Refused building request from " + unitID.getLocalName());
+            unitManager.send(refuse);
+            return;
+        }
+
+        //TODO(Luca) implement forwarding of request
         log.info(LOG_PREFIX + "Received construct building from: " + msg.getSender().getLocalName());
         ACLMessage reply = createReply(msg, ACLMessage.AGREE);
         unitManager.send(reply);

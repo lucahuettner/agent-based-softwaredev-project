@@ -8,7 +8,7 @@ public class Building implements Concept {
     private String type;
 
     public static class BuildingTypes {
-        private static final String TOWN_HALL = "TownHall";
-        private static final String STORE = "Store";
+        public static final String TOWN_HALL = "TownHall";
+        public static final String STORE = "Store";
     }
 }

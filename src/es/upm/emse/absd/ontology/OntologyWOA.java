@@ -73,8 +73,6 @@ public class OntologyWOA extends Ontology
     public static final String CREATE_UNIT = "createUnit";
 
     public static final String INFORM_NEW_UNIT = "informNewUnit";
-    public static final String BUILDING_ATTR_INU = "buildingAttributeINU";
-    public static final String CELL_CONTENT_INU = "cellContentINU";
 
 
 
@@ -187,8 +185,8 @@ public class OntologyWOA extends Ontology
 
             constructBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
 
-            informNewUnitSchema.add(BUILDING_ATTR_INU, buildingSchema, ObjectSchema.MANDATORY);
-            informNewUnitSchema.add(CELL_CONTENT_INU, cellSchema, ObjectSchema.MANDATORY);
+            informNewUnitSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
+            informNewUnitSchema.add(CELL, cellSchema, ObjectSchema.MANDATORY);
         }
         catch (java.lang.Exception e)
         {

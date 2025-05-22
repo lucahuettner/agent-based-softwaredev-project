@@ -11,6 +11,7 @@ import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import es.upm.emse.absd.team2.agents.platform.behaviours.MovementTimerBehaviour;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.RequestBuilding;
 import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -26,7 +27,7 @@ import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
 @Log
 public class HandleRequestsFromUnitController extends CyclicBehaviour {
-    private UnitManager unitManager;
+    private final UnitManager unitManager;
 
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
@@ -77,18 +78,38 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
     }
 
     private void handleConstructBuilding(ConstructBuilding constructBuilding, ACLMessage msg) {
-        AID unitID = msg.getSender();
+        AID unitAID = msg.getSender();
 
-        if (unitManager.isUnitBlocked(unitID)) {
+        if (unitManager.isUnitBlocked(unitAID)) {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
             refuse.setContent("Unit is currently blocked.");
-            log.info(LOG_PREFIX + "Refused building request from " + unitID.getLocalName());
+            log.info(LOG_PREFIX + "Refused building request from " + unitAID.getLocalName());
             unitManager.send(refuse);
             return;
         }
 
         //TODO(Luca) implement forwarding of request
         log.info(LOG_PREFIX + "Received construct building from: " + msg.getSender().getLocalName());
+        unitManager.blockUnit(unitAID);
+
+        try {
+            RequestBuilding requestBuilding = new RequestBuilding();
+            requestBuilding.setBuilding(constructBuilding.getBuilding());
+            requestBuilding.setPosition(unitManager.getUnitPosition(unitAID));
+
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.setConversationId(Team2Utils.FORWARD_CONSTRUCT_BUILDING);
+            request.setLanguage(codec.getName());
+            request.setOntology(ontologyTeam2.getName());
+            request.addReceiver(unitManager.getBuildingManagerAID());
+            unitManager.getContentManager().fillContent(request, new Action(unitManager.getBuildingManagerAID(), requestBuilding));
+
+            unitManager.addBehaviour(new ForwardConstructBuildingBehaviour(unitManager, request, LOG_PREFIX, unitAID));
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Error forwarding UnitController build request: " + e.getMessage());
+            e.printStackTrace();
+        }
+
         ACLMessage reply = createReply(msg, ACLMessage.AGREE);
         unitManager.send(reply);
     }
@@ -96,25 +117,25 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
     private void handleMove(Move move, ACLMessage msg) {
         ACLMessage reply;
         Direction direction = move.getDest();
-        Coordinate position = unitManager.getUnitPosition(msg.getSender());
-        AID unitID = msg.getSender();
+        AID unitAID = msg.getSender();
+        Coordinate position = unitManager.getUnitPosition(unitAID);
 
         // Blocked?
-        if (unitManager.isUnitBlocked(unitID)) {
+        if (unitManager.isUnitBlocked(unitAID)) {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
             refuse.setContent("Unit is currently blocked.");
-            log.info(LOG_PREFIX + "Refused move from " + unitID.getLocalName());
+            log.info(LOG_PREFIX + "Refused move from " + unitAID.getLocalName());
 
             unitManager.send(refuse);
             return;
         }
 
         // Start movement timer
-        unitManager.addBehaviour(new MovementTimerBehaviour(unitManager, unitID, position, direction, msg,
+        unitManager.addBehaviour(new MovementTimerBehaviour(unitManager, unitAID, position, direction, msg,
                 Team2Utils.convertToMs(Integer.parseInt(Utils.getConfigProperty("duration_movement"))),
                 LOG_PREFIX, codec, ontologyTeam2, unitManager.getRequestMap(), unitManager.getMapManagerAID()));
 
-        log.info(LOG_PREFIX + "Accepted move request from " + unitID.getLocalName());
+        log.info(LOG_PREFIX + "Accepted move request from " + unitAID.getLocalName());
 
         reply = createReply(msg, ACLMessage.AGREE);
         unitManager.send(reply);

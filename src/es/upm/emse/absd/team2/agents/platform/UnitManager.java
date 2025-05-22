@@ -43,6 +43,8 @@ public class UnitManager extends Agent {
 
     @Getter
     private AID mapManagerAID;
+    @Getter
+    private AID buildingManagerAID;
 
     // Store pending tribes until location received
     private final Map<String, AID> pendingTribes = new HashMap<>();
@@ -68,6 +70,7 @@ public class UnitManager extends Agent {
 
         registerInYellowPages();
         searchMapManager();
+        searchBuildingManager();
 
         PhaseSubscriptionHelper.subscribeToPhaseManager(
                 this,
@@ -298,6 +301,16 @@ public class UnitManager extends Agent {
             log.info(LOG_PREFIX + "Found MapManager: " + mapManagerAID.getLocalName());
         } else {
             log.severe(LOG_PREFIX + "No MapManager found.");
+        }
+    }
+    private void searchBuildingManager() {
+        AID[] buildingManagers = Utils.searchDF(this, Utils.BUILDING_MANAGER);
+
+        if (buildingManagers != null && buildingManagers.length > 0) {
+            buildingManagerAID = buildingManagers[0];
+            log.info(LOG_PREFIX + "Found BuildingManager: " + buildingManagerAID.getLocalName());
+        } else {
+            log.severe(LOG_PREFIX + "No BuildingManager found.");
         }
     }
 

@@ -1,13 +1,10 @@
 package es.upm.emse.absd.team2.ontology;
 
+import es.upm.emse.absd.ontology.concepts.Building;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Destination;
 import es.upm.emse.absd.ontology.concepts.Direction;
-import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
-import es.upm.emse.absd.team2.ontology.actions.MoveUnit;
-import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
-import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
-import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
+import es.upm.emse.absd.team2.ontology.actions.*;
 import jade.content.onto.BasicOntology;
 import jade.content.onto.Ontology;
 import jade.content.onto.OntologyException;
@@ -32,6 +29,11 @@ public class OntologyTeam2 extends Ontology {
 
     public static final String DESTINATION = "destination";
     public static final String NEW_DEST = "newDest";
+
+    public static final String BUILDING = "building";
+    public static final String TYPE = "type";
+
+    public static final String REQUEST_BUILDING = "RequestBuilding";
 
     public static final String REQUEST_UNIT_DIMENSIONS = "RequestUnitDimensions";
     public static final String TRIBE_NAME = "tribeName";
@@ -120,6 +122,16 @@ public class OntologyTeam2 extends Ontology {
                     directionSchema,
                     ObjectSchema.MANDATORY
             );
+
+            // Construct Building Action
+            ConceptSchema buildingSchema = new ConceptSchema(BUILDING);
+            add(buildingSchema, Building.class);
+            buildingSchema.add(TYPE,(TermSchema) getSchema(BasicOntology.STRING), ObjectSchema.MANDATORY);
+
+            ConceptSchema constructBuildingSchema = new ConceptSchema(REQUEST_BUILDING);
+            add(constructBuildingSchema, RequestBuilding.class);
+            constructBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
+            constructBuildingSchema.add(POSITION, coordinateSchema, ObjectSchema.MANDATORY);
 
             // Resource Request: Add unitAID
 

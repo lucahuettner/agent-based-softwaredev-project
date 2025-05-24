@@ -88,9 +88,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             return;
         }
 
-        //TODO(Luca) implement forwarding of request
         log.info(LOG_PREFIX + "Received construct building from: " + msg.getSender().getLocalName());
-        unitManager.blockUnit(unitAID);
 
         try {
             RequestBuilding requestBuilding = new RequestBuilding();
@@ -104,7 +102,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             request.addReceiver(unitManager.getBuildingManagerAID());
             unitManager.getContentManager().fillContent(request, new Action(unitManager.getBuildingManagerAID(), requestBuilding));
 
-            unitManager.addBehaviour(new ForwardConstructBuildingBehaviour(unitManager, request, LOG_PREFIX, unitAID));
+            unitManager.addBehaviour(new ForwardConstructBuildingBehaviour(unitManager, request, LOG_PREFIX, unitAID, unitManager));
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Error forwarding UnitController build request: " + e.getMessage());
             e.printStackTrace();

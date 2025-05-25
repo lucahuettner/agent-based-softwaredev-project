@@ -5,10 +5,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
-import es.upm.emse.absd.ontology.concepts.Gold;
-import es.upm.emse.absd.ontology.concepts.Stone;
-import es.upm.emse.absd.ontology.concepts.StorageCapacity;
-import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
@@ -17,6 +14,7 @@ import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
 import jade.content.onto.OntologyException;
+import es.upm.emse.absd.ontology.concepts.Building;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.OneShotBehaviour;
@@ -68,6 +66,7 @@ public class TribeAccountant extends Agent {
         addBehaviour(new HandleRegisterInformBehaviour());
         addBehaviour(new HandleUnitCreationInformBehaviour());
         addBehaviour(new HandleResourceExtractionInformBehaviour());
+        addBehaviour(new HandleResourceCheckRequestBehaviour());
 
 
     }
@@ -220,7 +219,7 @@ public class TribeAccountant extends Agent {
                                 int playerId = Integer.parseInt(tribe.replaceAll("[^0-9]", ""));
                                 AID agentAID = msg.getSender();
                                 int agentId = (agentAID != null) ? MapManager.getOrAssignUnitId(agentAID) : -1;
-                                    String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
+                                String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
 
                                 UIHelper.notifyResourceGain(playerId, agentId, resourceName, amount);
 
@@ -238,5 +237,68 @@ public class TribeAccountant extends Agent {
         }
     }
 
+    private class HandleResourceCheckRequestBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("check-resources-simple");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String content = msg.getContent(); // "unitID=UnitController_Tribe2Controller_unit2;wood=100;gold=50;stone=75"
+                    Map<String, String> params = parseContent(content);
+
+                    String unitID = params.get("unitID");
+                    int requiredWood = Integer.parseInt(params.get("wood"));
+                    int requiredGold = Integer.parseInt(params.get("gold"));
+                    int requiredStone = Integer.parseInt(params.get("stone"));
+
+                    // Extract tribe from unit ID: "UnitController_Tribe2Controller_unit2" -> "Tribe2Controller"
+                    String[] parts = unitID.split("_");
+                    if (parts.length < 2) {
+                        log.warning(LOG_PREFIX + "Invalid unitID format: " + unitID);
+                        return;
+                    }
+                    String tribeName = parts[1];
+
+                    TribeResources resources = tribeResourcesMap.get(tribeName);
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribeName);
+                        return;
+                    }
+
+                    boolean enough = resources.getWood() >= requiredWood &&
+                            resources.getGold() >= requiredGold &&
+                            resources.getStone() >= requiredStone;
+
+                    ACLMessage reply = msg.createReply();
+                    reply.setPerformative(ACLMessage.INFORM);
+                    reply.setContent(enough ? "OK" : "NOT_ENOUGH");
+
+                    send(reply);
+
+                    log.info(LOG_PREFIX + "Resource check for unit " + unitID + ": " + (enough ? "OK" : "NOT_ENOUGH"));
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to handle resource check: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+
+        private Map<String, String> parseContent(String content) {
+            Map<String, String> map = new HashMap<>();
+            String[] parts = content.split(";");
+            for (String part : parts) {
+                String[] keyValue = part.split("=");
+                if (keyValue.length == 2) {
+                    map.put(keyValue[0], keyValue[1]);
+                }
+            }
+            return map;
+        }
+    }
 
 }

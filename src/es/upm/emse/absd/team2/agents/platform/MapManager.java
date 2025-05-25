@@ -77,6 +77,8 @@ public class MapManager extends Agent {
         addBehaviour(new HandleUnitCreationInform());
         addBehaviour(new HandleCellContentRequest());
         addBehaviour(new HandleResourceDepletion());
+        addBehaviour(new HandleBuildRequest());
+
 
 
 
@@ -503,6 +505,104 @@ public class MapManager extends Agent {
         String[] parts = name.split("_");
         return parts.length >= 3 ? parts[1] : "UnknownTribe";
     }
+
+    private class HandleBuildRequest extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("check-map-simple");
+
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(";");
+                    int x = Integer.parseInt(parts[0].split("=")[1]);
+                    int y = Integer.parseInt(parts[1].split("=")[1]);
+                    String buildingType = parts[2].split("=")[1];
+
+                    Coordinate target = new Coordinate();
+                    target.setXValue(x);
+                    target.setYValue(y);
+
+
+                    boolean valid = false;
+                    if ("TownHall".equalsIgnoreCase(buildingType)) {
+                        valid = canBuildTownHall(target);
+                    } else if ("Store".equalsIgnoreCase(buildingType)) {
+                        valid = canBuildStore(target, msg.getSender());
+                    }
+
+
+                    ACLMessage reply = msg.createReply();
+                    reply.setPerformative(ACLMessage.INFORM);
+                    reply.setContent(valid ? "OK" : "NOT_AVAILABLE");
+                    reply.setInReplyTo(msg.getReplyWith());
+                    log.info(LOG_PREFIX + "Sent reply to " + msg.getReplyWith());
+
+                    send(reply);
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error handling build check: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private boolean canBuildTownHall(Coordinate coord) {
+        HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+        if (hex == null || !hex.isPlainGround() || hex.hasBuilding() || hex.isUnderConstruction()) {
+            return false;
+        }
+
+        // Check all 6 directions
+        for (int dir = 1; dir <= 6; dir++) {
+            Direction direction = new Direction();
+            direction.setDir(dir);
+
+            Coordinate neighborCoord = mainMap.getNeighbor(coord, direction);
+            HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
+            if (neighborHex != null && (neighborHex.hasBuilding() || neighborHex.isUnderConstruction())) {
+                return false;
+            }
+        }
+
+
+        return true;
+    }
+
+
+    private boolean canBuildStore(Coordinate coord, AID requester) {
+        HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+
+        // Check that the hex exists, is plain ground, and is empty
+        if (hex == null || !hex.isPlainGround() || hex.hasBuilding() || hex.isUnderConstruction()) {
+            return false;
+        }
+
+        Set<String> neighboringCities = new HashSet<>();
+
+        // Check all six directions
+        for (int dir = 1; dir <= 6; dir++) {
+            Direction direction = new Direction();
+            direction.setDir(dir);
+
+            Coordinate neighborCoord = mainMap.getNeighbor(coord, direction);
+            HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
+
+            if (neighborHex != null && neighborHex.getCityName() != null) {
+                neighboringCities.add(neighborHex.getCityName());
+            }
+        }
+
+        // Store can only be built if it's adjacent to exactly one city
+        return neighboringCities.size() == 1;
+    }
+
+
+
 
 
 }

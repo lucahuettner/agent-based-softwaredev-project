@@ -23,10 +23,9 @@ public class CheckConstructionPreconditionsBehaviour extends SequentialBehaviour
         // Phase 2: Ask MapManager about building placement
         addSubBehaviour(new AskMapStatusBehaviour(agent, request, logPrefix));
 
-        // Phase 3: Validate any other constraints (to be implemented)
-        // addSubBehaviour(new ValidateBuildingConstraintsBehaviour(agent, request, logPrefix));
 
-        // Phase 4: Start construction timer or final steps (to be implemented)
+        //Phase 4: Start construction timer or final steps (to be implemented)
+
     }
 }
 

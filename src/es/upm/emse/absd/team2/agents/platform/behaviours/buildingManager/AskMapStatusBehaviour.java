@@ -54,8 +54,9 @@ public class AskMapStatusBehaviour extends Behaviour {
             replyWith = "map-check-" + System.currentTimeMillis();
             ask.setReplyWith(replyWith);
 
-            String content = String.format("x=%d;y=%d;building=%s",
-                    location.getXValue(), location.getYValue(), building.getType());
+            String content = String.format("x=%d;y=%d;building=%s;unitId=%s",
+                    location.getXValue(), location.getYValue(), building.getType(), rb.getUnitID());
+
             ask.setContent(content);
 
             agent.send(ask);

@@ -62,6 +62,10 @@ public class MapManager extends Agent {
     private final Map<AID, Coordinate> unitCoordinates = new HashMap<>();
     //tracking cell of each tribe
     private final Map<String, Set<String>> tribeExploredCells = new HashMap<>();
+    private final Map<String, Coordinate> tribeTownHallLocations = new HashMap<>();
+    private final Map<String, Set<String>> tribeReservedCells = new HashMap<>();
+
+
 
 
     @Override
@@ -519,17 +523,30 @@ public class MapManager extends Agent {
                     int x = Integer.parseInt(parts[0].split("=")[1]);
                     int y = Integer.parseInt(parts[1].split("=")[1]);
                     String buildingType = parts[2].split("=")[1];
+                    String unitId = parts[3].split("=")[1];
 
                     Coordinate target = new Coordinate();
                     target.setXValue(x);
                     target.setYValue(y);
 
+                    String[] unitParts = unitId.split("_");
+                    if (unitParts.length < 3) {
+                        log.warning(LOG_PREFIX + "Invalid unitID format: " + unitId);
+                        return;
+                    }
+                    String tribeName = unitParts[1]; // "Tribe2Controller"
+                    String unitName = unitParts[2];  // "unit2"
+
 
                     boolean valid = false;
                     if ("TownHall".equalsIgnoreCase(buildingType)) {
-                        valid = canBuildTownHall(target);
+                        valid = canBuildTownHall(target, tribeName);
+                        if (valid) {
+                            // Register the Town Hall location for the tribe
+                            //tribeTownHallLocations.put(tribeName, target);
+                        }
                     } else if ("Store".equalsIgnoreCase(buildingType)) {
-                        valid = canBuildStore(target, msg.getSender());
+                        valid = canBuildStore(target, tribeName);
                     }
 
 
@@ -551,13 +568,19 @@ public class MapManager extends Agent {
         }
     }
 
-    private boolean canBuildTownHall(Coordinate coord) {
+    private boolean canBuildTownHall(Coordinate coord, String tribeName) {
         HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
         if (hex == null || !hex.isPlainGround() || hex.hasBuilding() || hex.isUnderConstruction()) {
             return false;
         }
 
-        // Check all 6 directions
+        // Check if tribe already has a Town Hall
+        if (tribeTownHallLocations.containsKey(tribeName)) {
+            log.info(LOG_PREFIX + "Tribe " + tribeName + " already has a Town Hall.");
+            return false;
+        }
+
+        // Check all 6 directions for nearby buildings
         for (int dir = 1; dir <= 6; dir++) {
             Direction direction = new Direction();
             direction.setDir(dir);
@@ -569,12 +592,25 @@ public class MapManager extends Agent {
             }
         }
 
+        // Check if this cell is already reserved by another tribe
+        String key = coord.getXValue() + "_" + coord.getYValue();
+        for (Map.Entry<String, Set<String>> entry : tribeReservedCells.entrySet()) {
+            if (entry.getValue().contains(key) && !entry.getKey().equals(tribeName)) {
+                return false;  // Cell reserved by another tribe
+            }
+        }
+
+        // Reserve the cell for the tribe
+        tribeReservedCells.putIfAbsent(tribeName, new HashSet<>());
+        tribeReservedCells.get(tribeName).add(key);
 
         return true;
     }
 
 
-    private boolean canBuildStore(Coordinate coord, AID requester) {
+
+
+    private boolean canBuildStore(Coordinate coord, String tribeName) {
         HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
 
         // Check that the hex exists, is plain ground, and is empty
@@ -597,9 +633,25 @@ public class MapManager extends Agent {
             }
         }
 
-        // Store can only be built if it's adjacent to exactly one city
-        return neighboringCities.size() == 1;
+        if (neighboringCities.size() != 1) {
+            return false;
+        }
+
+        // Reservation logic
+        String key = coord.getXValue() + "_" + coord.getYValue();
+        for (Map.Entry<String, Set<String>> entry : tribeReservedCells.entrySet()) {
+            if (entry.getValue().contains(key) && !entry.getKey().equals(tribeName)) {
+                return false;  // Reserved by another tribe
+            }
+        }
+
+        // Reserve the cell
+        tribeReservedCells.putIfAbsent(tribeName, new HashSet<>());
+        tribeReservedCells.get(tribeName).add(key);
+
+        return true;
     }
+
 
 
 

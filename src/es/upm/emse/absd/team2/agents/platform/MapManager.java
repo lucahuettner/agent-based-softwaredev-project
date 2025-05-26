@@ -82,6 +82,8 @@ public class MapManager extends Agent {
         addBehaviour(new HandleCellContentRequest());
         addBehaviour(new HandleResourceDepletion());
         addBehaviour(new HandleBuildRequest());
+        addBehaviour(new HandleRegisterBuilding());
+        addBehaviour(new HandleReleaseReservation());
 
 
 
@@ -518,6 +520,9 @@ public class MapManager extends Agent {
 
             ACLMessage msg = receive(mt);
             if (msg != null) {
+                String key = null;
+                HexGrid.Hex hex = null;
+                String tribeName = null;
                 try {
                     String[] parts = msg.getContent().split(";");
                     int x = Integer.parseInt(parts[0].split("=")[1]);
@@ -534,8 +539,9 @@ public class MapManager extends Agent {
                         log.warning(LOG_PREFIX + "Invalid unitID format: " + unitId);
                         return;
                     }
-                    String tribeName = unitParts[1]; // "Tribe2Controller"
+                    tribeName = unitParts[1]; // "Tribe2Controller"
                     String unitName = unitParts[2];  // "unit2"
+                    hex = mainMap.getHex(x, y);
 
 
                     boolean valid = false;
@@ -543,10 +549,16 @@ public class MapManager extends Agent {
                         valid = canBuildTownHall(target, tribeName);
                         if (valid) {
                             // Register the Town Hall location for the tribe
-                            //tribeTownHallLocations.put(tribeName, target);
+                            key = x + "_" + y;
+                            hex.setUnderConstruction(true);
+                            tribeTownHallLocations.put(tribeName, target);
                         }
                     } else if ("Store".equalsIgnoreCase(buildingType)) {
                         valid = canBuildStore(target, tribeName);
+                        if (valid) {
+                            key = x + "_" + y;
+                            hex.setUnderConstruction(true);
+                        }
                     }
 
 
@@ -561,10 +573,27 @@ public class MapManager extends Agent {
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Error handling build check: " + e.getMessage());
                     e.printStackTrace();
+                    // Rollback if reservation and underConstruction were set
+                    if (hex != null && tribeName != null) {
+                        if (hex.isUnderConstruction()) {
+                            hex.setUnderConstruction(false);
+                        }
+                        if (key != null) {
+                            removeReservation(key, tribeName);
+                        }
+                    }
                 }
             } else {
                 block();
             }
+        }
+    }
+
+    // Helper method to remove reservation on rollback
+    private void removeReservation(String key, String tribeName) {
+        if (tribeReservedCells.containsKey(tribeName)) {
+            tribeReservedCells.get(tribeName).remove(key);
+            log.info(LOG_PREFIX + "Reservation for cell " + key + " removed for tribe " + tribeName);
         }
     }
 
@@ -574,57 +603,42 @@ public class MapManager extends Agent {
             return false;
         }
 
-        // Check if tribe already has a Town Hall
         if (tribeTownHallLocations.containsKey(tribeName)) {
             log.info(LOG_PREFIX + "Tribe " + tribeName + " already has a Town Hall.");
             return false;
         }
 
-        // Check all 6 directions for nearby buildings
         for (int dir = 1; dir <= 6; dir++) {
             Direction direction = new Direction();
             direction.setDir(dir);
-
             Coordinate neighborCoord = mainMap.getNeighbor(coord, direction);
             HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
-            if (neighborHex != null && (neighborHex.hasBuilding() || neighborHex.isUnderConstruction())) {
+            if (neighborHex != null &&
+                    (neighborHex.getCityName() == null || !neighborHex.getCityName().equals(tribeName)) &&
+                    (neighborHex.hasBuilding() || neighborHex.isUnderConstruction())) {
+                // Neighbor belongs to different tribe (or no city name) and has a building or under construction -> fail
+                log.info(LOG_PREFIX + "Town Hall cell violates adjacency conditions");
                 return false;
             }
+
         }
 
-        // Check if this cell is already reserved by another tribe
-        String key = coord.getXValue() + "_" + coord.getYValue();
-        for (Map.Entry<String, Set<String>> entry : tribeReservedCells.entrySet()) {
-            if (entry.getValue().contains(key) && !entry.getKey().equals(tribeName)) {
-                return false;  // Cell reserved by another tribe
-            }
-        }
-
-        // Reserve the cell for the tribe
-        tribeReservedCells.putIfAbsent(tribeName, new HashSet<>());
-        tribeReservedCells.get(tribeName).add(key);
-
-        return true;
+        return tryReserveCell(coord, tribeName);
     }
-
-
 
 
     private boolean canBuildStore(Coordinate coord, String tribeName) {
         HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
 
-        // Check that the hex exists, is plain ground, and is empty
         if (hex == null || !hex.isPlainGround() || hex.hasBuilding() || hex.isUnderConstruction()) {
             return false;
         }
 
         Set<String> neighboringCities = new HashSet<>();
 
-        // Check all six directions
         for (int dir = 1; dir <= 6; dir++) {
             Direction direction = new Direction();
             direction.setDir(dir);
-
             Coordinate neighborCoord = mainMap.getNeighbor(coord, direction);
             HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
 
@@ -633,26 +647,159 @@ public class MapManager extends Agent {
             }
         }
 
-        if (neighboringCities.size() != 1) {
+
+        // 1. Exactly one neighboring city
+        // 2. That city is own tribe's city
+        if (neighboringCities.size() != 1 || !neighboringCities.contains(tribeName)) {
+            log.info(LOG_PREFIX + "Store cell violates adjacency conditions");
             return false;
         }
 
-        // Reservation logic
-        String key = coord.getXValue() + "_" + coord.getYValue();
-        for (Map.Entry<String, Set<String>> entry : tribeReservedCells.entrySet()) {
-            if (entry.getValue().contains(key) && !entry.getKey().equals(tribeName)) {
-                return false;  // Reserved by another tribe
-            }
-        }
-
-        // Reserve the cell
-        tribeReservedCells.putIfAbsent(tribeName, new HashSet<>());
-        tribeReservedCells.get(tribeName).add(key);
-
-        return true;
+        return tryReserveCell(coord, tribeName);
     }
 
 
+        private boolean tryReserveCell(Coordinate coord, String tribeName) {
+        String key = coord.getXValue() + "_" + coord.getYValue();
+
+        // Check if the cell is already reserved by any tribe (even the same one)
+        for (Set<String> reservedCells : tribeReservedCells.values()) {
+            if (reservedCells.contains(key)) {
+                log.info(LOG_PREFIX + "Cell " + key + " is already reserved.");
+                return false;
+            }
+        }
+
+        // Reserve the cell for the tribe
+        tribeReservedCells.putIfAbsent(tribeName, new HashSet<>());
+        tribeReservedCells.get(tribeName).add(key);
+            log.info(LOG_PREFIX + "Reserved cell " + key + " for tribe " + tribeName);
+        return true;
+    }
+
+    private class HandleRegisterBuilding extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("register-building");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                HexGrid.Hex hex = null;
+                String key = null;
+                String tribeName = null;
+                // Save original state for rollback
+                boolean originalHasBuilding = false;
+                boolean originalUnderConstruction = false;
+                String originalBuildingType = null;
+                String originalCityName = null;
+
+                try {
+                    String[] parts = msg.getContent().split(";");
+                    String buildingType = parts[0];
+                    int x = Integer.parseInt(parts[1]);
+                    int y = Integer.parseInt(parts[2]);
+                    tribeName = parts[3];
+
+                    hex = mainMap.getHex(x, y);
+                    key = x + "_" + y;
+
+                    if (hex != null) {
+                        // Save original state
+                        originalHasBuilding = hex.hasBuilding();
+                        originalUnderConstruction = hex.isUnderConstruction();
+                        originalBuildingType = hex.getBuildingType();
+                        originalCityName = hex.getCityName();
+
+                        // Set new building
+                        hex.setBuilding(true);
+                        hex.setUnderConstruction(false); // Just in case
+                        hex.setBuildingType(buildingType);
+                        hex.setCityName(tribeName);
+
+                        // Remove reservation after building placement
+                        for (Set<String> reserved : tribeReservedCells.values()) {
+                            reserved.remove(key);
+                        }
+
+                        log.info(LOG_PREFIX + "Registered building '" + buildingType + "' at [" + x + "," + y + "]");
+                        // TODO: inform GUI
+                    } else {
+                        log.warning(LOG_PREFIX + "Tried to register building in non-existent hex at [" + x + "," + y + "]");
+                    }
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to register building: " + e.getMessage());
+                    e.printStackTrace();
+
+                    // Rollback hex state if hex was obtained
+                    if (hex != null) {
+                        hex.setBuilding(originalHasBuilding);
+                        hex.setUnderConstruction(originalUnderConstruction);
+                        hex.setBuildingType(originalBuildingType);
+                        hex.setCityName(originalCityName);
+
+                        // If reservation was removed before exception (unlikely here), consider re-adding it.
+                        // But since removal happens after all sets, no re-add needed here.
+                    }
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private class HandleReleaseReservation extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("release-reservation");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    // Content is expected as "x;y"
+                    String content = msg.getContent();
+                    String[] parts = content.split(";");
+                    if (parts.length != 2) {
+                        log.warning(LOG_PREFIX + "Invalid release reservation message content: " + content);
+                        return;
+                    }
+
+                    int x = Integer.parseInt(parts[0]);
+                    int y = Integer.parseInt(parts[1]);
+                    String key = x + "_" + y;
+
+                    boolean removed = false;
+                    // Remove the reservation from all tribes (if any)
+                    for (Set<String> reservedCells : tribeReservedCells.values()) {
+                        if (reservedCells.remove(key)) {
+                            removed = true;
+                            break; // Assuming cell can be reserved by only one tribe at a time
+                        }
+                    }
+
+                    // Update the hex cell to clear under construction
+                    HexGrid.Hex hex = mainMap.getHex(x, y);
+                    if (hex != null) {
+                        hex.setUnderConstruction(false);
+                    } else {
+                        log.warning(LOG_PREFIX + "No hex found at [" + x + "," + y + "] while releasing reservation");
+                    }
+
+                    if (removed) {
+                        log.info(LOG_PREFIX + "Released reservation for cell [" + x + "," + y + "]");
+                    } else {
+                        log.info(LOG_PREFIX + "No reservation found for cell [" + x + "," + y + "]");
+                    }
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to process release reservation: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
 
 
 

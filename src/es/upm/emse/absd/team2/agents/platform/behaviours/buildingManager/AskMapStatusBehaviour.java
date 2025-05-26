@@ -26,14 +26,23 @@ public class AskMapStatusBehaviour extends Behaviour {
     private enum Step { SEND_REQUEST, WAIT_REPLY }
     private Step step = Step.SEND_REQUEST;
 
-    public AskMapStatusBehaviour(Agent agent, ACLMessage request, String logPrefix) {
+    private final CheckConstructionPreconditionsBehaviour parent;
+
+    public AskMapStatusBehaviour(Agent agent, ACLMessage request, String logPrefix, CheckConstructionPreconditionsBehaviour parent) {
         this.agent = agent;
         this.originalRequest = request;
         this.logPrefix = logPrefix;
+        this.parent = parent;
     }
+
 
     @Override
     public void onStart() {
+        if (parent.isPreconditionsFailed()) {
+            log.warning(logPrefix + "Skipping map check because preconditions failed.");
+            done = true;
+            return;
+        }
         try {
             ContentElement ce = agent.getContentManager().extractContent(originalRequest);
             if (!(ce instanceof Action action && action.getAction() instanceof RequestBuilding rb)) {
@@ -92,6 +101,8 @@ public class AskMapStatusBehaviour extends Behaviour {
                     reply.setPerformative(ACLMessage.REFUSE);
                     reply.setContent("Map location not available");
                     agent.send(reply);
+
+                    parent.setPreconditionsFailed(true);
                 } else {
                     log.warning(logPrefix + "Unexpected reply from MapManager: " + content);
                 }

@@ -18,6 +18,7 @@ import lombok.extern.java.Log;
 
 @Log
 public class AskResourceAvailabilityBehaviour extends Behaviour {
+    private final CheckConstructionPreconditionsBehaviour parent;
     private final Agent agent;
     private final ACLMessage originalRequest;
     private final String logPrefix;
@@ -28,10 +29,11 @@ public class AskResourceAvailabilityBehaviour extends Behaviour {
     private enum Step { SENT_REQUEST, WAIT_REPLY }
     private Step step = Step.SENT_REQUEST;
 
-    public AskResourceAvailabilityBehaviour(Agent agent, ACLMessage originalRequest, String logPrefix) {
+    public AskResourceAvailabilityBehaviour(Agent agent, ACLMessage originalRequest, String logPrefix, CheckConstructionPreconditionsBehaviour parent) {
         this.agent = agent;
         this.originalRequest = originalRequest;
         this.logPrefix = logPrefix;
+        this.parent = parent;
     }
 
     @Override
@@ -97,6 +99,7 @@ public class AskResourceAvailabilityBehaviour extends Behaviour {
                     reply.setPerformative(ACLMessage.REFUSE);
                     reply.setContent("Not enough resources");
                     agent.send(reply);
+                    parent.setPreconditionsFailed(true); // <<< STOP SEQUENCE
 
                     // Maybe also stop sequence here or handle failure?
                 } else {

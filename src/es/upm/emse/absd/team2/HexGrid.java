@@ -135,6 +135,8 @@ public class HexGrid {
         private String resource;
         private int amount;
         private int goldPercentage;
+        private String buildingType;
+
 
         public Hex(int row, int col) {
             this.row = row;
@@ -174,6 +176,15 @@ public class HexGrid {
         public void setCityName(String cityName) {
             this.cityName = cityName;
         }
+
+        public void setBuilding(boolean hasBuilding) {
+            this.hasBuilding = hasBuilding;
+        }
+
+        public void setBuildingType(String type) {
+            this.buildingType = type;
+        }
+
 
 
         @Override

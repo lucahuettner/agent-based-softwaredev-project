@@ -18,10 +18,12 @@ import java.util.Objects;
 @Log
 public class HandleBuildingRequest extends AchieveREResponder {
     private final String LOG_PREFIX;
+    private final BuildingManager buildingManager;
 
     public HandleBuildingRequest(BuildingManager a, MessageTemplate mt, String logPrefix) {
         super(a, mt);
         this.LOG_PREFIX = logPrefix;
+        this.buildingManager = a;
     }
 
     @Override
@@ -85,7 +87,7 @@ public class HandleBuildingRequest extends AchieveREResponder {
             return;
         }
 
-        myAgent.addBehaviour(new ConstructionTimerBehaviour(myAgent,
+        myAgent.addBehaviour(new ConstructionTimerBehaviour(buildingManager,
                 constructionTimeMs,
                 LOG_PREFIX,
                 request,

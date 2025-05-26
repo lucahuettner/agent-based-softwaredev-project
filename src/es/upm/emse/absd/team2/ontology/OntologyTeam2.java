@@ -49,6 +49,10 @@ public class OntologyTeam2 extends Ontology {
 
     public static final String TRIBE_LOCATION = "TribeLocation";
 
+    public static final String INFORM_CONSTRUCTION_COMPLETE = "InformConstructionComplete";
+    public static final String TRIBE_NUMBER = "tribeNumber";
+    public static final String BUILDING_TYPE = "buildingType";
+
     private OntologyTeam2() {
         // Extend the base ontology
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
@@ -153,6 +157,20 @@ public class OntologyTeam2 extends Ontology {
 
             tribeLocationSchema.add(
                     POSITION, coordinateSchema, ObjectSchema.MANDATORY
+            );
+
+            // Inform Construction Complete
+            AgentActionSchema informConstructionCompleteSchema = new AgentActionSchema(INFORM_CONSTRUCTION_COMPLETE);
+            add(informConstructionCompleteSchema, InformConstructionComplete.class);
+            informConstructionCompleteSchema.add(
+                    TRIBE_NUMBER,
+                    (TermSchema) getSchema(BasicOntology.INTEGER),
+                    ObjectSchema.MANDATORY
+            );
+            informConstructionCompleteSchema.add(
+                    BUILDING_TYPE,
+                    (TermSchema) getSchema(BasicOntology.STRING),
+                    ObjectSchema.MANDATORY
             );
 
         } catch (OntologyException e) {

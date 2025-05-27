@@ -61,8 +61,8 @@ public class UnitController extends Agent {
             @Override
             public void action() {
                 sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
-                sendMoveRequest(1);
-                requestResourceExploitation();
+                //sendMoveRequest(1);
+                //requestResourceExploitation();
             }
         });
         addBehaviour(seq);

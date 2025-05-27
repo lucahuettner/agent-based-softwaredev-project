@@ -136,7 +136,6 @@ public class OntologyTeam2 extends Ontology {
             add(constructBuildingSchema, RequestBuilding.class);
             constructBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
             constructBuildingSchema.add(POSITION, coordinateSchema, ObjectSchema.MANDATORY);
-            constructBuildingSchema.add(UNIT_ID, (TermSchema) getSchema(BasicOntology.STRING), ObjectSchema.OPTIONAL);
 
             // Resource Request: Add unitAID
 

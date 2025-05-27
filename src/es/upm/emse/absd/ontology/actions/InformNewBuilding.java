@@ -6,7 +6,7 @@ import jade.content.AgentAction;
 import lombok.Data;
 
 @Data
-public class InformNewUnit implements AgentAction {
+public class InformNewBuilding implements AgentAction {
     private Building building;
     private Cell cell;
 }

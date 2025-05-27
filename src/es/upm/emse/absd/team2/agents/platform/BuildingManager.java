@@ -2,7 +2,6 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.HandleBuildingRequest;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
@@ -49,13 +48,11 @@ public class BuildingManager extends Agent {
 
         MessageTemplate buildingRequestTemplate = MessageTemplate.and(
                 MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
-                MessageTemplate.and(
-                        MessageTemplate.MatchOntology(ontologyTeam2.getName()),
-                        MessageTemplate.MatchConversationId(Team2Utils.FORWARD_CONSTRUCT_BUILDING)
-                )
+                MessageTemplate.MatchOntology(ontologyTeam2.getName())
         );
 
-        addBehaviour(new HandleBuildingRequest(this, buildingRequestTemplate, LOG_PREFIX));
+        addBehaviour(new
+                HandleBuildingRequest(this, buildingRequestTemplate, LOG_PREFIX));
     }
 
     private void onPhaseChanged(int newPhase) {

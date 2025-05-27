@@ -92,7 +92,7 @@ public class HandleBuildingRequest extends AchieveREResponder {
                 LOG_PREFIX,
                 request,
                 requestedBuilding));
-        log.info(LOG_PREFIX + "Started construction timer for building: " + requestedBuilding.getType());
+        log.info(LOG_PREFIX + "Started construction timer for building: test " + requestedBuilding.getType());
     }
 
     private boolean checkConstructionRequirements(ACLMessage request) {

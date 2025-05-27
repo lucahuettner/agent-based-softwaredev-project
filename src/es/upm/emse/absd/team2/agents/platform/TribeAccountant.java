@@ -231,13 +231,13 @@ public class TribeAccountant extends Agent {
 
                         String tribeName = "Tribe" + inform.getTribeNumber() + "Controller";
                         TribeResources resources = tribeResourcesMap.get(inform.getTribeNumber());
+                        float store_storage_size = Float.parseFloat(Utils.getConfigProperty("storage_capability"));
 
                         if (resources != null) {
 
                             // Update resources based on the building type
                             if (inform.getBuildingType().equals(Building.BuildingTypes.STORE)) {
-                                //TODO(Luca): Use actual storage capacity from config
-                                resources.setStorageCapacity(resources.getStorageCapacity() + 50);
+                                resources.setStorageCapacity(resources.getStorageCapacity() + store_storage_size);
                                 resources.setStoreBuildingsCount(resources.getStoreBuildingsCount() + 1);
                             } else if (inform.getBuildingType().equals(Building.BuildingTypes.TOWN_HALL)) {
                                 resources.setTownHallBuildingsCount(resources.getTownHallBuildingsCount() + 1);

@@ -83,6 +83,7 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
                 Coordinate position = rb.getPosition();
                 String unitId = rb.getUnitID();
                 String tribeName = extractTribeFromUnitID(unitId);
+                int tribeNumber = Team2Utils.extractTribeNumber(tribeName);
 
                 // Inform MapManager
                 ACLMessage mapMsg = new ACLMessage(ACLMessage.REQUEST);
@@ -95,7 +96,7 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
 
 
                 replyUnitManager();
-                informTribeAccountant();
+                informTribeAccountant(tribeNumber);
 
             }
 
@@ -141,11 +142,11 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
         }
     }
 
-    private void informTribeAccountant() {
+    private void informTribeAccountant(int tribeNumber) {
         AID tribeAccountantAID = buildingManager.getTribeAccountantAID();
 
         InformConstructionComplete informAction = new InformConstructionComplete();
-        informAction.setTribeNumber(2); // TODO: Replace with actual tribe number
+        informAction.setTribeNumber(tribeNumber);
         informAction.setBuildingType(building.getType());
 
         ACLMessage inform = new ACLMessage(ACLMessage.INFORM);

@@ -149,7 +149,6 @@ public class OntologyWOA extends Ontology
             AgentActionSchema informNewBuildingSchema = new AgentActionSchema(INFORM_NEW_BUILDING);
             add(informNewBuildingSchema, InformNewBuilding.class);
 
-
             // adding fields
             woodSchema.add(WOOD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
             goldSchema.add(GOLD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
@@ -188,7 +187,6 @@ public class OntologyWOA extends Ontology
 
             informNewBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
             informNewBuildingSchema.add(CELL, cellSchema, ObjectSchema.MANDATORY);
-
         }
         catch (java.lang.Exception e)
         {

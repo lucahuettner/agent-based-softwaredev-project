@@ -13,12 +13,14 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
     private final String LOG_PREFIX;
     private final AID unitAID;
     private final UnitManager unitManager;
+    private final ACLMessage originalRequest;
 
     public ForwardConstructBuildingBehaviour(Agent a, ACLMessage msg, String logPrefix, AID unitAID, UnitManager unitManager) {
         super(a, msg);
         this.LOG_PREFIX = logPrefix;
         this.unitAID = unitAID;
         this.unitManager = unitManager;
+        this.originalRequest = msg;
     }
 
     @Override
@@ -30,8 +32,11 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
     @Override
     protected void handleInform(ACLMessage inform) {
         unitManager.unblockUnit(unitAID);
-        log.info(LOG_PREFIX + "Building construction request completed: " + inform.getContent());
+        log.info(LOG_PREFIX + "Building construction request completed: " + inform.getContent() + "of " + unitAID.getLocalName());
         //TODO: Inform the unit that the building was constructed and its unblocked. e.g. with msg.reply
+        ACLMessage reply = originalRequest.createReply();
+        reply.setPerformative(ACLMessage.INFORM);
+        reply.setContent("Building constructed successfully.");
     }
 
     @Override
@@ -39,6 +44,8 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
         unitManager.unblockUnit(unitAID);
         log.warning(LOG_PREFIX + "Building construction request failed: " + failure.getContent());
         //TODO: Inform the unit that the building was constructed and its unblocked. e.g. with msg.reply
-
+        ACLMessage reply = originalRequest.createReply();
+        reply.setPerformative(ACLMessage.FAILURE);
+        reply.setContent("Building construction failed: " + failure.getContent());
     }
 }

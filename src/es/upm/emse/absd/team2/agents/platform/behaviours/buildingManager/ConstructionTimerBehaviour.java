@@ -87,7 +87,7 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
                 // Inform MapManager
                 ACLMessage mapMsg = new ACLMessage(ACLMessage.REQUEST);
                 mapMsg.setConversationId("register-building");
-                mapMsg.setContent(building.getType() + ";" + position.getXValue() + ";" + position.getYValue() + ";" + tribeName);
+                mapMsg.setContent(building.getType() + ";" + position.getXValue() + ";" + position.getYValue() + ";" + tribeName + ";" +unitId);
                 mapMsg.addReceiver(Utils.searchDF(myAgent, Utils.MAP_MANAGER)[0]);
                 myAgent.send(mapMsg);
 

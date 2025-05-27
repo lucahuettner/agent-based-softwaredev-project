@@ -72,7 +72,7 @@ public class OntologyWOA extends Ontology
 
     public static final String CREATE_UNIT = "createUnit";
 
-    public static final String INFORM_NEW_UNIT = "informNewUnit";
+    public static final String INFORM_NEW_BUILDING = "informNewBuilding";
 
 
 
@@ -146,8 +146,9 @@ public class OntologyWOA extends Ontology
             AgentActionSchema createUnitSchema = new AgentActionSchema(CREATE_UNIT);
             add(createUnitSchema, CreateUnit.class);
 
-            AgentActionSchema informNewUnitSchema = new AgentActionSchema(INFORM_NEW_UNIT);
-            add(informNewUnitSchema, InformNewUnit.class);
+            AgentActionSchema informNewBuildingSchema = new AgentActionSchema(INFORM_NEW_BUILDING);
+            add(informNewBuildingSchema, InformNewBuilding.class);
+
 
             // adding fields
             woodSchema.add(WOOD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
@@ -185,8 +186,9 @@ public class OntologyWOA extends Ontology
 
             constructBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
 
-            informNewUnitSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
-            informNewUnitSchema.add(CELL, cellSchema, ObjectSchema.MANDATORY);
+            informNewBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
+            informNewBuildingSchema.add(CELL, cellSchema, ObjectSchema.MANDATORY);
+
         }
         catch (java.lang.Exception e)
         {

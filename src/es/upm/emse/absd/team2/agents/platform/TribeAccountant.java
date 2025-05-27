@@ -42,7 +42,6 @@ public class TribeAccountant extends Agent {
     @Getter
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
-
     private float initialStorage;
     private float initialStone;
     private float initialGold;
@@ -55,6 +54,7 @@ public class TribeAccountant extends Agent {
     private int costStoreGold;
     private int costStoreStone;
 
+    private int costUnitGold;
 
     private Map<Integer, TribeResources> tribeResourcesMap = new HashMap<>();
 
@@ -78,6 +78,8 @@ public class TribeAccountant extends Agent {
         costStoreGold = Integer.parseInt(Utils.getConfigProperty("cost_store_gold"));
         costStoreStone = Integer.parseInt(Utils.getConfigProperty("cost_store_stone"));
 
+        costUnitGold = Integer.parseInt(Utils.getConfigProperty("cost_unit_gold"));
+
         registerInYellowPages();
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontologyWOA);
@@ -88,10 +90,9 @@ public class TribeAccountant extends Agent {
         addBehaviour(new HandleResourceExtractionInformBehaviour());
         addBehaviour(new HandleResourceCheckRequestBehaviour());
         addBehaviour(new HandleFreezeOrReleaseBehaviour());
-
-
+        addBehaviour(new HandleFreezeUnitResourcesBehaviour());
+        addBehaviour(new HandleConfirmUnitPaymentBehaviour());
         addBehaviour(new HandleConstructionInformBehaviour());
-
     }
 
     private void registerInYellowPages() {
@@ -294,7 +295,7 @@ public class TribeAccountant extends Agent {
                                 int playerId = Integer.parseInt(tribeName.replaceAll("[^0-9]", ""));
                                 AID agentAID = msg.getSender();
                                 int agentId = (agentAID != null) ? MapManager.getOrAssignUnitId(agentAID) : -1;
-                                    String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
+                                String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
 
                                 UIHelper.notifyResourceGain(playerId, agentId, resourceName, amount);
 
@@ -399,7 +400,6 @@ public class TribeAccountant extends Agent {
         return cost;
     }
 
-
     private class HandleFreezeOrReleaseBehaviour extends CyclicBehaviour {
         @Override
         public void action() {
@@ -422,7 +422,6 @@ public class TribeAccountant extends Agent {
                     String buildingType = parts[1];
                     int tribeNumber = extractTribeNumber(tribe);
                     TribeResources resources = tribeResourcesMap.get(tribeNumber);
-
 
                     if (resources == null) {
                         log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
@@ -470,14 +469,109 @@ public class TribeAccountant extends Agent {
                 block();
             }
         }
+    }
 
-        private boolean hasEnoughResources(TribeResources resources, Map<String, Integer> cost) {
-            return resources.getGold() >= cost.getOrDefault("gold", 0)
-                    && resources.getWood() >= cost.getOrDefault("wood", 0)
-                    && resources.getStone() >= cost.getOrDefault("stone", 0);
+    private boolean hasEnoughResources(TribeResources resources, Map<String, Integer> cost) {
+        return resources.getGold() >= cost.getOrDefault("gold", 0)
+                && resources.getWood() >= cost.getOrDefault("wood", 0)
+                && resources.getStone() >= cost.getOrDefault("stone", 0);
+    }
+
+    private Map<String, Integer> getUnitCost() {
+        Map<String, Integer> cost = new HashMap<>();
+        cost.put("gold", costUnitGold);
+        return cost;
+    }
+
+    private class HandleFreezeUnitResourcesBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("freeze-unit-resources");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller"
+                    if (parts.length != 1) {
+                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        return;
+                    }
+
+                    String tribe = parts[0];
+                    int tribeNumber = extractTribeNumber(tribe);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
+                        return;
+                    }
+
+                    Map<String, Integer> cost = getUnitCost();
+                    if (cost == null) {
+                        log.warning(LOG_PREFIX + "No cost defined for unit creation");
+                        return;
+                    }
+
+                    synchronized (resources) {
+                        if (hasEnoughResources(resources, cost)) {
+                            resources.setGold(resources.getGold() - cost.getOrDefault("gold", 0));
+                            resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
+                            resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
+
+                            log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
+                        } else {
+                            log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
+                            ACLMessage reply = msg.createReply();
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            reply.setContent("INSUFFICIENT_RESOURCES");
+                            send(reply);
+                        }
+                    }
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error in HandleFreezeUnitResourcesBehaviour");
+                }
+            } else {
+                block();
+            }
         }
     }
 
+    private class HandleConfirmUnitPaymentBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("confirm-unit-payment");
+            ACLMessage msg = receive(mt);
 
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller:UnitController_Tribe2Controller_unit2"
+                    if (parts.length != 2) {
+                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        return;
+                    }
+
+                    String tribe = parts[0];
+                    String unitID = parts[1];
+                    int tribeNumber = extractTribeNumber(tribe);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
+                        return;
+                    }
+
+                    // Log the finalization of the payment
+                    log.info(LOG_PREFIX + "Finalized payment for unit: " + unitID + " by tribe: " + tribe);
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error in HandleConfirmUnitPaymentBehaviour: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
 
 }

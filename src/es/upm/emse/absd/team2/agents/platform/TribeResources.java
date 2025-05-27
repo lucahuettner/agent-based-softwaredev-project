@@ -14,6 +14,8 @@ public class TribeResources {
     float wood;
     float stone;
     float storageCapacity;
+    int storeBuildingsCount = 0; // Number of store buildings constructed
+    int townHallBuildingsCount = 0; // Number of town hall buildings constructed
     //TODO check if this is correct way to store units
     List<AID> units;
 

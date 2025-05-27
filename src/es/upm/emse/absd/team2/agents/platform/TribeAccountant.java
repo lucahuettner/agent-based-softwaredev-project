@@ -5,10 +5,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
-import es.upm.emse.absd.ontology.concepts.Gold;
-import es.upm.emse.absd.ontology.concepts.Stone;
-import es.upm.emse.absd.ontology.concepts.StorageCapacity;
-import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
@@ -217,9 +214,12 @@ public class TribeAccountant extends Agent {
                         if (resources != null) {
 
                             // Update resources based on the building type
-                            if (inform.getBuildingType().equals("Store")) {
+                            if (inform.getBuildingType().equals(Building.BuildingTypes.STORE)) {
                                 //TODO(Luca): Use actual storage capacity from config
                                 resources.setStorageCapacity(resources.getStorageCapacity() + 50);
+                                resources.setStoreBuildingsCount(resources.getStoreBuildingsCount() + 1);
+                            } else if (inform.getBuildingType().equals(Building.BuildingTypes.TOWN_HALL)) {
+                                resources.setTownHallBuildingsCount(resources.getTownHallBuildingsCount() + 1);
                             } else {
                                 log.warning(LOG_PREFIX + "Unknown building type: " + inform.getBuildingType());
                             }

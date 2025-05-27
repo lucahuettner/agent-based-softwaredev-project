@@ -47,6 +47,14 @@ public class TribeAccountant extends Agent {
     private float initialStone;
     private float initialGold;
     private float initialWood;
+    private int costTownhallWood;
+    private int costTownhallGold;
+    private int costTownhallStone;
+
+    private int costStoreWood;
+    private int costStoreGold;
+    private int costStoreStone;
+
 
     private Map<Integer, TribeResources> tribeResourcesMap = new HashMap<>();
 
@@ -62,6 +70,14 @@ public class TribeAccountant extends Agent {
         log.info(LOG_PREFIX + "initialGold: " + initialGold);
         log.info(LOG_PREFIX + "initialWood: " + initialWood);
 
+        costTownhallWood = Integer.parseInt(Utils.getConfigProperty("cost_townhall_wood"));
+        costTownhallGold = Integer.parseInt(Utils.getConfigProperty("cost_townhall_gold"));
+        costTownhallStone = Integer.parseInt(Utils.getConfigProperty("cost_townhall_stone"));
+
+        costStoreWood = Integer.parseInt(Utils.getConfigProperty("cost_store_wood"));
+        costStoreGold = Integer.parseInt(Utils.getConfigProperty("cost_store_gold"));
+        costStoreStone = Integer.parseInt(Utils.getConfigProperty("cost_store_stone"));
+
         registerInYellowPages();
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontologyWOA);
@@ -70,6 +86,10 @@ public class TribeAccountant extends Agent {
         addBehaviour(new HandleRegisterInformBehaviour());
         addBehaviour(new HandleUnitCreationInformBehaviour());
         addBehaviour(new HandleResourceExtractionInformBehaviour());
+        addBehaviour(new HandleResourceCheckRequestBehaviour());
+        addBehaviour(new HandleFreezeOrReleaseBehaviour());
+
+
         addBehaviour(new HandleConstructionInformBehaviour());
 
     }
@@ -291,6 +311,173 @@ public class TribeAccountant extends Agent {
             }
         }
     }
+
+    private class HandleResourceCheckRequestBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("check-resources-simple");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String content = msg.getContent(); // "unitID=UnitController_Tribe2Controller_unit2;wood=100;gold=50;stone=75"
+                    Map<String, String> params = parseContent(content);
+
+                    String unitID = params.get("unitID");
+                    int requiredWood = Integer.parseInt(params.get("wood"));
+                    int requiredGold = Integer.parseInt(params.get("gold"));
+                    int requiredStone = Integer.parseInt(params.get("stone"));
+
+                    // Extract tribe from unit ID: "UnitController_Tribe2Controller_unit2" -> "Tribe2Controller"
+                    String[] parts = unitID.split("_");
+                    if (parts.length < 2) {
+                        log.warning(LOG_PREFIX + "Invalid unitID format: " + unitID);
+                        return;
+                    }
+                    String tribeName = parts[1];
+                    int tribeNumber = extractTribeNumber(tribeName);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribeName);
+                        return;
+                    }
+
+                    boolean enough = resources.getWood() >= requiredWood &&
+                            resources.getGold() >= requiredGold &&
+                            resources.getStone() >= requiredStone;
+
+                    ACLMessage reply = msg.createReply();
+                    reply.setPerformative(ACLMessage.INFORM);
+                    reply.setContent(enough ? "OK" : "NOT_ENOUGH");
+
+                    send(reply);
+
+                    log.info(LOG_PREFIX + "Resource check for unit " + unitID + ": " + (enough ? "OK" : "NOT_ENOUGH"));
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to handle resource check: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+
+        private Map<String, String> parseContent(String content) {
+            Map<String, String> map = new HashMap<>();
+            String[] parts = content.split(";");
+            for (String part : parts) {
+                String[] keyValue = part.split("=");
+                if (keyValue.length == 2) {
+                    map.put(keyValue[0], keyValue[1]);
+                }
+            }
+            return map;
+        }
+    }
+
+    private Map<String, Integer> getBuildingCost(String buildingType) {
+        Map<String, Integer> cost = new HashMap<>();
+
+        switch (buildingType.toLowerCase()) {
+            case "townhall":
+                cost.put("wood", costTownhallWood);
+                cost.put("gold", costTownhallGold);
+                cost.put("stone", costTownhallStone);
+                break;
+            case "store":
+                cost.put("wood", costStoreWood);
+                cost.put("gold", costStoreGold);
+                cost.put("stone", costStoreStone);
+                break;
+            default:
+                log.warning(LOG_PREFIX + "Unknown building type: " + buildingType);
+                break;
+        }
+
+        return cost;
+    }
+
+
+    private class HandleFreezeOrReleaseBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.or(
+                    MessageTemplate.MatchConversationId("freeze-resources"),
+                    MessageTemplate.MatchConversationId("release-resources")
+            );
+
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller:HOUSE"
+                    if (parts.length != 2) {
+                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        return;
+                    }
+
+                    String tribe = parts[0];
+                    String buildingType = parts[1];
+                    int tribeNumber = extractTribeNumber(tribe);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
+                        return;
+                    }
+
+                    Map<String, Integer> cost = getBuildingCost(buildingType);
+                    if (cost == null) {
+                        log.warning(LOG_PREFIX + "No cost defined for building: " + buildingType);
+                        return;
+                    }
+
+                    synchronized (resources) {
+                        if (msg.getConversationId().equals("freeze-resources")) {
+                            // SECOND CHECK — ensure enough resources are available before deducting
+                            if (hasEnoughResources(resources, cost)) {
+                                resources.setGold(resources.getGold() - cost.getOrDefault("gold", 0));
+                                resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
+                                resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
+
+                                log.info(LOG_PREFIX + "Resources deducted for construction of " + buildingType + " by " + tribe);
+                            } else {
+                                log.warning(LOG_PREFIX + "Not enough resources for " + buildingType + " by " + tribe);
+                                // Optionally send a failure message back to requester
+                                ACLMessage reply = msg.createReply();
+                                reply.setPerformative(ACLMessage.FAILURE);
+                                reply.setContent("INSUFFICIENT_RESOURCES");
+                                myAgent.send(reply);
+                            }
+                        } else {
+                            // Refund
+                            resources.setGold(resources.getGold() + cost.getOrDefault("gold", 0));
+                            resources.setWood(resources.getWood() + cost.getOrDefault("wood", 0));
+                            resources.setStone(resources.getStone() + cost.getOrDefault("stone", 0));
+
+                            log.info(LOG_PREFIX + "Resources refunded for failed construction of " + buildingType + " by " + tribe);
+                        }
+                    }
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error in HandleFreezeOrReleaseBehaviour: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+
+        private boolean hasEnoughResources(TribeResources resources, Map<String, Integer> cost) {
+            return resources.getGold() >= cost.getOrDefault("gold", 0)
+                    && resources.getWood() >= cost.getOrDefault("wood", 0)
+                    && resources.getStone() >= cost.getOrDefault("stone", 0);
+        }
+    }
+
 
 
 }

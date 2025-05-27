@@ -68,9 +68,9 @@ public class UnitController extends Agent {
                     log.warning(LOG_PREFIX + "Random delay interrupted: " + e.getMessage());
                     Thread.currentThread().interrupt();
                 }
-                sendBuildRequest(Building.BuildingTypes.STORE);
-                sendMoveRequest(1);
-                requestResourceExploitation();
+                sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
+                //sendMoveRequest(1);
+                //requestResourceExploitation();
             }
         });
         addBehaviour(seq);

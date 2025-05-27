@@ -94,6 +94,8 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             RequestBuilding requestBuilding = new RequestBuilding();
             requestBuilding.setBuilding(constructBuilding.getBuilding());
             requestBuilding.setPosition(unitManager.getUnitPosition(unitAID));
+            requestBuilding.setUnitID(unitAID.getLocalName());
+
 
             ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
             request.setConversationId(Utils.genCID(myAgent));

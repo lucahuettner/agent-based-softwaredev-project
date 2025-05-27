@@ -49,6 +49,7 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
         }
 
         // Match is still ongoing — send INFORM to Agents
+        replyUnitManager();
         informTribeAccountant();
         //TODO: Inform all required agents about the end of the construction
 
@@ -78,6 +79,18 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
             log.info(LOG_PREFIX + "Inform sent to Tribe Accountant: " + buildingManager.getTribeAccountantAID().getLocalName());
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to send inform message: " + e.getMessage());
+        }
+    }
+
+    private void replyUnitManager() {
+        ACLMessage reply = originalRequest.createReply();
+        reply.setPerformative(ACLMessage.INFORM);
+        reply.setContent("Construction of " + building.getType() + " completed.");
+        try {
+            myAgent.send(reply);
+            log.info(LOG_PREFIX + "Construction complete reply sent to Unit Manager: " + building.getType());
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to send reply message: " + e.getMessage());
         }
     }
 }

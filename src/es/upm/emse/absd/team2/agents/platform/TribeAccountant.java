@@ -230,7 +230,7 @@ public class TribeAccountant extends Agent {
 
                         String tribeName = "Tribe" + inform.getTribeNumber() + "Controller";
                         TribeResources resources = tribeResourcesMap.get(inform.getTribeNumber());
-                        float store_storage_size = Float.parseFloat(Utils.getConfigProperty("storage_capability"))
+                        float store_storage_size = Float.parseFloat(Utils.getConfigProperty("storage_capability"));
 
                         if (resources != null) {
 

@@ -96,13 +96,13 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             requestBuilding.setPosition(unitManager.getUnitPosition(unitAID));
 
             ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-            request.setConversationId(Team2Utils.FORWARD_CONSTRUCT_BUILDING);
+            request.setConversationId(Utils.genCID(myAgent));
             request.setLanguage(codec.getName());
             request.setOntology(ontologyTeam2.getName());
             request.addReceiver(unitManager.getBuildingManagerAID());
             unitManager.getContentManager().fillContent(request, new Action(unitManager.getBuildingManagerAID(), requestBuilding));
 
-            unitManager.addBehaviour(new ForwardConstructBuildingBehaviour(unitManager, request, LOG_PREFIX, unitAID, unitManager));
+            unitManager.addBehaviour(new ForwardConstructBuildingBehaviour(unitManager, request, LOG_PREFIX, unitAID, unitManager, msg));
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Error forwarding UnitController build request: " + e.getMessage());
             e.printStackTrace();

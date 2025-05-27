@@ -9,4 +9,5 @@ import lombok.Data;
 public class RequestBuilding implements AgentAction {
     private Building building;
     private Coordinate position;
+    private String unitID;
 }

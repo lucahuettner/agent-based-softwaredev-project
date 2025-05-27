@@ -15,12 +15,12 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
     private final UnitManager unitManager;
     private final ACLMessage originalRequest;
 
-    public ForwardConstructBuildingBehaviour(Agent a, ACLMessage msg, String logPrefix, AID unitAID, UnitManager unitManager) {
+    public ForwardConstructBuildingBehaviour(Agent a, ACLMessage msg, String logPrefix, AID unitAID, UnitManager unitManager, ACLMessage originalRequest) {
         super(a, msg);
         this.LOG_PREFIX = logPrefix;
         this.unitAID = unitAID;
         this.unitManager = unitManager;
-        this.originalRequest = msg;
+        this.originalRequest = originalRequest;
     }
 
     @Override
@@ -37,6 +37,7 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
         ACLMessage reply = originalRequest.createReply();
         reply.setPerformative(ACLMessage.INFORM);
         reply.setContent("Building constructed successfully.");
+        myAgent.send(reply);
     }
 
     @Override
@@ -47,5 +48,6 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
         ACLMessage reply = originalRequest.createReply();
         reply.setPerformative(ACLMessage.FAILURE);
         reply.setContent("Building construction failed: " + failure.getContent());
+        myAgent.send(reply);
     }
 }

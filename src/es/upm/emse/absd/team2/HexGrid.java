@@ -127,11 +127,16 @@ public class HexGrid {
     // Inner Hex class
     @Getter
     public static class Hex {
+        private boolean hasBuilding;
+        private boolean underConstruction;
+        private String cityName; // null if no ownership
         private final int row;
         private final int col;
         private String resource;
         private int amount;
         private int goldPercentage;
+        private String buildingType;
+
 
         public Hex(int row, int col) {
             this.row = row;
@@ -143,6 +148,44 @@ public class HexGrid {
             this.amount = resourceAmount;
             this.goldPercentage = goldPercentage;
         }
+
+        public boolean isPlainGround() {
+            return "Ground".equalsIgnoreCase(resource);
+        }
+
+        public boolean hasBuilding() {
+            return hasBuilding;
+        }
+
+        public boolean isUnderConstruction() {
+            return underConstruction;
+        }
+
+        public String getCityName() {
+            return cityName;
+        }
+
+        public void setHasBuilding(boolean hasBuilding) {
+            this.hasBuilding = hasBuilding;
+        }
+
+        public void setUnderConstruction(boolean underConstruction) {
+            this.underConstruction = underConstruction;
+        }
+
+        public void setCityName(String cityName) {
+            this.cityName = cityName;
+        }
+
+        public void setBuilding(boolean hasBuilding) {
+            this.hasBuilding = hasBuilding;
+        }
+
+        public void setBuildingType(String type) {
+            this.buildingType = type;
+        }
+
+
 
         @Override
         public String toString() {

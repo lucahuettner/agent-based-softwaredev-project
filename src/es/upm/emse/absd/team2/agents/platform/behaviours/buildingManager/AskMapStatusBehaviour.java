@@ -93,7 +93,7 @@ public class AskMapStatusBehaviour extends Behaviour {
                 String content = msg.getContent();
 
                 if ("OK".equals(content)) {
-                    log.info(logPrefix + "test MapManager confirmed building space for " + building + "is available at " + location);
+                    log.info(logPrefix + "MapManager confirmed building space for " + building + "is available at " + location);
                 } else if ("NOT_AVAILABLE".equals(content)) {
                     log.warning(logPrefix + "MapManager reported location unavailable for " + building +": " + location);
 

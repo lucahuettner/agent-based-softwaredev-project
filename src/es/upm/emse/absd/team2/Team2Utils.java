@@ -1,8 +1,6 @@
 package es.upm.emse.absd.team2;
 
 import es.upm.emse.absd.Utils;
-import es.upm.emse.absd.ontology.concepts.Building;
-import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.ResourceCost;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,4 +36,3 @@ public class Team2Utils {
         }
     }
 }
-

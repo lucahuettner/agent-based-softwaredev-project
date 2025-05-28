@@ -562,6 +562,7 @@ public class TribeAccountant extends Agent {
                             resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
 
                             log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
+                            informTribeControllerResourceChanged(tribeNumber);
                         } else {
                             log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
                             ACLMessage reply = msg.createReply();

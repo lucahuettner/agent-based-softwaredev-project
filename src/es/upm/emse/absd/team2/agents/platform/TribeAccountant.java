@@ -5,6 +5,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
+import es.upm.emse.absd.ontology.actions.InformTribeResources;
 import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
@@ -56,7 +57,10 @@ public class TribeAccountant extends Agent {
 
     private int costUnitGold;
 
+    // Map tribeNumber to TribeResources object
     private Map<Integer, TribeResources> tribeResourcesMap = new HashMap<>();
+    //Map tribeNumber to AID of the tribe controller
+    private Map<Integer, AID> tribeAIDMap = new HashMap<>();
 
     @Override
     protected void setup() {
@@ -110,6 +114,39 @@ public class TribeAccountant extends Agent {
         log.info(LOG_PREFIX + "created Tribe Record for " + tribeNumber);
     }
 
+    private void informTribeControllerResourceChanged(int tribeNumber) {
+        ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
+        AID tribeControllerAID = tribeAIDMap.get(tribeNumber);
+        msg.addReceiver(tribeControllerAID);
+        msg.setLanguage(codec.getName());
+        msg.setOntology(OntologyWOA.ONTOLOGY_NAME);
+
+        Gold currentGold = new Gold();
+        currentGold.setAmountG(tribeResourcesMap.get(tribeNumber).getGold());
+        Wood currentWood = new Wood();
+        currentWood.setAmountW(tribeResourcesMap.get(tribeNumber).getWood());
+        Stone currentStone = new Stone();
+        currentStone.setAmountS(tribeResourcesMap.get(tribeNumber).getStone());
+        StorageCapacity storage = new StorageCapacity();
+        storage.setSize(tribeResourcesMap.get(tribeNumber).getStorageCapacity());
+
+        InformTribeResources informTribeResources = new InformTribeResources();
+        informTribeResources.setGold(currentGold);
+        informTribeResources.setWood(currentWood);
+        informTribeResources.setStone(currentStone);
+        informTribeResources.setStorageCapacity(storage);
+
+        try {
+            // Create an action to inform the tribe controller about resource changes
+            Action action = new Action(tribeControllerAID, informTribeResources);
+            getContentManager().fillContent(msg, action);
+            send(msg);
+            log.info(LOG_PREFIX + "informed tribe controller about resource changes: " + tribeControllerAID.getLocalName());
+        } catch (Codec.CodecException | OntologyException e) {
+            log.severe(LOG_PREFIX + "Failed to inform tribe controller about resource change: " + e.getMessage());
+        }
+    }
+
     private class HandleRegisterInformBehaviour extends CyclicBehaviour {
         @Override
         public void action() {
@@ -126,8 +163,10 @@ public class TribeAccountant extends Agent {
                             act.getAction() instanceof InformRegistration info) {
 
                         AID tribeAID = info.getTribeAID();
+                        int tribeNumber = extractTribeNumber(tribeAID.getLocalName());
                         log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
-                        createTribeRecord(extractTribeNumber(tribeAID.getLocalName()));
+                        createTribeRecord(tribeNumber);
+                        tribeAIDMap.put(tribeNumber, tribeAID);
                         sendResourcesToTribeController(tribeAID);
                     }
                 } catch (Exception e) {
@@ -381,13 +420,13 @@ public class TribeAccountant extends Agent {
     private Map<String, Integer> getBuildingCost(String buildingType) {
         Map<String, Integer> cost = new HashMap<>();
 
-        switch (buildingType.toLowerCase()) {
-            case "townhall":
+        switch (buildingType) {
+            case Building.BuildingTypes.TOWN_HALL:
                 cost.put("wood", costTownhallWood);
                 cost.put("gold", costTownhallGold);
                 cost.put("stone", costTownhallStone);
                 break;
-            case "store":
+            case Building.BuildingTypes.STORE:
                 cost.put("wood", costStoreWood);
                 cost.put("gold", costStoreGold);
                 cost.put("stone", costStoreStone);
@@ -443,6 +482,8 @@ public class TribeAccountant extends Agent {
                                 resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
 
                                 log.info(LOG_PREFIX + "Resources deducted for construction of " + buildingType + " by " + tribe);
+
+                                informTribeControllerResourceChanged(tribeNumber);
                             } else {
                                 log.warning(LOG_PREFIX + "Not enough resources for " + buildingType + " by " + tribe);
                                 // Optionally send a failure message back to requester
@@ -458,6 +499,8 @@ public class TribeAccountant extends Agent {
                             resources.setStone(resources.getStone() + cost.getOrDefault("stone", 0));
 
                             log.info(LOG_PREFIX + "Resources refunded for failed construction of " + buildingType + " by " + tribe);
+
+                            informTribeControllerResourceChanged(tribeNumber);
                         }
                     }
 
@@ -486,10 +529,8 @@ public class TribeAccountant extends Agent {
     private class HandleFreezeUnitResourcesBehaviour extends CyclicBehaviour {
         @Override
         public void action() {
-            MessageTemplate mt = MessageTemplate.or(
-                    MessageTemplate.MatchConversationId("freeze-unit-resources"),
-                    MessageTemplate.MatchConversationId("release-resources")
-            );            ACLMessage msg = receive(mt);
+            MessageTemplate mt = MessageTemplate.MatchConversationId("freeze-unit-resources");
+            ACLMessage msg = receive(mt);
 
             if (msg != null) {
                 try {
@@ -521,6 +562,14 @@ public class TribeAccountant extends Agent {
                                 resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
                                 resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
 
+                            log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
+                            informTribeControllerResourceChanged(tribeNumber);
+                        } else {
+                            log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
+                            ACLMessage reply = msg.createReply();
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            reply.setContent("INSUFFICIENT_RESOURCES");
+                            send(reply);
                                 log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
                             } else {
                                 log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);

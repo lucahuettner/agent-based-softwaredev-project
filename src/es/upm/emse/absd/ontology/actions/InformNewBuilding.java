@@ -7,6 +7,6 @@ import lombok.Data;
 
 @Data
 public class InformNewBuilding implements AgentAction {
-    private Building building;
-    private Cell cell;
+    public Building building;
+    public Cell cell;
 }

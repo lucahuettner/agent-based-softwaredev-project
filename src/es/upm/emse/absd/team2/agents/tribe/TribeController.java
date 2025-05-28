@@ -63,7 +63,6 @@ public class TribeController extends Agent {
             log.warning(LOG_PREFIX + "No TribeAccountant found in Yellow Pages.");
         }
 
-        //TODO(Leon): This behaviour still catches the phase change informs. Needs fixing
         addBehaviour(new ReceiveResourcesBehaviour());
         addBehaviour(new ReceiveNewCellInformation());
         addBehaviour(new ReceiveMapDimensionInform());

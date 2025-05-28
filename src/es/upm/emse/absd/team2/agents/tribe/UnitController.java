@@ -2,15 +2,13 @@ package es.upm.emse.absd.team2.agents.tribe;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.actions.AllocateUnit;
-import es.upm.emse.absd.ontology.actions.CollectResource;
-import es.upm.emse.absd.ontology.actions.ConstructBuilding;
+import es.upm.emse.absd.ontology.actions.*;
 import es.upm.emse.absd.ontology.concepts.Building;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.RequestBuildBehaviour;
+import es.upm.emse.absd.team2.agents.tribe.behaviours.RequestUnitCreationBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -61,8 +59,9 @@ public class UnitController extends Agent {
             @Override
             public void action() {
                 sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
-                sendMoveRequest(1);
-                requestResourceExploitation();
+                //sendMoveRequest(1);
+                //requestResourceExploitation();
+                sendCreateUnitRequest();
             }
         });
         addBehaviour(seq);
@@ -165,6 +164,26 @@ public class UnitController extends Agent {
             e.printStackTrace();
         }
 
+    }
+
+    private void sendCreateUnitRequest() {
+        try {
+            CreateUnit createUnit = new CreateUnit();
+
+            //Create the REQUEST message
+            ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+            request.addReceiver(unitManager);
+            request.setOntology(ontologyWOA.getName());
+            request.setLanguage(codec.getName());
+            getContentManager().fillContent(request, new Action(unitManager, createUnit));
+
+            //Add behavior to send the request and handle the response
+            addBehaviour(new RequestUnitCreationBehaviour(this, request, LOG_PREFIX));
+
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to send building request: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     private class HandleAllocationMessages extends OneShotBehaviour {

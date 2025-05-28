@@ -49,6 +49,8 @@ public class OntologyTeam2 extends Ontology {
 
     public static final String TRIBE_LOCATION = "TribeLocation";
 
+    public static final String TOWN_HALL_REQUEST = "TownHallRequest";
+
     private OntologyTeam2() {
         // Extend the base ontology
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
@@ -92,6 +94,25 @@ public class OntologyTeam2 extends Ontology {
             coordinateSchema.add(COORDINATE_Y, (TermSchema) getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
             resourceRequestSchema.add(POSITION, coordinateSchema, ObjectSchema.MANDATORY);
 
+
+            // Town Hall Request
+            AgentActionSchema townHallRequestSchema = new AgentActionSchema(TOWN_HALL_REQUEST);
+            add(townHallRequestSchema, TownHallRequest.class);
+
+            // Town Hall Request: Add unitAID
+            townHallRequestSchema.add(
+                    UNIT,
+                    (TermSchema) getSchema(BasicOntology.AID),
+                    ObjectSchema.MANDATORY
+            );
+
+            townHallRequestSchema.add(
+                    POSITION,
+                    coordinateSchema,
+                    ObjectSchema.MANDATORY
+            );
+
+            // Direction
             ConceptSchema directionSchema = new ConceptSchema(DIRECTION);
             add(directionSchema, Direction.class);
 

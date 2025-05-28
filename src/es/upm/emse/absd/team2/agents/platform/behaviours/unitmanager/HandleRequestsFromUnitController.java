@@ -4,6 +4,7 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.CollectResource;
 import es.upm.emse.absd.ontology.actions.ConstructBuilding;
+import es.upm.emse.absd.ontology.actions.CreateUnit;
 import es.upm.emse.absd.ontology.actions.Move;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
@@ -13,6 +14,7 @@ import es.upm.emse.absd.team2.agents.platform.behaviours.MovementTimerBehaviour;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestBuilding;
 import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
+import es.upm.emse.absd.team2.ontology.actions.TownHallRequest;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -65,7 +67,10 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
                 handleMove(move, msg);
             } else if (action.getAction() instanceof ConstructBuilding constructBuilding) {
                 handleConstructBuilding(constructBuilding, msg);
+            } else if (action.getAction() instanceof CreateUnit createUnit) {
+                handleUnitCreation(msg);
             }
+
             else {
                     log.severe(LOG_PREFIX + "Received invalid request." + msg);
                     unitManager.send(createReply(msg, ACLMessage.NOT_UNDERSTOOD));
@@ -75,6 +80,51 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             unitManager.send(createReply(msg, ACLMessage.NOT_UNDERSTOOD));
         }
 
+    }
+
+    private void handleUnitCreation(ACLMessage msg) {
+        ACLMessage reply;
+        AID unitAID = msg.getSender();
+        Coordinate position = unitManager.getUnitPosition(unitAID);
+
+        // Blocked?
+        if (unitManager.isUnitBlocked(unitAID)) {
+            ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
+            refuse.setContent("Unit is currently blocked.");
+            log.info(LOG_PREFIX + "Refused move from " + unitAID.getLocalName());
+
+            unitManager.send(refuse);
+            return;
+        }
+
+        //ask map manager whether cell has a town hall
+        try {
+            boolean conditionsMet = true;
+            var mapManager = unitManager.getMapManagerAID();
+
+            ACLMessage townHallMsg = new ACLMessage(ACLMessage.REQUEST);
+            townHallMsg.addReceiver(mapManager);
+            townHallMsg.setOntology(ontologyTeam2.getName());
+
+            TownHallRequest townHallRequest = new TownHallRequest();
+            townHallRequest.setUnit(unitAID);
+            townHallRequest.setPosition(position);
+
+            //TODO get position of current unit
+            townHallRequest.setUnit(unitManager.getAID());
+
+            townHallMsg.setLanguage(codec.getName());
+            townHallMsg.setConversationId("town-hall-request");
+            unitManager.getContentManager().fillContent(townHallMsg, new Action(mapManager, townHallRequest));
+
+            unitManager.send(townHallMsg);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        reply = createReply(msg, ACLMessage.AGREE);
+        unitManager.send(reply);
     }
 
     private void handleConstructBuilding(ConstructBuilding constructBuilding, ACLMessage msg) {

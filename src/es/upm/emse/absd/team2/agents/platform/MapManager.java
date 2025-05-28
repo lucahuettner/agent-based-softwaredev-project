@@ -12,11 +12,13 @@ import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+import es.upm.emse.absd.team2.ontology.actions.TownHallRequest;
 import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
+import jade.content.onto.OntologyException;
 import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
@@ -77,8 +79,7 @@ public class MapManager extends Agent {
         addBehaviour(new HandleUnitCreationInform());
         addBehaviour(new HandleCellContentRequest());
         addBehaviour(new HandleResourceDepletion());
-
-
+        addBehaviour(new HandleTownHallRequest(this));
 
         PhaseSubscriptionHelper.subscribeToPhaseManager(
                 this,
@@ -504,5 +505,40 @@ public class MapManager extends Agent {
         return parts.length >= 3 ? parts[1] : "UnknownTribe";
     }
 
+    private class HandleTownHallRequest extends CyclicBehaviour {
+
+        private final MapManager mapManager;
+
+        public HandleTownHallRequest(MapManager mapManager) {
+            this.mapManager = mapManager;
+        }
+
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("town-hall-request");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                    ContentElement ce = null;
+                try {
+                    ce = getContentManager().extractContent(msg);
+
+                    if (ce instanceof Action act && act.getAction() instanceof TownHallRequest townHallRequest) {
+                        int x = townHallRequest.getPosition().getXValue();
+                        int y = townHallRequest.getPosition().getYValue();
+
+                        //TODO check if townhall exists in this cell and if it belongs to this tribe/unit
+
+                        //TODO check if town hall has enough resources for unit creation
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+
+            } else {
+                block();
+            }
+        }
+    }
 
 }

@@ -38,7 +38,7 @@ public class UnitControllerBehaviour extends FSMBehaviour {
     public static final String ACTION_KEY = "action";
     public static final String ACTION_OBJECT_KEY = "actionObject";
     public static final String CURRENT_POSITION = "currentPosition";
-    
+
     public UnitControllerBehaviour(Agent agent) {
         super(agent);
 

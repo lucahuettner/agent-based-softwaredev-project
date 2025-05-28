@@ -17,7 +17,7 @@ public class AgTribe extends Agent {
         try {
             var cc = getContainerController();
             // Tribe Controller
-            cc.createNewAgent("TribeController_" + getLocalName(), AgTribeController.class.getName(), null).start();
+            cc.createNewAgent(getLocalName(), AgTribeController.class.getName(), null).start();
 
             // Accountant (future)
             // cc.createNewAgent("TribeAccountant-" + getLocalName(), AgTribeAccountant.class.getName(), null).start();

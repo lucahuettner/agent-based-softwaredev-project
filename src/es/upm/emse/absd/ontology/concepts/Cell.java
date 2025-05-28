@@ -12,11 +12,11 @@ public class Cell implements Concept {
     private String content;
 
     public static class CellContentTypes {
-        private static final String GROUND = "Ground";
-        private static final String FOREST = "Forest";
-        private static final String ORE = "Ore";
-        private static final String TOWN_HALL = "TownHall";
-        private static final String STORE = "Store";
+        public static final String GROUND = "Ground";
+        public static final String FOREST = "Forest";
+        public static final String ORE = "Ore";
+        public static final String TOWN_HALL = "TownHall";
+        public static final String STORE = "Store";
     }
 }
 

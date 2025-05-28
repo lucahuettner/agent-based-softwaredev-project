@@ -1,51 +1,53 @@
-package es.upm.emse.absd.team2.agents.platform;
-
-import es.upm.emse.absd.UIHelper;
-import es.upm.emse.absd.Utils;
-import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.actions.DistributeMap;
-import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.ontology.concepts.Direction;
-import es.upm.emse.absd.team2.HexGrid;
-import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
-import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
-import es.upm.emse.absd.team2.ontology.OntologyTeam2;
-import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
-import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
-import es.upm.emse.absd.team2.ontology.actions.TownHallRequest;
-import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
-import jade.content.ContentElement;
-import jade.content.lang.Codec;
-import jade.content.lang.sl.SLCodec;
-import jade.content.onto.Ontology;
-import jade.content.onto.OntologyException;
-import jade.content.onto.basic.Action;
-import jade.core.AID;
-import jade.core.Agent;
-import jade.core.behaviours.CyclicBehaviour;
-import jade.lang.acl.ACLMessage;
-import jade.lang.acl.MessageTemplate;
-import jade.lang.acl.UnreadableException;
-import lombok.Data;
-import lombok.extern.java.Log;
-
-import java.io.IOException;
-import java.io.Serializable;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.File;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
-
-
-import static es.upm.emse.absd.Utils.ANSI_YELLOW;
-
-@Log
-public class MapManager extends Agent {
+    package es.upm.emse.absd.team2.agents.platform;
+    
+    import es.upm.emse.absd.UIHelper;
+    import es.upm.emse.absd.Utils;
+    import es.upm.emse.absd.ontology.OntologyWOA;
+    import es.upm.emse.absd.ontology.actions.DistributeMap;
+    import es.upm.emse.absd.ontology.actions.InformNewBuilding;
+    import es.upm.emse.absd.ontology.concepts.Building;
+    import es.upm.emse.absd.ontology.concepts.Cell;
+    import es.upm.emse.absd.ontology.concepts.Coordinate;
+    import es.upm.emse.absd.ontology.concepts.Direction;
+    import es.upm.emse.absd.team2.HexGrid;
+    import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
+    import es.upm.emse.absd.team2.agents.tribe.TribeController;
+    import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
+    import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+    import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
+    import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+    import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
+    import jade.content.ContentElement;
+    import jade.content.lang.Codec;
+    import jade.content.lang.sl.SLCodec;
+    import jade.content.onto.Ontology;
+    import jade.content.onto.basic.Action;
+    import jade.core.AID;
+    import jade.core.Agent;
+    import jade.core.behaviours.CyclicBehaviour;
+    import jade.lang.acl.ACLMessage;
+    import jade.lang.acl.MessageTemplate;
+    import jade.lang.acl.UnreadableException;
+    import lombok.Data;
+    import lombok.extern.java.Log;
+    
+    import java.io.IOException;
+    import java.io.Serializable;
+    import java.util.HashMap;
+    import java.util.HashSet;
+    import java.util.Map;
+    import com.fasterxml.jackson.databind.JsonNode;
+    import com.fasterxml.jackson.databind.ObjectMapper;
+    import java.io.File;
+    import java.util.Set;
+    import java.util.concurrent.atomic.AtomicInteger;
+    import java.util.stream.Collectors;
+    
+    
+    import static es.upm.emse.absd.Utils.ANSI_YELLOW;
+    
+    @Log
+    public class MapManager extends Agent {
 
         private static final String LOG_PREFIX = ANSI_YELLOW + "MapManager: ";
         private final Codec codec = new SLCodec();
@@ -86,6 +88,7 @@ public class MapManager extends Agent {
         addBehaviour(new HandleRegisterBuilding());
         addBehaviour(new HandleReleaseReservation());
 
+
             PhaseSubscriptionHelper.subscribeToPhaseManager(
                     this,
                     ontologyWOA,
@@ -99,13 +102,13 @@ public class MapManager extends Agent {
                     MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
             );
 
-        addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));
+            addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));
 
-    }
+        }
 
-    private void onPhaseChanged(int newPhase) {
-        currentPhase = newPhase;
-        log.info(LOG_PREFIX + "New phase received in onPhaseChanged: " + newPhase);
+        private void onPhaseChanged(int newPhase) {
+            currentPhase = newPhase;
+            log.info(LOG_PREFIX + "New phase received in onPhaseChanged: " + newPhase);
 
         switch (newPhase) {
             case 1:
@@ -120,395 +123,395 @@ public class MapManager extends Agent {
         }
     }
 
-    //iterate over unit coordinates and inform GUI
-    private void informGUIofUnitCreation() {
-        for (Map.Entry<AID, Coordinate> entry : unitCoordinates.entrySet()) {
-            AID unitAID = entry.getKey();
-            Coordinate coordinate = entry.getValue();
-            informGUIofCreationNewUnit(unitAID, coordinate);
-        }
-    }
-
-
-    private void fillMapJson() {
-        loadMapFromJson(Utils.getConfigProperty("map_file"));
-        Coordinate coordinate = new Coordinate();
-        coordinate.setXValue(mapWidth);
-        coordinate.setYValue(mapHeight);
-        DistributeMap dm = new DistributeMap();
-        dm.setMapSize(coordinate);
-        informTribeControllerMapDimension(dm);
-    }
-
-    private void registerInYellowPages() {
-        if (Utils.register(this, Utils.MAP_MANAGER)) {
-            log.info(LOG_PREFIX + "service registered in Yellow Pages.");
-        } else {
-            log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
-        }
-    }
-
-    /**
-     * reads content of all cells from the map file and represents it
-     */
-    private void loadMapFromJson(String pathToJson) {
-        ObjectMapper mapper = new ObjectMapper();
-
-        try {
-            JsonNode root = mapper.readTree(new File(pathToJson));
-
-            // Initialize dimensions and HexGrid
-            //may clash with config
-            mapHeight = root.get("mapHeight").asInt();
-            mapWidth = root.get("mapWidth").asInt();
-            mainMap = new HexGrid(mapHeight, mapWidth);
-
-            // Loop through tiles
-            for (JsonNode tile : root.get("tiles")) {
-                int x = tile.get("x").asInt(); // column
-                int y = tile.get("y").asInt(); // row
-
-                if (mainMap.isHexPresent(x, y)) {
-                    HexGrid.Hex hex = mainMap.getHex(x, y);
-                    String resource = tile.get("resource").asText();
-                    int amount = tile.has("resource_amount") ? tile.get("resource_amount").asInt() : 0;
-                    int gold = tile.has("gold_percentage") ? tile.get("gold_percentage").asInt() : 0;
-                    hex.setResource(resource, amount, gold);
-                    // log.info("Tile at [" + x + "," + y + "], with resource : " + resource + ", in amount : " + amount + ", and with gold % : " + gold);
-                } else {
-                    //System.out.printf("Skipping invalid hex at (%d,%d)%n", y, x);
-                }
+        //iterate over unit coordinates and inform GUI
+        private void informGUIofUnitCreation() {
+            for (Map.Entry<AID, Coordinate> entry : unitCoordinates.entrySet()) {
+                AID unitAID = entry.getKey();
+                Coordinate coordinate = entry.getValue();
+                informGUIofCreationNewUnit(unitAID, coordinate);
             }
-            mainMap.printGrid();
-        } catch (IOException e) {
-            e.printStackTrace();
         }
-    }
 
-    private HexGrid.Hex getInitialTribePosition(int tribeNumber) {
 
-        ObjectMapper mapper = new ObjectMapper();
-        try {
-            JsonNode root = mapper.readTree(new File(Utils.getConfigProperty("map_file")));
-            JsonNode positions = root.path("initialPositions");
-
-            if (tribeNumber >= 0 && tribeNumber < positions.size()) {
-                JsonNode position = positions.get(tribeNumber);
-
-                return mainMap.getHex(
-                        position.path("x").asInt(),
-                        position.path("y").asInt()
-                );
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
+        private void fillMapJson() {
+            loadMapFromJson(Utils.getConfigProperty("map_file"));
+            Coordinate coordinate = new Coordinate();
+            coordinate.setXValue(mapWidth);
+            coordinate.setYValue(mapHeight);
+            DistributeMap dm = new DistributeMap();
+            dm.setMapSize(coordinate);
+            informTribeControllerMapDimension(dm);
         }
-        return null; // or throw exception
-    }
 
-    private Coordinate calculateUnitMove(Coordinate currentPosition, Direction direction) {
-        return mainMap.getNeighbor(currentPosition, direction);
-    }
-
-    public Coordinate moveUnit(AID unitAID, Coordinate position, Direction direction) {
-        Coordinate newCoordinate = calculateUnitMove(position, direction);
-        if (newCoordinate != null) {
-            int unitId = getOrAssignUnitId(unitAID);
-            UIHelper.moveUnit(unitId, newCoordinate.getXValue(), newCoordinate.getYValue());
-            String tribeName = extractTribeNameFromUnit(unitAID);
-            revealCellIfUnseen(tribeName, newCoordinate);
-            return newCoordinate;
-        } else {
-            log.severe(LOG_PREFIX + "Failed to move unit: " + unitAID);
-            return null;
-        }
-    }
-
-    private class HandleTribeRegisterInform extends CyclicBehaviour {
-        @Override
-        public void action() {
-            MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchOntology(ontologyTeam2.getName()),
-                    MessageTemplate.MatchConversationId("inform-map-manager-registration")
-            );
-
-            ACLMessage msg = receive(mt);
-            if (msg != null) {
-                try {
-                    ContentElement ce = getContentManager().extractContent(msg);
-                    if (ce instanceof Action act &&
-                            act.getAction() instanceof InformRegistration info) {
-
-                        AID tribeAID = info.getTribeAID();
-                        log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
-                        int tribeNumber = Character.getNumericValue(tribeAID.getLocalName().charAt(5));
-                        HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
-                        registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+        private void registerInYellowPages() {
+            if (Utils.register(this, Utils.MAP_MANAGER)) {
+                log.info(LOG_PREFIX + "service registered in Yellow Pages.");
             } else {
-                block();
+                log.severe(LOG_PREFIX + "Failed to register service in Yellow Pages.");
             }
         }
-    }
 
-    private class HandleLocationRequest extends CyclicBehaviour {
-
-        @Override
-        public void action() {
-            MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
-                    MessageTemplate.MatchConversationId("request-initial-dimensions")
-            );
-            ACLMessage msg = receive(mt);
-            if (msg != null) {
-                try {
-                    ContentElement ce = getContentManager().extractContent(msg);
-                    if (ce instanceof Action act &&
-                            act.getAction() instanceof RequestUnitDimensions request) {
-
-                        Coordinate dim = new Coordinate();
-                        dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
-                        dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
-
-                        ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
-
-                        reply.setOntology(ontologyTeam2.getName());
-                        reply.setLanguage(codec.getName());
-                        reply.addReceiver(msg.getSender());
-
-                        reply.setConversationId("allocate-location");
-
-                        TribeLocation location = new TribeLocation();
-                        location.setTribeName(request.getTribeName());
-                        location.setPosition(dim);
-                        getContentManager().fillContent(reply, new Action(msg.getSender(), location));
-
-                        send(reply);
-                        log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-    }
-
-    private void informTribeControllerMapDimension(DistributeMap distributeMap) {
-        ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
-        AID tribeController = new AID("TribeController", AID.ISLOCALNAME);
-        informMsg.addReceiver(tribeController);
-        informMsg.setLanguage(codec.getName());
-        informMsg.setOntology(ontologyWOA.getName());
-        informMsg.setConversationId("inform-tribeController-mapDimension");
-        Coordinate coordinate = distributeMap.getMapSize();
-
-        try {
-            getContentManager().fillContent(informMsg, new Action(tribeController, coordinate));
-            send(informMsg);
-            log.info(LOG_PREFIX + "Inform TribeController about the map dimension " + coordinate);
-        } catch (Exception e) {
-            log.severe(LOG_PREFIX + "Failed to inform TribeController of map dimension: " + e.getMessage());
-        }
-    }
-
-    private class HandleUnitCreationInform extends CyclicBehaviour {
-        @Override
-        public void action() {
-            MessageTemplate mt = MessageTemplate.MatchConversationId("inform-mapManager-newUnit");
-            ACLMessage msg = receive(mt);
-
-            if (msg != null) {
-                try {
-                    Serializable contentObject = msg.getContentObject();
-
-                    if (contentObject instanceof Object[] contentArray &&
-                            contentArray.length == 2 &&
-                            contentArray[0] instanceof AID unitAID &&
-                            contentArray[1] instanceof Coordinate baseLocation) {
-
-                        unitCoordinates.put(unitAID, baseLocation);
-                        log.info(LOG_PREFIX + "Received new unit creation: " +
-                                unitAID.getLocalName() + " at " + baseLocation);
-
-
-                    } else {
-                        log.warning(LOG_PREFIX + "Received malformed content for unit creation.");
-                    }
-                } catch (UnreadableException e) {
-                    log.severe(LOG_PREFIX + "Failed to deserialize content object: " + e.getMessage());
-                }
-            } else {
-                block();
-            }
-        }
-    }
-
-
-    //TODO(Ambre or Tom) trigger this function at the right point. Also it should use the actual position of the created unit (maybe as parameter?)
-    private void informGUIofCreationNewUnit(AID unitAID, Coordinate coordinate) {
-        try {
-            int x = coordinate.getXValue();
-            int y = coordinate.getYValue();
-
-            // Extract tribe and unit ID from AID local name, e.g., "Tribe1_Unit2"
-            String localName = unitAID.getLocalName();
-            int tribeId = extractTribeId(localName);  // e.g., Tribe1 => 1
-            int unitId = getOrAssignUnitId(unitAID);   // e.g., Unit2  => 2
-
-            UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
-            log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
-            String tribeName = "tribe" + tribeId;
-            revealCellIfUnseen(tribeName, coordinate);
-        } catch (Exception e) {
-            log.severe(LOG_PREFIX + "Failed to notify GUI of unit creation: " + e.getMessage());
-        }
-    }
-
-    private int extractTribeId(String localName) {
-        try {
-            return Integer.parseInt(localName.replaceAll(".*?Tribe(\\d+).*", "$1"));
-        } catch (Exception e) {
-            log.warning(LOG_PREFIX + "Could not extract tribe ID from: " + localName);
-            return -1;
-        }
-    }
-
-    private class HandleCellContentRequest extends CyclicBehaviour {
-        @Override
-        public void action() {
-            MessageTemplate mt = MessageTemplate.MatchConversationId("request-cell-content");
-            ACLMessage msg = receive(mt);
-
-            if (msg != null) {
-                try {
-                    Coordinate coord = (Coordinate) msg.getContentObject();
-                    log.info(LOG_PREFIX + "Received resource content request for coordinate: " + coord);
-                    HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
-
-                    Object[] content;
-
-                    if (hex.getResource().equals("Ore")) {
-                        content = new Object[] {
-                                hex.getAmount(),
-                                hex.getResource(),
-                                hex.getGoldPercentage()
-                        };
-                        log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=Ore, gold=" + hex.getGoldPercentage() + "%");
-                    } else {
-                        content = new Object[] {
-                                hex.getAmount(),
-                                hex.getResource()
-                        };
-                        log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=" + hex.getResource());
-                    }
-
-                    ACLMessage reply = msg.createReply();
-                    reply.setPerformative(ACLMessage.INFORM);
-                    reply.setContentObject(content);
-                    send(reply);
-
-
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            } else {
-                block();
-            }
-        }
-    }
-
-
-    @Data
-    public class TribeData {
-        private AID aid;
-        private HexGrid.Hex position;
-
-        public TribeData(AID tribeAID, HexGrid.Hex position) {
-            this.aid = tribeAID;
-            this.position = position;
-        }
-    }
-
-    public static int getOrAssignUnitId(AID aid) {
-        return unitIdMap.computeIfAbsent(aid, a -> unitIdCounter.getAndIncrement());
-    }
-
-    private class HandleResourceDepletion extends CyclicBehaviour {
-        @Override
-        public void action() {
-            MessageTemplate mt = MessageTemplate.and(
-                    MessageTemplate.MatchOntology(ontologyTeam2.getName()),
-                    MessageTemplate.MatchConversationId("resource-depleted")
-            );
-
-            ACLMessage msg = receive(mt);
-            if (msg != null) {
-                try {
-                    ContentElement ce = getContentManager().extractContent(msg);
-                    if (ce instanceof Action act && act.getAction() instanceof Coordinate coord) {
-                        int x = coord.getXValue();
-                        int y = coord.getYValue();
-
-                        HexGrid.Hex hex = mainMap.getHex(x, y);
-                        if (hex != null) {
-                            hex.setResource("", 0, 0); // Reset resource info
-                            UIHelper.notifyTileEmpty(x, y);  // Update GUI
-                            log.info(LOG_PREFIX + "Updated cell at [" + x + "," + y + "] to empty (resource depleted).");
-                        } else {
-                            log.warning(LOG_PREFIX + "Attempted to update non-existent hex at [" + x + "," + y + "].");
-                        }
-                    }
-                } catch (Exception e) {
-                    log.severe(LOG_PREFIX + "Error handling resource depletion message: " + e.getMessage());
-                    e.printStackTrace();
-                }
-            } else {
-                block();
-            }
-        }
-    }
-
-    private void revealCellIfUnseen(String tribeName, Coordinate coord) {
-        String key = coord.getXValue() + "_" + coord.getYValue();
-        tribeExploredCells.putIfAbsent(tribeName, new HashSet<>());
-
-        if (!tribeExploredCells.get(tribeName).contains(key)) {
-            // First time the tribe sees this cell
-            HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+        /**
+         * reads content of all cells from the map file and represents it
+         */
+        private void loadMapFromJson(String pathToJson) {
+            ObjectMapper mapper = new ObjectMapper();
 
             try {
-                ACLMessage inform = new ACLMessage(ACLMessage.INFORM);
-                AID tribeController = new AID(tribeName, AID.ISLOCALNAME);
-                inform.addReceiver(tribeController);
-                inform.setLanguage(codec.getName());
-                inform.setOntology(ontologyTeam2.getName());
-                inform.setConversationId("inform-new-cell-visibility");
+                JsonNode root = mapper.readTree(new File(pathToJson));
 
-                Object[] content = new Object[]{
-                        coord,
-                        hex.getResource(),
-                        hex.getAmount(),
-                        hex.getGoldPercentage()
-                };
-                inform.setContentObject(content);
-                send(inform);
+                // Initialize dimensions and HexGrid
+                //may clash with config
+                mapHeight = root.get("mapHeight").asInt();
+                mapWidth = root.get("mapWidth").asInt();
+                mainMap = new HexGrid(mapHeight, mapWidth);
 
-                tribeExploredCells.get(tribeName).add(key);
-                log.info(LOG_PREFIX + "Revealed new cell at [" + key + "] to " + tribeName);
+                // Loop through tiles
+                for (JsonNode tile : root.get("tiles")) {
+                    int x = tile.get("x").asInt(); // column
+                    int y = tile.get("y").asInt(); // row
+
+                    if (mainMap.isHexPresent(x, y)) {
+                        HexGrid.Hex hex = mainMap.getHex(x, y);
+                        String resource = tile.get("resource").asText();
+                        int amount = tile.has("resource_amount") ? tile.get("resource_amount").asInt() : 0;
+                        int gold = tile.has("gold_percentage") ? tile.get("gold_percentage").asInt() : 0;
+                        hex.setResource(resource, amount, gold);
+                        // log.info("Tile at [" + x + "," + y + "], with resource : " + resource + ", in amount : " + amount + ", and with gold % : " + gold);
+                    } else {
+                        //System.out.printf("Skipping invalid hex at (%d,%d)%n", y, x);
+                    }
+                }
+                mainMap.printGrid();
             } catch (IOException e) {
-                log.severe(LOG_PREFIX + "Failed to reveal new cell to " + tribeName + ": " + e.getMessage());
+                e.printStackTrace();
             }
         }
-    }
 
-    private String extractTribeNameFromUnit(AID unitAID) {
-        String name = unitAID.getLocalName(); // e.g., UnitController_Tribe1_unit2
-        String[] parts = name.split("_");
-        return parts.length >= 3 ? parts[1] : "UnknownTribe";
-    }
+        private HexGrid.Hex getInitialTribePosition(int tribeNumber) {
+
+            ObjectMapper mapper = new ObjectMapper();
+            try {
+                JsonNode root = mapper.readTree(new File(Utils.getConfigProperty("map_file")));
+                JsonNode positions = root.path("initialPositions");
+
+                if (tribeNumber >= 0 && tribeNumber < positions.size()) {
+                    JsonNode position = positions.get(tribeNumber);
+
+                    return mainMap.getHex(
+                            position.path("x").asInt(),
+                            position.path("y").asInt()
+                    );
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            return null; // or throw exception
+        }
+
+        private Coordinate calculateUnitMove(Coordinate currentPosition, Direction direction) {
+            return mainMap.getNeighbor(currentPosition, direction);
+        }
+
+        public Coordinate moveUnit(AID unitAID, Coordinate position, Direction direction) {
+            Coordinate newCoordinate = calculateUnitMove(position, direction);
+            if (newCoordinate != null) {
+                int unitId = getOrAssignUnitId(unitAID);
+                UIHelper.moveUnit(unitId, newCoordinate.getXValue(), newCoordinate.getYValue());
+                String tribeName = extractTribeNameFromUnit(unitAID);
+                revealCellIfUnseen(tribeName, newCoordinate);
+                return newCoordinate;
+            } else {
+                log.severe(LOG_PREFIX + "Failed to move unit: " + unitAID);
+                return null;
+            }
+        }
+
+        private class HandleTribeRegisterInform extends CyclicBehaviour {
+            @Override
+            public void action() {
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                        MessageTemplate.MatchConversationId("inform-map-manager-registration")
+                );
+
+                ACLMessage msg = receive(mt);
+                if (msg != null) {
+                    try {
+                        ContentElement ce = getContentManager().extractContent(msg);
+                        if (ce instanceof Action act &&
+                                act.getAction() instanceof InformRegistration info) {
+
+                            AID tribeAID = info.getTribeAID();
+                            log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
+                            int tribeNumber = Character.getNumericValue(tribeAID.getLocalName().charAt(5));
+                            HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
+                            registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    block();
+                }
+            }
+        }
+
+        private class HandleLocationRequest extends CyclicBehaviour {
+
+            @Override
+            public void action() {
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
+                        MessageTemplate.MatchConversationId("request-initial-dimensions")
+                );
+                ACLMessage msg = receive(mt);
+                if (msg != null) {
+                    try {
+                        ContentElement ce = getContentManager().extractContent(msg);
+                        if (ce instanceof Action act &&
+                                act.getAction() instanceof RequestUnitDimensions request) {
+
+                            Coordinate dim = new Coordinate();
+                            dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
+                            dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
+
+                            ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
+
+                            reply.setOntology(ontologyTeam2.getName());
+                            reply.setLanguage(codec.getName());
+                            reply.addReceiver(msg.getSender());
+
+                            reply.setConversationId("allocate-location");
+
+                            TribeLocation location = new TribeLocation();
+                            location.setTribeName(request.getTribeName());
+                            location.setPosition(dim);
+                            getContentManager().fillContent(reply, new Action(msg.getSender(), location));
+
+                            send(reply);
+                            log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+
+        private void informTribeControllerMapDimension(DistributeMap distributeMap) {
+            ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+            AID tribeController = new AID("TribeController", AID.ISLOCALNAME);
+            informMsg.addReceiver(tribeController);
+            informMsg.setLanguage(codec.getName());
+            informMsg.setOntology(ontologyWOA.getName());
+            informMsg.setConversationId("inform-tribeController-mapDimension");
+            Coordinate coordinate = distributeMap.getMapSize();
+
+            try {
+                getContentManager().fillContent(informMsg, new Action(tribeController, coordinate));
+                send(informMsg);
+                log.info(LOG_PREFIX + "Inform TribeController about the map dimension " + coordinate);
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to inform TribeController of map dimension: " + e.getMessage());
+            }
+        }
+
+        private class HandleUnitCreationInform extends CyclicBehaviour {
+            @Override
+            public void action() {
+                MessageTemplate mt = MessageTemplate.MatchConversationId("inform-mapManager-newUnit");
+                ACLMessage msg = receive(mt);
+
+                if (msg != null) {
+                    try {
+                        Serializable contentObject = msg.getContentObject();
+
+                        if (contentObject instanceof Object[] contentArray &&
+                                contentArray.length == 2 &&
+                                contentArray[0] instanceof AID unitAID &&
+                                contentArray[1] instanceof Coordinate baseLocation) {
+
+                            unitCoordinates.put(unitAID, baseLocation);
+                            log.info(LOG_PREFIX + "Received new unit creation: " +
+                                    unitAID.getLocalName() + " at " + baseLocation);
+
+
+                        } else {
+                            log.warning(LOG_PREFIX + "Received malformed content for unit creation.");
+                        }
+                    } catch (UnreadableException e) {
+                        log.severe(LOG_PREFIX + "Failed to deserialize content object: " + e.getMessage());
+                    }
+                } else {
+                    block();
+                }
+            }
+        }
+
+
+        //TODO(Ambre or Tom) trigger this function at the right point. Also it should use the actual position of the created unit (maybe as parameter?)
+        private void informGUIofCreationNewUnit(AID unitAID, Coordinate coordinate) {
+            try {
+                int x = coordinate.getXValue();
+                int y = coordinate.getYValue();
+
+                // Extract tribe and unit ID from AID local name, e.g., "Tribe1_Unit2"
+                String localName = unitAID.getLocalName();
+                int tribeId = extractTribeId(localName);  // e.g., Tribe1 => 1
+                int unitId = getOrAssignUnitId(unitAID);   // e.g., Unit2  => 2
+
+                UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
+                log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
+                String tribeName = "tribe" + tribeId;
+                revealCellIfUnseen(tribeName, coordinate);
+            } catch (Exception e) {
+                log.severe(LOG_PREFIX + "Failed to notify GUI of unit creation: " + e.getMessage());
+            }
+        }
+
+        private int extractTribeId(String localName) {
+            try {
+                return Integer.parseInt(localName.replaceAll(".*?Tribe(\\d+).*", "$1"));
+            } catch (Exception e) {
+                log.warning(LOG_PREFIX + "Could not extract tribe ID from: " + localName);
+                return -1;
+            }
+        }
+
+        private class HandleCellContentRequest extends CyclicBehaviour {
+            @Override
+            public void action() {
+                MessageTemplate mt = MessageTemplate.MatchConversationId("request-cell-content");
+                ACLMessage msg = receive(mt);
+
+                if (msg != null) {
+                    try {
+                        Coordinate coord = (Coordinate) msg.getContentObject();
+                        log.info(LOG_PREFIX + "Received resource content request for coordinate: " + coord);
+                        HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+
+                        Object[] content;
+
+                        if (hex.getResource().equals("Ore")) {
+                            content = new Object[]{
+                                    hex.getAmount(),
+                                    hex.getResource(),
+                                    hex.getGoldPercentage()
+                            };
+                            log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=Ore, gold=" + hex.getGoldPercentage() + "%");
+                        } else {
+                            content = new Object[]{
+                                    hex.getAmount(),
+                                    hex.getResource()
+                            };
+                            log.info(LOG_PREFIX + "Replying to resource request: amount=" + hex.getAmount() + ", resource=" + hex.getResource());
+                        }
+
+                        ACLMessage reply = msg.createReply();
+                        reply.setPerformative(ACLMessage.INFORM);
+                        reply.setContentObject(content);
+                        send(reply);
+
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    block();
+                }
+            }
+        }
+
+
+        @Data
+        public class TribeData {
+            private AID aid;
+            private HexGrid.Hex position;
+
+            public TribeData(AID tribeAID, HexGrid.Hex position) {
+                this.aid = tribeAID;
+                this.position = position;
+            }
+        }
+
+        public static int getOrAssignUnitId(AID aid) {
+            return unitIdMap.computeIfAbsent(aid, a -> unitIdCounter.getAndIncrement());
+        }
+
+        private class HandleResourceDepletion extends CyclicBehaviour {
+            @Override
+            public void action() {
+                MessageTemplate mt = MessageTemplate.and(
+                        MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                        MessageTemplate.MatchConversationId("resource-depleted")
+                );
+
+                ACLMessage msg = receive(mt);
+                if (msg != null) {
+                    try {
+                        ContentElement ce = getContentManager().extractContent(msg);
+                        if (ce instanceof Action act && act.getAction() instanceof Coordinate coord) {
+                            int x = coord.getXValue();
+                            int y = coord.getYValue();
+
+                            HexGrid.Hex hex = mainMap.getHex(x, y);
+                            if (hex != null) {
+                                hex.setResource("", 0, 0); // Reset resource info
+                                UIHelper.notifyTileEmpty(x, y);  // Update GUI
+                                log.info(LOG_PREFIX + "Updated cell at [" + x + "," + y + "] to empty (resource depleted).");
+                            } else {
+                                log.warning(LOG_PREFIX + "Attempted to update non-existent hex at [" + x + "," + y + "].");
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.severe(LOG_PREFIX + "Error handling resource depletion message: " + e.getMessage());
+                        e.printStackTrace();
+                    }
+                } else {
+                    block();
+                }
+            }
+        }
+
+        private void revealCellIfUnseen(String tribeName, Coordinate coord) {
+            String key = coord.getXValue() + "_" + coord.getYValue();
+            tribeExploredCells.putIfAbsent(tribeName, new HashSet<>());
+
+            if (!tribeExploredCells.get(tribeName).contains(key)) {
+                // First time the tribe sees this cell
+                HexGrid.Hex hex = mainMap.getHex(coord.getXValue(), coord.getYValue());
+
+                try {
+                    ACLMessage inform = new ACLMessage(ACLMessage.INFORM);
+                    AID tribeController = new AID(tribeName, AID.ISLOCALNAME);
+                    inform.addReceiver(tribeController);
+                    inform.setLanguage(codec.getName());
+                    inform.setOntology(ontologyTeam2.getName());
+                    inform.setConversationId("inform-new-cell-visibility");
+
+                    Object[] content = new Object[]{
+                            coord,
+                            hex.getResource(),
+                            hex.getAmount(),
+                            hex.getGoldPercentage()
+                    };
+                    inform.setContentObject(content);
+                    send(inform);
+
+                    tribeExploredCells.get(tribeName).add(key);
+                    log.info(LOG_PREFIX + "Revealed new cell at [" + key + "] to " + tribeName);
+                } catch (IOException e) {
+                    log.severe(LOG_PREFIX + "Failed to reveal new cell to " + tribeName + ": " + e.getMessage());
+                }
+            }
+        }
+
+        private String extractTribeNameFromUnit(AID unitAID) {
+            String name = unitAID.getLocalName(); // e.g., UnitController_Tribe1_unit2
+            String[] parts = name.split("_");
+            return parts.length >= 3 ? parts[1] : "UnknownTribe";
+        }
 
         private class HandleBuildRequest extends CyclicBehaviour {
             @Override
@@ -543,7 +546,7 @@ public class MapManager extends Agent {
 
 
                         boolean valid = false;
-                        if ("TownHall".equalsIgnoreCase(buildingType)) {
+                        if (Building.BuildingTypes.TOWN_HALL.equalsIgnoreCase(buildingType)) {
                             valid = canBuildTownHall(target, tribeName);
                             if (valid) {
                                 // Register the Town Hall location for the tribe
@@ -551,7 +554,7 @@ public class MapManager extends Agent {
                                 hex.setUnderConstruction(true);
                                 tribeTownHallLocations.put(tribeName, target);
                             }
-                        } else if ("Store".equalsIgnoreCase(buildingType)) {
+                        } else if (Building.BuildingTypes.STORE.equalsIgnoreCase(buildingType)) {
                             valid = canBuildStore(target, tribeName);
                             if (valid) {
                                 key = x + "_" + y;
@@ -733,13 +736,18 @@ public class MapManager extends Agent {
                             cell.setContent(buildingType);
                             informTribeControllerOfNewBuilding(building, cell);
 
-                            // TODO: inform GUI
+                            //inform GUI
                             AID unitAID = new AID(unitId, AID.ISLOCALNAME);
                             int unitID = getOrAssignUnitId(unitAID);
-                            if(buildingType.equals("TownHall")) {
-                                buildingType= "Town Hall";
-                            }
                             UIHelper.notifyBuildingCreated(unitID, buildingType);
+
+                            int playerId = Integer.parseInt(tribeName.replaceAll("[^0-9]", ""));
+
+                            ResourceCost cost = getBuildingCost(buildingType);
+
+                            UIHelper.notifyResourceLoss(playerId, unitID, "gold", cost.getGold());
+                            UIHelper.notifyResourceLoss(playerId, unitID, "stone" , cost.getStone());
+                            UIHelper.notifyResourceLoss(playerId, unitID, "wood", cost.getWood());
 
                         } else {
                             log.warning(LOG_PREFIX + "Tried to register building in non-existent hex at [" + x + "," + y + "]");

@@ -98,7 +98,7 @@ public class AskMapStatusBehaviour extends Behaviour {
                     log.warning(logPrefix + "MapManager reported location unavailable for " + building +": " + location);
 
                     ACLMessage reply = originalRequest.createReply();
-                    reply.setPerformative(ACLMessage.REFUSE);
+                    reply.setPerformative(ACLMessage.FAILURE);
                     reply.setContent("Map location not available");
                     agent.send(reply);
 

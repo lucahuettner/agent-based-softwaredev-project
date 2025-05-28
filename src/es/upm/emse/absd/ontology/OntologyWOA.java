@@ -74,8 +74,7 @@ public class OntologyWOA extends Ontology
 
     public static final String INFORM_NEW_BUILDING = "informNewBuilding";
 
-
-
+    public static final String INFORM_TRIBE_RESOURCES = "informTribeResources";
 
     private OntologyWOA() {
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
@@ -149,6 +148,9 @@ public class OntologyWOA extends Ontology
             AgentActionSchema informNewBuildingSchema = new AgentActionSchema(INFORM_NEW_BUILDING);
             add(informNewBuildingSchema, InformNewBuilding.class);
 
+            AgentActionSchema informTribeResourcesSchema = new AgentActionSchema(INFORM_TRIBE_RESOURCES);
+            add(informTribeResourcesSchema, InformTribeResources.class);
+
             // adding fields
             woodSchema.add(WOOD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
             goldSchema.add(GOLD_AMOUNT, (TermSchema)getSchema(BasicOntology.FLOAT), ObjectSchema.MANDATORY);
@@ -187,6 +189,11 @@ public class OntologyWOA extends Ontology
 
             informNewBuildingSchema.add(BUILDING, buildingSchema, ObjectSchema.MANDATORY);
             informNewBuildingSchema.add(CELL, cellSchema, ObjectSchema.MANDATORY);
+
+            informTribeResourcesSchema.add(WOOD, woodSchema, ObjectSchema.MANDATORY);
+            informTribeResourcesSchema.add(STONE, stoneSchema, ObjectSchema.MANDATORY);
+            informTribeResourcesSchema.add(GOLD, goldSchema, ObjectSchema.MANDATORY);
+            informTribeResourcesSchema.add(STORAGE_CAPACITY, capacitySchema, ObjectSchema.MANDATORY);
         }
         catch (java.lang.Exception e)
         {

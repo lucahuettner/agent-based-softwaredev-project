@@ -96,7 +96,7 @@ public class AskResourceAvailabilityBehaviour extends Behaviour {
                     log.warning(logPrefix + "Not enough resources to build " + building.getType());
 
                     ACLMessage reply = originalRequest.createReply();
-                    reply.setPerformative(ACLMessage.REFUSE);
+                    reply.setPerformative(ACLMessage.FAILURE);
                     reply.setContent("Not enough resources");
                     agent.send(reply);
                     parent.setPreconditionsFailed(true); // <<< STOP SEQUENCE

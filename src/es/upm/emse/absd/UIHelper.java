@@ -132,6 +132,21 @@ public class UIHelper {
         }
     }
 
+    public static void notifyResourceLoss(int playerId, int agentId, String resource, int amount) {
+        ObjectNode gainNode = mapper.createObjectNode();
+        gainNode.put("player_id", playerId);
+        gainNode.put("agent_id", agentId);
+        gainNode.put("resource", resource);
+        gainNode.put("amount", amount);
+
+        try {
+            String json = mapper.writeValueAsString(gainNode);
+            sendPostRequest("/api/resource/lose", json);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+    }
+
     public static void notifyBuildingCreated(int agentId, String type) {
         ObjectNode buildingNode = mapper.createObjectNode();
         buildingNode.put("agent_id", agentId);

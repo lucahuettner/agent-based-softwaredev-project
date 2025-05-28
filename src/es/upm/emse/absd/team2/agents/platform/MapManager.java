@@ -545,7 +545,7 @@
 
 
                         boolean valid = false;
-                        if ("TownHall".equalsIgnoreCase(buildingType)) {
+                        if (Building.BuildingTypes.TOWN_HALL.equalsIgnoreCase(buildingType)) {
                             valid = canBuildTownHall(target, tribeName);
                             if (valid) {
                                 // Register the Town Hall location for the tribe
@@ -738,9 +738,6 @@
                             // TODO: inform GUI
                             AID unitAID = new AID(unitId, AID.ISLOCALNAME);
                             int unitID = getOrAssignUnitId(unitAID);
-                            if(buildingType.equals("TownHall")) {
-                                buildingType= "Town Hall";
-                            }
                             UIHelper.notifyBuildingCreated(unitID, buildingType);
 
                         } else {

@@ -381,13 +381,13 @@ public class TribeAccountant extends Agent {
     private Map<String, Integer> getBuildingCost(String buildingType) {
         Map<String, Integer> cost = new HashMap<>();
 
-        switch (buildingType.toLowerCase()) {
-            case "townhall":
+        switch (buildingType) {
+            case Building.BuildingTypes.TOWN_HALL:
                 cost.put("wood", costTownhallWood);
                 cost.put("gold", costTownhallGold);
                 cost.put("stone", costTownhallStone);
                 break;
-            case "store":
+            case Building.BuildingTypes.STORE:
                 cost.put("wood", costStoreWood);
                 cost.put("gold", costStoreGold);
                 cost.put("stone", costStoreStone);

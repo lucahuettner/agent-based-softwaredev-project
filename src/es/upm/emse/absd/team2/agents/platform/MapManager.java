@@ -553,7 +553,7 @@
                                 hex.setUnderConstruction(true);
                                 tribeTownHallLocations.put(tribeName, target);
                             }
-                        } else if ("Store".equalsIgnoreCase(buildingType)) {
+                        } else if (Building.BuildingTypes.STORE.equalsIgnoreCase(buildingType)) {
                             valid = canBuildStore(target, tribeName);
                             if (valid) {
                                 key = x + "_" + y;

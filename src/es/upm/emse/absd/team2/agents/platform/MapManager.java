@@ -306,13 +306,12 @@
             informMsg.addReceiver(tribeController);
             informMsg.setLanguage(codec.getName());
             informMsg.setOntology(ontologyWOA.getName());
-            informMsg.setConversationId("inform-tribeController-mapDimension");
-            Coordinate coordinate = distributeMap.getMapSize();
+            informMsg.setConversationId("distribute-map-inform");
 
             try {
-                getContentManager().fillContent(informMsg, new Action(tribeController, coordinate));
+                getContentManager().fillContent(informMsg, new Action(tribeController, distributeMap));
                 send(informMsg);
-                log.info(LOG_PREFIX + "Inform TribeController about the map dimension " + coordinate);
+                log.info(LOG_PREFIX + "Inform TribeController about the map dimension " + distributeMap.getMapSize());
             } catch (Exception e) {
                 log.severe(LOG_PREFIX + "Failed to inform TribeController of map dimension: " + e.getMessage());
             }

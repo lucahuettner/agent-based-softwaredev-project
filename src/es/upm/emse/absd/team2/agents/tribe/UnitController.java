@@ -58,10 +58,18 @@ public class UnitController extends Agent {
         seq.addSubBehaviour(new OneShotBehaviour() {
             @Override
             public void action() {
+                try {
+                    // waiting for a random delay so the unitmanagers don't have the same message ids (time based ids)
+                    long randomDelay = (long) (Math.random() * 1000); // Random delay between 0 and 1000 ms
+                    Thread.sleep(randomDelay);
+                } catch (InterruptedException e) {
+                    log.warning(LOG_PREFIX + "Random delay interrupted: " + e.getMessage());
+                    Thread.currentThread().interrupt();
+                }
                 sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
                 //sendMoveRequest(1);
                 //requestResourceExploitation();
-                sendCreateUnitRequest();
+                //sendCreateUnitRequest();
             }
         });
         addBehaviour(seq);

@@ -5,12 +5,11 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
-import es.upm.emse.absd.ontology.concepts.Gold;
-import es.upm.emse.absd.ontology.concepts.Stone;
-import es.upm.emse.absd.ontology.concepts.StorageCapacity;
-import es.upm.emse.absd.ontology.concepts.Wood;
+import es.upm.emse.absd.ontology.concepts.*;
+import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.InformConstructionComplete;
 import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
@@ -19,9 +18,9 @@ import jade.content.onto.Ontology;
 import jade.content.onto.OntologyException;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
-import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
+import lombok.Getter;
 import lombok.extern.java.Log;
 import jade.content.onto.basic.Action;
 import java.util.HashMap;
@@ -31,22 +30,33 @@ import jade.core.AID;
 import jade.lang.acl.ACLMessage;
 
 import static es.upm.emse.absd.Utils.*;
+import static es.upm.emse.absd.team2.Team2Utils.extractTribeNumber;
 
 @Log
 public class TribeAccountant extends Agent {
     private static final String LOG_PREFIX = ANSI_PURPLE + "TribeAccountant: ";
 
+    @Getter
     private final Codec codec = new SLCodec();
     private final Ontology ontologyWOA = OntologyWOA.getInstance();
+    @Getter
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
-
 
     private float initialStorage;
     private float initialStone;
     private float initialGold;
     private float initialWood;
+    private int costTownhallWood;
+    private int costTownhallGold;
+    private int costTownhallStone;
 
-    private Map<String, TribeResources> tribeResourcesMap = new HashMap<>();
+    private int costStoreWood;
+    private int costStoreGold;
+    private int costStoreStone;
+
+    private int costUnitGold;
+
+    private Map<Integer, TribeResources> tribeResourcesMap = new HashMap<>();
 
     @Override
     protected void setup() {
@@ -60,6 +70,16 @@ public class TribeAccountant extends Agent {
         log.info(LOG_PREFIX + "initialGold: " + initialGold);
         log.info(LOG_PREFIX + "initialWood: " + initialWood);
 
+        costTownhallWood = Integer.parseInt(Utils.getConfigProperty("cost_townhall_wood"));
+        costTownhallGold = Integer.parseInt(Utils.getConfigProperty("cost_townhall_gold"));
+        costTownhallStone = Integer.parseInt(Utils.getConfigProperty("cost_townhall_stone"));
+
+        costStoreWood = Integer.parseInt(Utils.getConfigProperty("cost_store_wood"));
+        costStoreGold = Integer.parseInt(Utils.getConfigProperty("cost_store_gold"));
+        costStoreStone = Integer.parseInt(Utils.getConfigProperty("cost_store_stone"));
+
+        costUnitGold = Integer.parseInt(Utils.getConfigProperty("cost_unit_gold"));
+
         registerInYellowPages();
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontologyWOA);
@@ -68,8 +88,11 @@ public class TribeAccountant extends Agent {
         addBehaviour(new HandleRegisterInformBehaviour());
         addBehaviour(new HandleUnitCreationInformBehaviour());
         addBehaviour(new HandleResourceExtractionInformBehaviour());
-
-
+        addBehaviour(new HandleResourceCheckRequestBehaviour());
+        addBehaviour(new HandleFreezeOrReleaseBehaviour());
+        addBehaviour(new HandleFreezeUnitResourcesBehaviour());
+        addBehaviour(new HandleConfirmUnitPaymentBehaviour());
+        addBehaviour(new HandleConstructionInformBehaviour());
     }
 
     private void registerInYellowPages() {
@@ -81,10 +104,10 @@ public class TribeAccountant extends Agent {
         }
     }
 
-    private void createTribeRecord(String tribeName) {
+    private void createTribeRecord(int tribeNumber) {
         TribeResources resources = new TribeResources(initialGold, initialWood, initialStone, initialStorage);
-        tribeResourcesMap.put(tribeName, resources);
-        log.info(LOG_PREFIX + "created Tribe Record for " + tribeName);
+        tribeResourcesMap.put(tribeNumber, resources);
+        log.info(LOG_PREFIX + "created Tribe Record for " + tribeNumber);
     }
 
     private class HandleRegisterInformBehaviour extends CyclicBehaviour {
@@ -104,7 +127,7 @@ public class TribeAccountant extends Agent {
 
                         AID tribeAID = info.getTribeAID();
                         log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
-                        createTribeRecord(tribeAID.getLocalName());
+                        createTribeRecord(extractTribeNumber(tribeAID.getLocalName()));
                         sendResourcesToTribeController(tribeAID);
                     }
                 } catch (Exception e) {
@@ -175,14 +198,66 @@ public class TribeAccountant extends Agent {
 
                         AID unitId = assignNewUnit.getUnitID();
                         String tribe = assignNewUnit.getUnitID().getLocalName().split("_")[1];
+                        int tribeNumber = extractTribeNumber(tribe);
 
                         //TODO check if this how and where number of units of a tribe shall be stored
-                        tribeResourcesMap.get(tribe).getUnits().add(unitId);
+                        tribeResourcesMap.get(tribeNumber).getUnits().add(unitId);
                         log.info(LOG_PREFIX + "received tribe registration: " + unitId.getLocalName());
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
+            }
+        }
+    }
+
+    private class HandleConstructionInformBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.and(
+                            MessageTemplate.MatchOntology(ontologyTeam2.getName()),
+                            MessageTemplate.MatchConversationId(Team2Utils.INFORM_CONSTRUCTION_COMPLETE)
+                    ),
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+            );
+
+            ACLMessage msg = receive(mt);
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act &&
+                            act.getAction() instanceof InformConstructionComplete inform) {
+
+                        String tribeName = "Tribe" + inform.getTribeNumber() + "Controller";
+                        TribeResources resources = tribeResourcesMap.get(inform.getTribeNumber());
+                        float store_storage_size = Float.parseFloat(Utils.getConfigProperty("storage_capability"));
+
+                        if (resources != null) {
+
+                            // Update resources based on the building type
+                            if (inform.getBuildingType().equals(Building.BuildingTypes.STORE)) {
+                                resources.setStorageCapacity(resources.getStorageCapacity() + store_storage_size);
+                                resources.setStoreBuildingsCount(resources.getStoreBuildingsCount() + 1);
+                            } else if (inform.getBuildingType().equals(Building.BuildingTypes.TOWN_HALL)) {
+                                resources.setTownHallBuildingsCount(resources.getTownHallBuildingsCount() + 1);
+                            } else {
+                                log.warning(LOG_PREFIX + "Unknown building type: " + inform.getBuildingType());
+                            }
+
+                            log.info(LOG_PREFIX + "Updated resources for " + tribeName +
+                                    ": Storage Capacity now " + resources.getStorageCapacity());
+
+                        } else {
+                            log.info(LOG_PREFIX + tribeResourcesMap);
+                            log.warning(LOG_PREFIX + "Tribe not found: " + tribeName);
+                        }
+                    }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to process construction inform: " + e.getMessage());
+                }
+            } else {
+                block();
             }
         }
     }
@@ -197,10 +272,10 @@ public class TribeAccountant extends Agent {
                 try {
                     Object obj = msg.getContentObject();
                     if (obj instanceof ResourceExtractionReport report) {
-                        String tribe = report.getTribeName();
+                        String tribeName = report.getTribeName();
                         Map<String, Integer> extracted = report.getExtractedResources();
 
-                        TribeResources resources = tribeResourcesMap.get(tribe);
+                        TribeResources resources = tribeResourcesMap.get(extractTribeNumber(tribeName));
 
                         if (resources != null) {
                             for (Map.Entry<String, Integer> entry : extracted.entrySet()) {
@@ -214,19 +289,19 @@ public class TribeAccountant extends Agent {
                                     default -> log.warning(LOG_PREFIX + "Unknown resource type: " + type);
                                 }
 
-                                log.info(LOG_PREFIX + "Updated resources for " + tribe +
+                                log.info(LOG_PREFIX + "Updated resources for " + tribeName +
                                         ": +" + amount + " " + type);
 
-                                int playerId = Integer.parseInt(tribe.replaceAll("[^0-9]", ""));
+                                int playerId = Integer.parseInt(tribeName.replaceAll("[^0-9]", ""));
                                 AID agentAID = msg.getSender();
                                 int agentId = (agentAID != null) ? MapManager.getOrAssignUnitId(agentAID) : -1;
-                                    String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
+                                String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
 
                                 UIHelper.notifyResourceGain(playerId, agentId, resourceName, amount);
 
                             }
                         } else {
-                            log.warning(LOG_PREFIX + "Tribe not found: " + tribe);
+                            log.warning(LOG_PREFIX + "Tribe not found: " + tribeName);
                         }
                     }
                 } catch (UnreadableException e) {
@@ -238,5 +313,265 @@ public class TribeAccountant extends Agent {
         }
     }
 
+    private class HandleResourceCheckRequestBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("check-resources-simple");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String content = msg.getContent(); // "unitID=UnitController_Tribe2Controller_unit2;wood=100;gold=50;stone=75"
+                    Map<String, String> params = parseContent(content);
+
+                    String unitID = params.get("unitID");
+                    int requiredWood = Integer.parseInt(params.get("wood"));
+                    int requiredGold = Integer.parseInt(params.get("gold"));
+                    int requiredStone = Integer.parseInt(params.get("stone"));
+
+                    // Extract tribe from unit ID: "UnitController_Tribe2Controller_unit2" -> "Tribe2Controller"
+                    String[] parts = unitID.split("_");
+                    if (parts.length < 2) {
+                        log.warning(LOG_PREFIX + "Invalid unitID format: " + unitID);
+                        return;
+                    }
+                    String tribeName = parts[1];
+                    int tribeNumber = extractTribeNumber(tribeName);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribeName);
+                        return;
+                    }
+
+                    boolean enough = resources.getWood() >= requiredWood &&
+                            resources.getGold() >= requiredGold &&
+                            resources.getStone() >= requiredStone;
+
+                    ACLMessage reply = msg.createReply();
+                    reply.setPerformative(ACLMessage.INFORM);
+                    reply.setContent(enough ? "OK" : "NOT_ENOUGH");
+
+                    send(reply);
+
+                    log.info(LOG_PREFIX + "Resource check for unit " + unitID + ": " + (enough ? "OK" : "NOT_ENOUGH"));
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to handle resource check: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+
+        private Map<String, String> parseContent(String content) {
+            Map<String, String> map = new HashMap<>();
+            String[] parts = content.split(";");
+            for (String part : parts) {
+                String[] keyValue = part.split("=");
+                if (keyValue.length == 2) {
+                    map.put(keyValue[0], keyValue[1]);
+                }
+            }
+            return map;
+        }
+    }
+
+    private Map<String, Integer> getBuildingCost(String buildingType) {
+        Map<String, Integer> cost = new HashMap<>();
+
+        switch (buildingType.toLowerCase()) {
+            case "townhall":
+                cost.put("wood", costTownhallWood);
+                cost.put("gold", costTownhallGold);
+                cost.put("stone", costTownhallStone);
+                break;
+            case "store":
+                cost.put("wood", costStoreWood);
+                cost.put("gold", costStoreGold);
+                cost.put("stone", costStoreStone);
+                break;
+            default:
+                log.warning(LOG_PREFIX + "Unknown building type: " + buildingType);
+                break;
+        }
+
+        return cost;
+    }
+
+    private class HandleFreezeOrReleaseBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.or(
+                    MessageTemplate.MatchConversationId("freeze-resources"),
+                    MessageTemplate.MatchConversationId("release-resources")
+            );
+
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller:HOUSE"
+                    if (parts.length != 2) {
+                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        return;
+                    }
+
+                    String tribe = parts[0];
+                    String buildingType = parts[1];
+                    int tribeNumber = extractTribeNumber(tribe);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
+                        return;
+                    }
+
+                    Map<String, Integer> cost = getBuildingCost(buildingType);
+                    if (cost == null) {
+                        log.warning(LOG_PREFIX + "No cost defined for building: " + buildingType);
+                        return;
+                    }
+
+                    synchronized (resources) {
+                        if (msg.getConversationId().equals("freeze-resources")) {
+                            // SECOND CHECK — ensure enough resources are available before deducting
+                            if (hasEnoughResources(resources, cost)) {
+                                resources.setGold(resources.getGold() - cost.getOrDefault("gold", 0));
+                                resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
+                                resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
+
+                                log.info(LOG_PREFIX + "Resources deducted for construction of " + buildingType + " by " + tribe);
+                            } else {
+                                log.warning(LOG_PREFIX + "Not enough resources for " + buildingType + " by " + tribe);
+                                // Optionally send a failure message back to requester
+                                ACLMessage reply = msg.createReply();
+                                reply.setPerformative(ACLMessage.FAILURE);
+                                reply.setContent("INSUFFICIENT_RESOURCES");
+                                myAgent.send(reply);
+                            }
+                        } else {
+                            // Refund
+                            resources.setGold(resources.getGold() + cost.getOrDefault("gold", 0));
+                            resources.setWood(resources.getWood() + cost.getOrDefault("wood", 0));
+                            resources.setStone(resources.getStone() + cost.getOrDefault("stone", 0));
+
+                            log.info(LOG_PREFIX + "Resources refunded for failed construction of " + buildingType + " by " + tribe);
+                        }
+                    }
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error in HandleFreezeOrReleaseBehaviour: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private boolean hasEnoughResources(TribeResources resources, Map<String, Integer> cost) {
+        return resources.getGold() >= cost.getOrDefault("gold", 0)
+                && resources.getWood() >= cost.getOrDefault("wood", 0)
+                && resources.getStone() >= cost.getOrDefault("stone", 0);
+    }
+
+    private Map<String, Integer> getUnitCost() {
+        Map<String, Integer> cost = new HashMap<>();
+        cost.put("gold", costUnitGold);
+        return cost;
+    }
+
+    private class HandleFreezeUnitResourcesBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("freeze-unit-resources");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller"
+                    if (parts.length != 1) {
+                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        return;
+                    }
+
+                    String tribe = parts[0];
+                    int tribeNumber = extractTribeNumber(tribe);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
+                        return;
+                    }
+
+                    Map<String, Integer> cost = getUnitCost();
+                    if (cost == null) {
+                        log.warning(LOG_PREFIX + "No cost defined for unit creation");
+                        return;
+                    }
+
+                    synchronized (resources) {
+                        if (hasEnoughResources(resources, cost)) {
+                            resources.setGold(resources.getGold() - cost.getOrDefault("gold", 0));
+                            resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
+                            resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
+
+                            log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
+                        } else {
+                            log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
+                            ACLMessage reply = msg.createReply();
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            reply.setContent("INSUFFICIENT_RESOURCES");
+                            send(reply);
+                        }
+                    }
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error in HandleFreezeUnitResourcesBehaviour");
+                }
+            } else {
+                block();
+            }
+        }
+    }
+
+    private class HandleConfirmUnitPaymentBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.MatchConversationId("confirm-unit-payment");
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller:UnitController_Tribe2Controller_unit2"
+                    if (parts.length != 2) {
+                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        return;
+                    }
+
+                    String tribe = parts[0];
+                    String unitID = parts[1];
+                    int tribeNumber = extractTribeNumber(tribe);
+                    TribeResources resources = tribeResourcesMap.get(tribeNumber);
+
+                    if (resources == null) {
+                        log.warning(LOG_PREFIX + "No resources found for tribe: " + tribe);
+                        return;
+                    }
+
+                    // Log the finalization of the payment
+                    log.info(LOG_PREFIX + "Finalized payment for unit: " + unitID + " by tribe: " + tribe);
+
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Error in HandleConfirmUnitPaymentBehaviour: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
 
 }

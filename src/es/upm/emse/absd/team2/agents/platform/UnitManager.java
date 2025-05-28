@@ -320,7 +320,7 @@ public class UnitManager extends Agent {
             AgentController controller = switch (unitNumber) {
                 case '3'-> getContainerController().createNewAgent(
                         agentName,
-                        "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.AgUnit",
+                        "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.AgUnitController",
                         new Object[]{unitName}
                 );
                 case '1','2' -> getContainerController().createNewAgent(

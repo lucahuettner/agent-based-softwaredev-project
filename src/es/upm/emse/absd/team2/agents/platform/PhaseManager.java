@@ -77,7 +77,7 @@ public class PhaseManager extends Agent {
         // Add the sequence to the agent
         addBehaviour(phaseSequence);
 
-        MessageTemplate template = MessageTemplate.MatchProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
+        MessageTemplate template = MessageTemplate.MatchPerformative(ACLMessage.SUBSCRIBE);
         addBehaviour(new SubscriptionResponder(this, template, new SubscriptionResponder.SubscriptionManager() {
 
             @Override

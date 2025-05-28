@@ -2,6 +2,7 @@ package es.upm.emse.absd.team2.agents.tribe;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
+import es.upm.emse.absd.ontology.actions.DistributeMap;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.actions.InformNewBuilding;
 import es.upm.emse.absd.ontology.actions.Register;
@@ -258,12 +259,11 @@ public class TribeController extends Agent {
             if (msg != null) {
                 try {
                     ContentElement ce = getContentManager().extractContent(msg);
-                    if (ce instanceof Action action && action.getAction() instanceof Coordinate coord) {
+                    if (ce instanceof Action action && action.getAction() instanceof DistributeMap dm) {
+                        Coordinate coord = dm.getMapSize();
                         int mapWidth = coord.getXValue();
                         int mapHeight = coord.getYValue();
                         log.info("Received map dimensions: " + mapWidth + "x" + mapHeight);
-
-
                     }
                 } catch (Exception e) {
                     log.severe("Error processing map dimensions: " + e.getMessage());

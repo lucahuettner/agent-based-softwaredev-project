@@ -215,7 +215,8 @@ public class UnitManager extends Agent {
             } catch (Exception e) {
                 log.severe(LOG_PREFIX + "Error handling initial location: " + e.getMessage());
             }
-        }}
+        }
+    }
 
     public void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
 

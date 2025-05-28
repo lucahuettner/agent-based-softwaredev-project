@@ -159,6 +159,7 @@ public class UnitManager extends Agent {
                 String content = msg.getContent();
                 String[] parts = content.split(",");
                 String tribeName = parts[0].split(":")[1].trim();
+                log.info(LOG_PREFIX + "New tribe: " + tribeName);
                 String tribeControllerName = parts[1].split(":")[1].trim();
                 AID tribeControllerAID = new AID(tribeControllerName, AID.ISLOCALNAME);
 

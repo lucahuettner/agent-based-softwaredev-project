@@ -51,6 +51,9 @@ public final class Utils {
     public static final String RESOURCE_MANAGER = "resourceManager";
     public static final String MAP_MANAGER = "mapManager";
 
+    public static final String UNIT_CONTROLLER = "unitController";
+    public static final String TRIBE_CONTROLLER = "tribeController";
+
     //Conversation IDs for shared communication
     public static final String REVEAL_CELL_INFORM = "revealCellInform";
     public static final String COLLECT_RESOURCE_REQUEST = "collectResourceRequest";

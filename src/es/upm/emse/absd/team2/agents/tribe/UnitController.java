@@ -251,7 +251,6 @@ public class UnitController extends Agent {
             CollectResource collectResource = new CollectResource();
             ACLMessage msg = new ACLMessage(ACLMessage.REQUEST);
 
-            msg.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
             msg.setLanguage(codec.getName());
             msg.setOntology(ontologyWOA.getName());
             msg.addReceiver(unitManager);

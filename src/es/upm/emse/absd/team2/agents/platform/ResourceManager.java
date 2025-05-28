@@ -2,8 +2,6 @@ package es.upm.emse.absd.team2.agents.platform;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.actions.AllocateUnit;
-import es.upm.emse.absd.ontology.concepts.Cell;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
@@ -21,7 +19,6 @@ import jade.core.behaviours.WakerBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.Data;
-import lombok.Getter;
 import lombok.extern.java.Log;
 import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 

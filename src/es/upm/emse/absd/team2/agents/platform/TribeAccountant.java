@@ -564,19 +564,13 @@ public class TribeAccountant extends Agent {
 
                             log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
                             informTribeControllerResourceChanged(tribeNumber);
-                        } else {
-                            log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
-                            ACLMessage reply = msg.createReply();
-                            reply.setPerformative(ACLMessage.FAILURE);
-                            reply.setContent("INSUFFICIENT_RESOURCES");
-                            send(reply);
-                                log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
                             } else {
                                 log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
                                 ACLMessage reply = msg.createReply();
                                 reply.setPerformative(ACLMessage.FAILURE);
                                 reply.setContent("INSUFFICIENT_RESOURCES");
                                 send(reply);
+                                log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
                             }
                         } else {
                             // Refund

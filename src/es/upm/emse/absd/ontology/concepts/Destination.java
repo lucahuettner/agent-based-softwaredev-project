@@ -1,9 +1,11 @@
 package es.upm.emse.absd.ontology.concepts;
 
 import jade.content.Concept;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 public class Destination implements Concept {
     Coordinate newDest;
 }

@@ -132,6 +132,19 @@ public class UIHelper {
         }
     }
 
+    public static void notifyBuildingCreated(int agentId, String type) {
+        ObjectNode buildingNode = mapper.createObjectNode();
+        buildingNode.put("agent_id", agentId);
+        buildingNode.put("type", type);
+
+        try {
+            String json = mapper.writeValueAsString(buildingNode);
+            sendPostRequest("/api/building/create", json);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+    }
+
 
 
 }

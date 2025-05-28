@@ -3,6 +3,7 @@ package es.upm.emse.absd.team2.agents.tribe;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
+import es.upm.emse.absd.ontology.actions.InformNewBuilding;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
@@ -54,7 +55,7 @@ public class TribeController extends Agent {
         AID regManager = sendRegisterRequest();
         addBehaviour(new ReceiveRegistrationResponse(regManager));
 
-        AID[] accountants = Utils.searchDF(this, TRIBE_ACCOUNTANT);
+        AID[] accountants = searchDF(this, TRIBE_ACCOUNTANT);
         if (accountants != null && accountants.length > 0) {
             tribeAccountant = accountants[0];
             log.info(LOG_PREFIX + "TribeAccountant found: " + tribeAccountant.getLocalName());
@@ -66,6 +67,8 @@ public class TribeController extends Agent {
         addBehaviour(new ReceiveResourcesBehaviour());
         addBehaviour(new ReceiveNewCellInformation());
         addBehaviour(new ReceiveMapDimensionInform());
+        addBehaviour(new HandleNewBuildingInformBehaviour());
+
 
 
     }
@@ -93,7 +96,7 @@ public class TribeController extends Agent {
     }
 
     private AID sendRegisterRequest() {
-        AID[] registrationManagers = Utils.searchDF(this, REGISTRATION_MANAGER);
+        AID[] registrationManagers = searchDF(this, REGISTRATION_MANAGER);
 
         if (registrationManagers != null && registrationManagers.length > 0) {
             log.info(LOG_PREFIX + "RegistrationManager found.");
@@ -185,7 +188,7 @@ public class TribeController extends Agent {
                     ),
                     MessageTemplate.and(
                             MessageTemplate.MatchSender(tribeAccountant),
-                            MessageTemplate.MatchConversationId(Utils.INITIAL_RESOURCES_INFORM)
+                            MessageTemplate.MatchConversationId(INITIAL_RESOURCES_INFORM)
                     )
             );
 
@@ -193,7 +196,7 @@ public class TribeController extends Agent {
 
             if (msg != null) {
                 try {
-                    jade.content.onto.basic.Action act = (jade.content.onto.basic.Action) getContentManager().extractContent(msg);
+                    Action act = (Action) getContentManager().extractContent(msg);
                     InformInitialResources informAction = (InformInitialResources) act.getAction();
 
                     Wood wood = informAction.getWood();
@@ -272,6 +275,39 @@ public class TribeController extends Agent {
         }
     }
 
+    private class HandleNewBuildingInformBehaviour extends CyclicBehaviour {
+        @Override
+        public void action() {
+            MessageTemplate mt = MessageTemplate.and(
+                    MessageTemplate.MatchConversationId("inform-new-building"),
+                    MessageTemplate.MatchPerformative(ACLMessage.INFORM)
+            );
 
+            ACLMessage msg = receive(mt);
+
+            if (msg != null) {
+                try {
+                    ContentElement ce = getContentManager().extractContent(msg);
+                    if (ce instanceof Action act &&
+                            act.getAction() instanceof InformNewBuilding informNewBuilding) {
+
+                        Building building = informNewBuilding.getBuilding();
+                        Cell cell = informNewBuilding.getCell();
+
+                        String buildingType = building.getType();
+                        Coordinate position = cell.getCoord();
+
+                        log.info(LOG_PREFIX + "New building constructed: " + buildingType +
+                                " at (" + position.getXValue() + ", " + position.getYValue() + ")");
+                    }
+                } catch (Exception e) {
+                    log.severe(LOG_PREFIX + "Failed to process new building inform: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                block();
+            }
+        }
+    }
 
 }

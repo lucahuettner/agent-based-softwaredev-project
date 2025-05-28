@@ -482,6 +482,8 @@ public class TribeAccountant extends Agent {
                                 resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
 
                                 log.info(LOG_PREFIX + "Resources deducted for construction of " + buildingType + " by " + tribe);
+
+                                informTribeControllerResourceChanged(tribeNumber);
                             } else {
                                 log.warning(LOG_PREFIX + "Not enough resources for " + buildingType + " by " + tribe);
                                 // Optionally send a failure message back to requester
@@ -497,6 +499,8 @@ public class TribeAccountant extends Agent {
                             resources.setStone(resources.getStone() + cost.getOrDefault("stone", 0));
 
                             log.info(LOG_PREFIX + "Resources refunded for failed construction of " + buildingType + " by " + tribe);
+
+                            informTribeControllerResourceChanged(tribeNumber);
                         }
                     }
 

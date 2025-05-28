@@ -49,6 +49,6 @@ public class Team2Utils {
             gold = Integer.parseInt(Utils.getConfigProperty("cost_store_gold"));
             stone = Integer.parseInt(Utils.getConfigProperty("cost_store_stone"));
         }
-        return new ResourceCost(wood, gold, stone);  // Your own class to hold these values
+        return new ResourceCost(wood, gold, stone);
     }
 }

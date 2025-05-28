@@ -10,6 +10,7 @@
     import es.upm.emse.absd.ontology.concepts.Coordinate;
     import es.upm.emse.absd.ontology.concepts.Direction;
     import es.upm.emse.absd.team2.HexGrid;
+    import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.ResourceCost;
     import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
     import es.upm.emse.absd.team2.agents.tribe.TribeController;
     import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
@@ -45,7 +46,8 @@
     
     
     import static es.upm.emse.absd.Utils.ANSI_YELLOW;
-    
+    import static es.upm.emse.absd.team2.Team2Utils.getBuildingCost;
+
     @Log
     public class MapManager extends Agent {
 
@@ -735,10 +737,18 @@
                             cell.setContent(buildingType);
                             informTribeControllerOfNewBuilding(building, cell);
 
-                            // TODO: inform GUI
+                            //inform GUI
                             AID unitAID = new AID(unitId, AID.ISLOCALNAME);
                             int unitID = getOrAssignUnitId(unitAID);
                             UIHelper.notifyBuildingCreated(unitID, buildingType);
+
+                            int playerId = Integer.parseInt(tribeName.replaceAll("[^0-9]", ""));
+
+                            ResourceCost cost = getBuildingCost(buildingType);
+
+                            UIHelper.notifyResourceLoss(playerId, unitID, "gold", cost.getGold());
+                            UIHelper.notifyResourceLoss(playerId, unitID, "stone" , cost.getStone());
+                            UIHelper.notifyResourceLoss(playerId, unitID, "wood", cost.getWood());
 
                         } else {
                             log.warning(LOG_PREFIX + "Tried to register building in non-existent hex at [" + x + "," + y + "]");

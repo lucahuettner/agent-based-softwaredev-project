@@ -10,12 +10,14 @@
     import es.upm.emse.absd.ontology.concepts.Coordinate;
     import es.upm.emse.absd.ontology.concepts.Direction;
     import es.upm.emse.absd.team2.HexGrid;
+    import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.ResourceCost;
     import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
     import es.upm.emse.absd.team2.agents.tribe.TribeController;
     import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
     import es.upm.emse.absd.team2.ontology.OntologyTeam2;
     import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
     import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
+    import es.upm.emse.absd.team2.ontology.actions.TownHallRequest;
     import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
     import jade.content.ContentElement;
     import jade.content.lang.Codec;
@@ -45,7 +47,8 @@
     
     
     import static es.upm.emse.absd.Utils.ANSI_YELLOW;
-    
+    import static es.upm.emse.absd.team2.Team2Utils.getBuildingCost;
+
     @Log
     public class MapManager extends Agent {
 

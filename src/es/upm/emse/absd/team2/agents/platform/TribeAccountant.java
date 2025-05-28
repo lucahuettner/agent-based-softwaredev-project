@@ -556,19 +556,29 @@ public class TribeAccountant extends Agent {
                     }
 
                     synchronized (resources) {
-                        if (hasEnoughResources(resources, cost)) {
-                            resources.setGold(resources.getGold() - cost.getOrDefault("gold", 0));
-                            resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
-                            resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
+                        if (msg.getConversationId().equals("freeze-resources")) {
+                            if (hasEnoughResources(resources, cost)) {
+                                resources.setGold(resources.getGold() - cost.getOrDefault("gold", 0));
+                                resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
+                                resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
 
                             log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
                             informTribeControllerResourceChanged(tribeNumber);
+                            } else {
+                                log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
+                                ACLMessage reply = msg.createReply();
+                                reply.setPerformative(ACLMessage.FAILURE);
+                                reply.setContent("INSUFFICIENT_RESOURCES");
+                                send(reply);
+                                log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
+                            }
                         } else {
-                            log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
-                            ACLMessage reply = msg.createReply();
-                            reply.setPerformative(ACLMessage.FAILURE);
-                            reply.setContent("INSUFFICIENT_RESOURCES");
-                            send(reply);
+                            // Refund
+                            resources.setGold(resources.getGold() + cost.getOrDefault("gold", 0));
+                            resources.setWood(resources.getWood() + cost.getOrDefault("wood", 0));
+                            resources.setStone(resources.getStone() + cost.getOrDefault("stone", 0));
+
+                            log.info(LOG_PREFIX + "Resources refunded for failed unit creation by " + tribe);
                         }
                     }
 

@@ -166,7 +166,7 @@ public class Main {
         } else if (args[0].equals("-b") || args[0].equals("-build")) {
             //loadTribeDemoAgents();
             //loadTribe0Agents();
-            //loadTribe1Agents();
+            loadTribe1Agents();
             //loadTribe2Agents();
             //loadTribe3Agents();
             //loadTribe4Agents();

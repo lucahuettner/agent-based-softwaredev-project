@@ -8,6 +8,6 @@ import lombok.Data;
 @Data
 public class TownHallRequest extends Action {
     private AID unit;
+    private String tribeName;
     private Coordinate position;
-
 }

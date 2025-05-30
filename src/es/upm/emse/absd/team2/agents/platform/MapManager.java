@@ -4,6 +4,9 @@ import es.upm.emse.absd.UIHelper;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.DistributeMap;
+import es.upm.emse.absd.ontology.actions.InformNewBuilding;
+import es.upm.emse.absd.ontology.concepts.Building;
+import es.upm.emse.absd.ontology.concepts.Cell;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.HexGrid;
@@ -40,6 +43,7 @@ import java.io.File;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.*;
 
 
 import static es.upm.emse.absd.Utils.ANSI_YELLOW;
@@ -64,6 +68,10 @@ public class MapManager extends Agent {
         private final Map<AID, Coordinate> unitCoordinates = new HashMap<>();
         //tracking cell of each tribe
         private final Map<String, Set<String>> tribeExploredCells = new HashMap<>();
+
+        //TODO (Leon)
+        // I think this would have to be changed to Map<Coordinate, String> as a tribe controller
+        // can have more than one town hall in different locations
         private final Map<String, Coordinate> tribeTownHallLocations = new HashMap<>();
         private final Map<String, Set<String>> tribeReservedCells = new HashMap<>();
 
@@ -94,6 +102,12 @@ public class MapManager extends Agent {
                     this::onPhaseChanged
             );
 
+            /**
+             TODO (Luca)
+             using this mt, requests from {@link HandleRequestsFromUnitController#checkConditionsForCreation(Coordinate, AID, ACLMessage)} (ACLMessage)}
+             get caught here
+             *
+             */
             MessageTemplate moveRequestTemplate = MessageTemplate.and(
                     MessageTemplate.MatchOntology(ontologyTeam2.getName()),
                     MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
@@ -844,6 +858,7 @@ public class MapManager extends Agent {
                 log.severe(LOG_PREFIX + "Failed to inform " + tribeController + " about new building: " + e.getMessage());
             }
         }
+
     private class HandleTownHallRequest extends CyclicBehaviour {
 
         private final MapManager mapManager;
@@ -862,13 +877,26 @@ public class MapManager extends Agent {
                 try {
                     ce = getContentManager().extractContent(msg);
 
+                    ACLMessage reply = msg.createReply();
+                    reply.setOntology(ontologyTeam2.getName());
+                    reply.setLanguage(codec.getName());
+                    reply.setConversationId("town-hall-request-reply");
+
                     if (ce instanceof Action act && act.getAction() instanceof TownHallRequest townHallRequest) {
                         int x = townHallRequest.getPosition().getXValue();
                         int y = townHallRequest.getPosition().getYValue();
 
-                        //TODO check if townhall exists in this cell and if it belongs to this tribe/unit
+                        //TODO(Tom) check if townhall exists in this cell and if it belongs to this tribe/unit
+                        var tribeTownHalls = mapManager.tribeTownHallLocations.get(townHallRequest);
 
-                        //TODO check if town hall has enough resources for unit creation
+                        if (tribeTownHalls != null && (tribeTownHalls.getYValue() == y && tribeTownHalls.getXValue() == x)) {
+                            reply.setPerformative(ACLMessage.AGREE);
+                        }
+                        else {
+                            reply.setPerformative(ACLMessage.FAILURE);
+                        }
+
+                        send(reply);
                     }
                 } catch (Exception e) {
                     e.printStackTrace();

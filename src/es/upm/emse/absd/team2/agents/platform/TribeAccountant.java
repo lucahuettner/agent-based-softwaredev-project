@@ -7,6 +7,7 @@ import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.actions.InformInitialResources;
 import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.Team2Utils;
+import es.upm.emse.absd.team2.agents.platform.behaviours.TribeAccountant.HandleResourceInformationBehaviour;
 import es.upm.emse.absd.team2.agents.platform.behaviours.resourcemanager.ResourceExtractionReport;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.InformConstructionComplete;
@@ -34,6 +35,7 @@ import static es.upm.emse.absd.team2.Team2Utils.extractTribeNumber;
 
 @Log
 public class TribeAccountant extends Agent {
+    @Getter
     private static final String LOG_PREFIX = ANSI_PURPLE + "TribeAccountant: ";
 
     @Getter
@@ -56,6 +58,7 @@ public class TribeAccountant extends Agent {
 
     private int costUnitGold;
 
+    @Getter
     private Map<Integer, TribeResources> tribeResourcesMap = new HashMap<>();
 
     @Override
@@ -93,6 +96,7 @@ public class TribeAccountant extends Agent {
         addBehaviour(new HandleFreezeUnitResourcesBehaviour());
         addBehaviour(new HandleConfirmUnitPaymentBehaviour());
         addBehaviour(new HandleConstructionInformBehaviour());
+        addBehaviour(new HandleResourceInformationBehaviour(this));
     }
 
     private void registerInYellowPages() {
@@ -102,6 +106,12 @@ public class TribeAccountant extends Agent {
         } else {
             log.severe("Failed to register Tribe Accountant service in Yellow Pages.");
         }
+    }
+
+    private boolean hasEnoughResources(TribeResources resources, Map<String, Integer> cost) {
+        return resources.getGold() >= cost.getOrDefault("gold", 0)
+                && resources.getWood() >= cost.getOrDefault("wood", 0)
+                && resources.getStone() >= cost.getOrDefault("stone", 0);
     }
 
     private void createTribeRecord(int tribeNumber) {
@@ -400,6 +410,7 @@ public class TribeAccountant extends Agent {
         return cost;
     }
 
+
     private class HandleFreezeOrReleaseBehaviour extends CyclicBehaviour {
         @Override
         public void action() {
@@ -471,16 +482,15 @@ public class TribeAccountant extends Agent {
         }
     }
 
-    private boolean hasEnoughResources(TribeResources resources, Map<String, Integer> cost) {
-        return resources.getGold() >= cost.getOrDefault("gold", 0)
-                && resources.getWood() >= cost.getOrDefault("wood", 0)
-                && resources.getStone() >= cost.getOrDefault("stone", 0);
-    }
 
     private Map<String, Integer> getUnitCost() {
         Map<String, Integer> cost = new HashMap<>();
         cost.put("gold", costUnitGold);
         return cost;
+    }
+
+    public boolean enoughResourcesForUnitCreation(TribeResources resources) {
+        return (resources.gold >= costUnitGold);
     }
 
     private class HandleFreezeUnitResourcesBehaviour extends CyclicBehaviour {

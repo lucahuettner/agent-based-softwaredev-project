@@ -186,7 +186,12 @@ public class UnitController extends Agent {
             getContentManager().fillContent(request, new Action(unitManager, createUnit));
 
             //Add behavior to send the request and handle the response
+
+            send(request);
+            log.info(LOG_PREFIX + "sending unit creation request");
+
             addBehaviour(new RequestUnitCreationBehaviour(this, request, LOG_PREFIX));
+
 
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to send building request: " + e.getMessage());

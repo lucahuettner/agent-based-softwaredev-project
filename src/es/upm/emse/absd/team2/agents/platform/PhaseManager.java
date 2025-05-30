@@ -84,6 +84,9 @@ public class PhaseManager extends Agent {
             public boolean register(SubscriptionResponder.Subscription s) {
                 log.info(LOG_PREFIX + "Subscriber registered: " + s.getMessage().getSender().getLocalName());
                 subscribers.add(s);
+                ACLMessage reply = s.getMessage().createReply();
+                reply.setPerformative(ACLMessage.AGREE);
+                send(reply);
                 return true;
             }
 

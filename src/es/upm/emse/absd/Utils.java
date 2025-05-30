@@ -68,6 +68,9 @@ public final class Utils {
     private static int cidCnt = 0;
     private static String cidBase;
 
+    public static final String MOVE = "MOVE";
+    public static final String COLLECT = "COLLECT";
+
     private static final String CONFIG_FILE = "game-config.properties";
     private static Properties properties = new Properties();
 

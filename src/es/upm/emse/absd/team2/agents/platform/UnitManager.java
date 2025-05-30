@@ -323,7 +323,12 @@ public class UnitManager extends Agent {
                         "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.AgUnitController",
                         new Object[]{unitName}
                 );
-                case '1','2' -> getContainerController().createNewAgent(
+                case '1' -> getContainerController().createNewAgent(
+                            agentName,
+                            "es.upm.emse.absd.team" + unitNumber + ".tribe.UnitController", // full class name
+                            new Object[]{unitName}
+                    );
+                case '2' -> getContainerController().createNewAgent(
                             agentName,
                             "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.UnitController", // full class name
                             new Object[]{unitName}

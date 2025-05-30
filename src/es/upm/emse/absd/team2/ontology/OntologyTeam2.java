@@ -55,6 +55,8 @@ public class OntologyTeam2 extends Ontology {
 
     public static final String TOWN_HALL_REQUEST = "TownHallRequest";
 
+    public static final String REQUEST_TRIBE_RESOURCE_AMOUNT = "RequestTribeResourceAmount";
+
     private OntologyTeam2() {
         // Extend the base ontology
         super(ONTOLOGY_NAME, BasicOntology.getInstance());
@@ -113,6 +115,12 @@ public class OntologyTeam2 extends Ontology {
             townHallRequestSchema.add(
                     POSITION,
                     coordinateSchema,
+                    ObjectSchema.MANDATORY
+            );
+
+            townHallRequestSchema.add(
+                    TRIBE_NAME,
+                    (TermSchema) getSchema(BasicOntology.STRING),
                     ObjectSchema.MANDATORY
             );
 
@@ -191,6 +199,17 @@ public class OntologyTeam2 extends Ontology {
             );
             informConstructionCompleteSchema.add(
                     BUILDING_TYPE,
+                    (TermSchema) getSchema(BasicOntology.STRING),
+                    ObjectSchema.MANDATORY
+            );
+
+
+            //Tribe Resource Amount Request
+            AgentActionSchema requestTribeResourceAmountSchema = new AgentActionSchema(REQUEST_TRIBE_RESOURCE_AMOUNT);
+            add(requestTribeResourceAmountSchema, RequestTribeResourceAmount.class);
+
+            requestTribeResourceAmountSchema.add(
+                    TRIBE_NAME,
                     (TermSchema) getSchema(BasicOntology.STRING),
                     ObjectSchema.MANDATORY
             );

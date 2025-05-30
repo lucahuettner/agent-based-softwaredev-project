@@ -13,17 +13,23 @@ import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import es.upm.emse.absd.team2.agents.platform.behaviours.MovementTimerBehaviour;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestBuilding;
+import es.upm.emse.absd.team2.ontology.actions.RequestTribeResourceAmount;
 import es.upm.emse.absd.team2.ontology.actions.ResourceRequest;
 import es.upm.emse.absd.team2.ontology.actions.TownHallRequest;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
+import jade.content.onto.OntologyException;
 import jade.content.onto.basic.Action;
 import jade.core.AID;
+import jade.core.behaviours.Behaviour;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
+
+import java.util.Map;
+import java.util.Optional;
 
 import static jade.lang.acl.MessageTemplate.MatchPerformative;
 
@@ -87,44 +93,76 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         AID unitAID = msg.getSender();
         Coordinate position = unitManager.getUnitPosition(unitAID);
 
+        String conversationId = "unit-creation-manager-reply";
+
         // Blocked?
         if (unitManager.isUnitBlocked(unitAID)) {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
             refuse.setContent("Unit is currently blocked.");
             log.info(LOG_PREFIX + "Refused move from " + unitAID.getLocalName());
 
+            refuse.setConversationId(conversationId);
             unitManager.send(refuse);
             return;
         }
 
         //ask map manager whether cell has a town hall
         try {
-            boolean conditionsMet = true;
-            var mapManager = unitManager.getMapManagerAID();
-
-            ACLMessage townHallMsg = new ACLMessage(ACLMessage.REQUEST);
-            townHallMsg.addReceiver(mapManager);
-            townHallMsg.setOntology(ontologyTeam2.getName());
-
-            TownHallRequest townHallRequest = new TownHallRequest();
-            townHallRequest.setUnit(unitAID);
-            townHallRequest.setPosition(position);
-
-            //TODO get position of current unit
-            townHallRequest.setUnit(unitManager.getAID());
-
-            townHallMsg.setLanguage(codec.getName());
-            townHallMsg.setConversationId("town-hall-request");
-            unitManager.getContentManager().fillContent(townHallMsg, new Action(mapManager, townHallRequest));
-
-            unitManager.send(townHallMsg);
+            checkConditionsForCreation(position, unitAID, msg);
 
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
 
-        reply = createReply(msg, ACLMessage.AGREE);
-        unitManager.send(reply);
+    private boolean checkConditionsForCreation(Coordinate position, AID unitAID, ACLMessage rootMsg) throws OntologyException, Codec.CodecException {
+        var mapManager = unitManager.getMapManagerAID();
+        var tribeAccountant = unitManager.getTribeAccountantAID();
+
+        unitManager.addBehaviour(new HandleParallelUnitConditions(unitManager, unitAID, rootMsg));
+
+        ACLMessage townHallMsg = new ACLMessage(ACLMessage.REQUEST);
+        townHallMsg.addReceiver(mapManager);
+        townHallMsg.setOntology(ontologyTeam2.getName());
+
+        TownHallRequest townHallRequest = new TownHallRequest();
+        townHallRequest.setUnit(unitAID);
+        townHallRequest.setPosition(position);
+
+        Optional<String> keyContainingAID = unitManager.getTribeUnits().entrySet().stream()
+                .filter(entry -> entry.getValue().contains(unitAID)) // Checks if the list contains the AID
+                .map(Map.Entry::getKey)
+                .findFirst();
+
+        String tribeName = "";
+
+        if (keyContainingAID.isPresent()) {
+            tribeName = keyContainingAID.get();
+            townHallRequest.setTribeName(tribeName);
+        } else {
+            log.warning(LOG_PREFIX + "Could not find corresponding tribe to unit: " + unitAID.getLocalName());
+        }
+
+        //TODO get position of current unit
+        townHallRequest.setUnit(unitManager.getAID());
+        townHallMsg.setLanguage(codec.getName());
+        townHallMsg.setConversationId("town-hall-request");
+        unitManager.getContentManager().fillContent(townHallMsg, new Action(mapManager, townHallRequest));
+
+        unitManager.send(townHallMsg);
+
+        // request to tribe accountant
+        ACLMessage resourceRequest = new ACLMessage(ACLMessage.REQUEST);
+        resourceRequest.setOntology(ontologyTeam2.getName());
+        resourceRequest.setLanguage(codec.getName());
+        resourceRequest.addReceiver(Utils.searchDF(myAgent, Utils.TRIBE_ACCOUNTANT)[0]);
+        resourceRequest.setConversationId("tribe-resource-amount-request");
+        RequestTribeResourceAmount requestTribeResourceAmount = new RequestTribeResourceAmount();
+        requestTribeResourceAmount.setTribeName(tribeName);
+        unitManager.getContentManager().fillContent(resourceRequest, new Action(tribeAccountant, requestTribeResourceAmount));
+        unitManager.send(resourceRequest);
+
+        return true;
     }
 
     private void handleConstructBuilding(ConstructBuilding constructBuilding, ACLMessage msg) {

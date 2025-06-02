@@ -203,7 +203,6 @@ public class UnitManager extends Agent {
 
                     if (tribeControllerAID != null) {
                         //log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
-                        createUnits(tribeName, tribeControllerAID, coordinate);
                         addBehaviour(
                                 new UnitCreationTimerBehaviour(
                                         UnitManager.this,

@@ -237,10 +237,17 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         if(unitManager.isUnitBlocked(msg.getSender())) {
             //REFUSE
             responseToUnitController.setPerformative(ACLMessage.REFUSE);
+            responseToUnitController.setContent("Unit is currently blocked.");
+            responseToUnitController.setOntology(ontologyWOA.getName());
+
+            responseToUnitController.setLanguage(codec.getName());
+            responseToUnitController.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
+
+            unitManager.send(responseToUnitController);
+
         } else {
             unitManager.blockUnit(msg.getSender());
             responseToUnitController.setPerformative(ACLMessage.AGREE);
-
 
             // Send ResourceRequest instead of AllocateUnit --> also includes unitName
             ResourceRequest resourceRequest = new ResourceRequest();
@@ -298,35 +305,33 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
 
             if (reply != null) {
                 try {
+
+                    ACLMessage notifyUnit = new ACLMessage();
+                    notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
+                    notifyUnit.setLanguage(codec.getName());
+                    notifyUnit.setOntology(ontologyWOA.getName());
+                    notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
+
                     if (reply.getPerformative() == ACLMessage.INFORM) {
-                        // Erfolgreiche Ressourcensammlung
+                        // successful resource collection
                         log.info(LOG_PREFIX + "Resource extraction successful for unit: " + resourceRequest.getUnit().getLocalName());
 
                         //Unblocking the unit
                         unitManager.unblockUnit(resourceRequest.getUnit());
+                        notifyUnit.setPerformative(ACLMessage.INFORM);
 
-                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.INFORM);
-                        notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
-                        notifyUnit.setLanguage(codec.getName());
-                        notifyUnit.setOntology(ontologyWOA.getName());
-                        notifyUnit.setConversationId("resource-collection-result");
                         unitManager.send(notifyUnit);
 
                     } else if (reply.getPerformative() == ACLMessage.REFUSE) {
-                        // Ressourcensammlung fehlgeschlagen
+                        // failed resource collection
                         log.warning(LOG_PREFIX + "Resource extraction failed for unit: " + resourceRequest.getUnit().getLocalName());
 
                         //Unblocking the unit
                         unitManager.unblockUnit(resourceRequest.getUnit());
 
-                        ACLMessage notifyUnit = new ACLMessage(ACLMessage.REFUSE);
-                        notifyUnit.addReceiver(resourceRequest.getUnit());
-                        notifyUnit.setLanguage(codec.getName());
-                        notifyUnit.setOntology(ontologyWOA.getName());
-                        notifyUnit.setConversationId("resource-collection-result");
+                        notifyUnit.setPerformative(ACLMessage.REFUSE);
 
                         unitManager.send(notifyUnit);
-
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Error handling Resource Manager reply: " + e.getMessage());

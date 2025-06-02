@@ -266,6 +266,16 @@ public class ResourceManager extends Agent {
                                 });
                             }
                         }
+                        else if (resourceInformation != null && resourceInformation.getResourceType().equals("Ground")) {
+                            //TODO (Tom) is FAILURE correct here?
+                            ACLMessage refuse = new ACLMessage(ACLMessage.FAILURE);
+                            refuse.addReceiver(unitManager);
+                            refuse.setLanguage(codec.getName());
+                            refuse.setOntology(ontologyTeam2.getName());
+                            refuse.setConversationId("forward-resource-request-to-rm");
+
+                            send(refuse);
+                        }
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Error processing resource request: " + e.getMessage());

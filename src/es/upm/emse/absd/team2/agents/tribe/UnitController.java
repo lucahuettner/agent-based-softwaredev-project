@@ -52,6 +52,7 @@ public class UnitController extends Agent {
         getContentManager().registerOntology(OntologyWOA.getInstance());
 
         registerInYellowPages(tribeName);
+        addBehaviour(new HandleResourceExploitationResponse());
 
         SequentialBehaviour seq = new SequentialBehaviour(this);
         seq.addSubBehaviour(new HandleAllocationMessages(this));
@@ -260,7 +261,7 @@ public class UnitController extends Agent {
                 send(msg);
                 log.info(LOG_PREFIX + "Request Resource Collection");
 
-                addBehaviour(new HandleResourceExploitationResponse());
+
             } catch (Exception e) {
                 log.severe(LOG_PREFIX + "Failed to collection request message to UnitManager" + ": " + e.getMessage());
             }
@@ -280,13 +281,16 @@ public class UnitController extends Agent {
 
             if (msg != null) {
                 if (msg.getPerformative() == ACLMessage.INFORM) {
-                    log.info(LOG_PREFIX + "Resource extraction completed. Unit is unblocked.");
-
+                    log.info(LOG_PREFIX + "RESOURCE EXTRACTION completed. Unit is unblocked.");
                     // TODO: Trigger next action here (e.g., sendMoveRequest, decide next target, etc.)
-                } else if (msg.getPerformative() == ACLMessage.REFUSE) {
-                    log.warning(LOG_PREFIX + "Resource extraction failed. Handling fallback...");
 
+                } else if (msg.getPerformative() == ACLMessage.REFUSE) {
+                    log.warning(LOG_PREFIX + "RESOURCE EXTRACTION refused. Handling fallback...");
                     // Optionally, retry or change strategy
+                } else if (msg.getPerformative() == ACLMessage.FAILURE) {
+                    log.warning(LOG_PREFIX + "RESOURCE EXTRACTION failed. Reason: " + msg.getContent());
+                } else if (msg.getPerformative() == ACLMessage.NOT_UNDERSTOOD) {
+                    log.warning(LOG_PREFIX + "RESOURCE EXTRACTION request not understood: " + msg.getContent());
                 }
             } else {
                 block();

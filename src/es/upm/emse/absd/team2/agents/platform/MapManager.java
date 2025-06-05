@@ -75,6 +75,9 @@
         // can have more than one town hall in different locations
         private final Map<String, Coordinate> tribeTownHallLocations = new HashMap<>();
         private final Map<String, Set<String>> tribeReservedCells = new HashMap<>();
+        private final Map<String, Coordinate> cityTownHallLocations = new HashMap<>();
+        private final Map<String, Integer> tribeCityCounters = new HashMap<>();
+
 
 
         @Override
@@ -565,7 +568,6 @@
                                 // Register the Town Hall location for the tribe
                                 key = x + "_" + y;
                                 hex.setUnderConstruction(true);
-                                tribeTownHallLocations.put(tribeName, target);
                             }
                         } else if (Building.BuildingTypes.STORE.equalsIgnoreCase(buildingType)) {
                             valid = canBuildStore(target, tribeName);
@@ -616,26 +618,30 @@
             if (hex == null || !hex.isPlainGround() || hex.hasBuilding() || hex.isUnderConstruction()) {
                 return false;
             }
-
-            if (tribeTownHallLocations.containsKey(tribeName)) {
-                log.info(LOG_PREFIX + "Tribe " + tribeName + " already has a Town Hall.");
-                return false;
-            }
+            String neighboringCity = null;
 
             for (int dir = 1; dir <= 6; dir++) {
                 Direction direction = new Direction();
                 direction.setDir(dir);
                 Coordinate neighborCoord = mainMap.getNeighbor(coord, direction);
                 HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
-                if (neighborHex != null &&
-                        (neighborHex.getCityName() == null || !neighborHex.getCityName().equals(tribeName)) &&
+
+                if (neighborHex == null) continue;
+                if ((neighborHex.getCityName() != null && !neighborHex.getCityName().startsWith(tribeName)) &&
                         (neighborHex.hasBuilding() || neighborHex.isUnderConstruction())) {
-                    // Neighbor belongs to different tribe (or no city name) and has a building or under construction -> fail
-                    log.info(LOG_PREFIX + "Town Hall cell violates adjacency conditions");
+                    log.info(LOG_PREFIX + "Adjacent to a city of another tribe – invalid.");
                     return false;
+                }
+                if (neighborHex.getCityName() != null && neighborHex.getCityName().startsWith(tribeName)) {
+                    neighboringCity = neighborHex.getCityName();
+                    if (neighboringCity != null && cityTownHallLocations.containsKey(neighboringCity)) {
+                        log.info(LOG_PREFIX + "City " + neighboringCity + " already has a Town Hall.");
+                        return false;
+                    }
                 }
 
             }
+
 
             return tryReserveCell(coord, tribeName);
         }
@@ -666,6 +672,7 @@
             // 2. That city is own tribe's city
             if (neighboringCities.size() != 1 || !neighboringCities.contains(tribeName)) {
                 log.info(LOG_PREFIX + "Store cell violates adjacency conditions");
+                //does neighboringCities have to be resetted here?
                 return false;
             }
 
@@ -729,7 +736,15 @@
                             hex.setBuilding(true);
                             hex.setUnderConstruction(false); // Just in case
                             hex.setBuildingType(buildingType);
-                            hex.setCityName(tribeName);
+                            String cityName = determineCityName(x, y, tribeName);
+                            hex.setCityName(cityName);
+
+                            if (Building.BuildingTypes.TOWN_HALL.equals(buildingType)) {
+                                Coordinate targetTH = new Coordinate();
+                                targetTH.setXValue(x);
+                                targetTH.setYValue(y);
+                                cityTownHallLocations.put(cityName, targetTH);
+                            }
 
                             // Remove reservation after building placement
                             for (Set<String> reserved : tribeReservedCells.values()) {
@@ -787,6 +802,27 @@
             }
         }
 
+        private String determineCityName(int x, int y, String tribeName) {
+            Coordinate coord = new Coordinate();
+            coord.setXValue(x);
+            coord.setYValue(y);
+            for (int dir = 1; dir <= 6; dir++) {
+                Direction direction = new Direction();
+                direction.setDir(dir);
+                Coordinate neighborCoord = mainMap.getNeighbor(coord, direction);
+                HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
+
+                if (neighborHex != null && neighborHex.getCityName() != null && neighborHex.getCityName().startsWith(tribeName)) {
+                    return neighborHex.getCityName(); // Join existing city
+                }
+            }
+
+            // No neighboring city: this is a new city
+            int count = tribeCityCounters.getOrDefault(tribeName, 0) + 1;
+            tribeCityCounters.put(tribeName, count);
+            return tribeName + "_City" + count;
+        }
+
 
 
         private class HandleReleaseReservation extends CyclicBehaviour {
@@ -822,6 +858,10 @@
                             HexGrid.Hex hex = mainMap.getHex(x, y);
                             if (hex != null) {
                                 hex.setUnderConstruction(false);
+                                if (!hex.hasBuilding()) {
+                                    hex.setBuildingType(null);
+                                    hex.setCityName(null); // Only clear if not already part of a city
+                                }
                             } else {
                                 log.warning(LOG_PREFIX + "No hex found at [" + x + "," + y + "] while releasing reservation");
                             }

@@ -52,7 +52,7 @@ public class UnitCreationTimerBehaviour extends WakerBehaviour {
             handleUnitCreationFailure();
         } else {
             // Game is ongoing, proceed with unit creation
-            unitManager.createUnits(tribeName, tribeControllerAID, baseLocation); // You may want to create a variant to create only ONE unit!
+            unitManager.createUnit(tribeName, tribeControllerAID, baseLocation, false); // You may want to create a variant to create only ONE unit!
             sendSuccessReply();
         }
     }

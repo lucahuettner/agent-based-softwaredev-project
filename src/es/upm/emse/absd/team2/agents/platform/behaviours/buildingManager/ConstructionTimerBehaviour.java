@@ -10,14 +10,9 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import es.upm.emse.absd.team2.ontology.actions.RequestBuilding;
 import jade.content.ContentElement;
-import jade.content.onto.basic.Action;
-import jade.core.Agent;
 import jade.core.behaviours.WakerBehaviour;
 import jade.lang.acl.ACLMessage;
 import lombok.extern.java.Log;
-
-import java.util.HashSet;
-import java.util.Set;
 
 @Log
 public class ConstructionTimerBehaviour extends WakerBehaviour {
@@ -53,7 +48,7 @@ public class ConstructionTimerBehaviour extends WakerBehaviour {
                 ACLMessage freezeMsg = new ACLMessage(ACLMessage.REQUEST);
                 freezeMsg.setConversationId("freeze-resources");
                 freezeMsg.setContent(tribeName + ":" + building.getType());
-                freezeMsg.addReceiver(Utils.searchDF(myAgent, Utils.TRIBE_ACCOUNTANT)[0]);
+                freezeMsg.addReceiver(buildingManager.getTribeAccountantAID());
                 myAgent.send(freezeMsg);
                 log.info(LOG_PREFIX + "Sent resource freeze request for " + tribeName);
             }

@@ -83,6 +83,35 @@ public class Main {
         }
     }
 
+    private static void loadTribe3Agents() {
+        // now set the profiles to start the containers
+        ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_3);
+        cc = rt.createAgentContainer(agentContainerProfile);
+
+        try {
+            cc.createNewAgent("Tribe3Controller", es.upm.emse.absd.team3.agents.tribe.AgTribeController.class.getName(), new Object[]{"0"}).start();
+        } catch (StaleProxyException e) {
+            System.err.println("Error creating agents from tribe 3!!!");
+            e.printStackTrace();
+            System.exit(1);
+        }
+    }
+    private static void loadTribe1Agents() {
+        // now set the profiles to start the containers
+        ProfileImpl agentContainerProfile = new ProfileImpl(null, 1200, null);
+        agentContainerProfile.setParameter(Profile.CONTAINER_NAME, TRIBE_3);
+        cc = rt.createAgentContainer(agentContainerProfile);
+
+        try {
+            cc.createNewAgent("Tribe1Controller", es.upm.emse.absd.team1.tribe.TribeControllerAgent.class.getName(), new Object[]{"0"}).start();
+        } catch (StaleProxyException e) {
+            System.err.println("Error creating agents from tribe 3!!!");
+            e.printStackTrace();
+            System.exit(1);
+        }
+    }
+
     /*
     private static void loadTribeNAgents() {
         // now set the profiles to start the containers
@@ -135,9 +164,9 @@ public class Main {
         if (args[0].equals("-d") || args[0].equals("-debug")) {
             loadMyTribeAgents();
         } else if (args[0].equals("-b") || args[0].equals("-build")) {
-            loadTribeDemoAgents();
+            //loadTribeDemoAgents();
             //loadTribe0Agents();
-            //loadTribe1Agents();
+            loadTribe1Agents();
             //loadTribe2Agents();
             //loadTribe3Agents();
             //loadTribe4Agents();

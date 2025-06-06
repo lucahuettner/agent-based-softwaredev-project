@@ -10,6 +10,7 @@
     import es.upm.emse.absd.ontology.concepts.Coordinate;
     import es.upm.emse.absd.ontology.concepts.Direction;
     import es.upm.emse.absd.team2.HexGrid;
+    import es.upm.emse.absd.team2.Team2Utils;
     import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.ResourceCost;
     import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
     import es.upm.emse.absd.team2.agents.tribe.TribeController;
@@ -49,7 +50,7 @@
     import static es.upm.emse.absd.Utils.ANSI_YELLOW;
     import static es.upm.emse.absd.team2.Team2Utils.getBuildingCost;
 
-    @Log
+@Log
     public class MapManager extends Agent {
 
         private static final String LOG_PREFIX = ANSI_YELLOW + "MapManager: ";
@@ -126,18 +127,18 @@
             currentPhase = newPhase;
             log.info(LOG_PREFIX + "New phase received in onPhaseChanged: " + newPhase);
 
-        switch (newPhase) {
-            case 1:
-                log.info(LOG_PREFIX + "Match phase started.");
-                informGUIofUnitCreation();
-                break;
-            case 2:
-                log.info(LOG_PREFIX + "Results phase started.");
-                break;
-            default:
-                log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
+            switch (newPhase) {
+                case 1:
+                    log.info(LOG_PREFIX + "Match phase started.");
+                    informGUIofUnitCreation();
+                    break;
+                case 2:
+                    log.info(LOG_PREFIX + "Results phase started.");
+                    break;
+                default:
+                    log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
+            }
         }
-    }
 
         //iterate over unit coordinates and inform GUI
         private void informGUIofUnitCreation() {
@@ -258,20 +259,21 @@
                         if (ce instanceof Action act &&
                                 act.getAction() instanceof InformRegistration info) {
 
-                            AID tribeAID = info.getTribeAID();
-                            log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
-                            int tribeNumber = Character.getNumericValue(tribeAID.getLocalName().charAt(5));
-                            HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
-                            registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
+                        AID tribeAID = info.getTribeAID();
+                        log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
+                        int tribeNumber = Team2Utils.extractTribeNumber(tribeAID.getLocalName());
+                        HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
+                        log.info(LOG_PREFIX + "initialPosition: " + initialPosition + "tribeNumber " + tribeNumber);
+                        registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
                     }
-                } else {
-                    block();
+                } catch (Exception e) {
+                    e.printStackTrace();
                 }
+            } else {
+                block();
             }
         }
+    }
 
         private class HandleLocationRequest extends CyclicBehaviour {
 
@@ -288,9 +290,10 @@
                         if (ce instanceof Action act &&
                                 act.getAction() instanceof RequestUnitDimensions request) {
 
-                            Coordinate dim = new Coordinate();
-                            dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
-                            dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
+                        Coordinate dim = new Coordinate();
+                        log.info(LOG_PREFIX + "TribeName:" + request.getTribeName() + registeredTribes);
+                        dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
+                        dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
 
                             ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
 

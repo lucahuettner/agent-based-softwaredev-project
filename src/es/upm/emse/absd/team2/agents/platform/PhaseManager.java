@@ -69,7 +69,6 @@ public class PhaseManager extends Agent {
             }
             public void onStart() {
                 super.onStart();
-                UIHelper.startGame(Utils.getConfigProperty("map_file"), List.of("test", "player2"));
                 log.info(LOG_PREFIX + "Match phase started.");
             }
         });

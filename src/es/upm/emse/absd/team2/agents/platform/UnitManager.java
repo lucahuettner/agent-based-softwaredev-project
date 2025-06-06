@@ -8,6 +8,7 @@ import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleRequestsFromUnitController;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
+import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
 import es.upm.emse.absd.team2.ontology.actions.TribeLocation;
 import jade.content.ContentElement;
@@ -153,19 +154,20 @@ public class UnitManager extends Agent {
             }
 
             try {
-                String content = msg.getContent();
-                String[] parts = content.split(",");
-                String tribeName = parts[0].split(":")[1].trim();
-                log.info(LOG_PREFIX + "New tribe: " + tribeName);
-                String tribeControllerName = parts[1].split(":")[1].trim();
-                AID tribeControllerAID = new AID(tribeControllerName, AID.ISLOCALNAME);
+                ContentElement ce = getContentManager().extractContent(msg);
+                if (ce instanceof Action act &&
+                        act.getAction() instanceof InformRegistration info) {
 
-                pendingTribes.put(tribeName, tribeControllerAID);
-                log.info(LOG_PREFIX + "Received new tribe: " + tribeName);
+                    AID tribeAID = info.getTribeAID();
+                    String tribeName = tribeAID.getLocalName();
 
-                requestInitialLocation(tribeName, tribeControllerAID);
+                    pendingTribes.put(tribeName, tribeAID);
+                    log.info(LOG_PREFIX + "Received new tribe registration: " + tribeName);
+                    requestInitialLocation(tribeName);
+                }
             } catch (Exception e) {
                 log.severe(LOG_PREFIX + "Failed to handle tribe registration: " + e.getMessage());
+                e.printStackTrace();
             }
         }
     }
@@ -435,7 +437,7 @@ public class UnitManager extends Agent {
         }
     }
 
-    private void requestInitialLocation(String tribeName, AID tribeControllerAID) {
+    private void requestInitialLocation(String tribeName) {
         AID[] mapManagers = Utils.searchDF(this, Utils.MAP_MANAGER);
 
         if (mapManagers.length > 0) {
@@ -448,7 +450,7 @@ public class UnitManager extends Agent {
             request.addReceiver(mapManager);
             request.setOntology(ontologyTeam2.getName());
             request.setLanguage(codec.getName());
-            request.setConversationId("request-initial-dimensions");
+            request.setConversationId("request-initial-location");
 
             try {
                 getContentManager().fillContent(request,new Action(mapManager, dimensionRequest));

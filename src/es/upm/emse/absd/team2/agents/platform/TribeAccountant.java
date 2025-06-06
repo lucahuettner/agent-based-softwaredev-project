@@ -175,9 +175,10 @@ public class TribeAccountant extends Agent {
                         AID tribeAID = info.getTribeAID();
                         int tribeNumber = extractTribeNumber(tribeAID.getLocalName());
                         log.info(LOG_PREFIX + "received tribe registration: " + tribeAID.getLocalName());
+
                         createTribeRecord(tribeNumber);
                         tribeAIDMap.put(tribeNumber, tribeAID);
-                        sendResourcesToTribeController(tribeAID);
+                        sendInitialResourcesToTribeController(tribeAID);
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -188,14 +189,12 @@ public class TribeAccountant extends Agent {
         }
     }
 
-    private void sendResourcesToTribeController(AID tribeControllerAID) {
-        log.info("Preparing to send resources to " + tribeControllerAID.getLocalName() + "...");
+    private void sendInitialResourcesToTribeController(AID tribeControllerAID) {
 
         ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
         msg.addReceiver(tribeControllerAID);  // Use the AID passed as a parameter
         msg.setLanguage(codec.getName());
         msg.setOntology(OntologyWOA.ONTOLOGY_NAME);  // Use ontologyWOA constant
-        msg.setConversationId(Utils.INITIAL_RESOURCES_INFORM);
 
         // Create ontologyWOA objects
         Gold gold = new Gold();
@@ -223,9 +222,9 @@ public class TribeAccountant extends Agent {
             getContentManager().fillContent(msg, actionWrapper);  // Wrap with the correct action instance
 
             send(msg);
-            log.info("Sent initial resources to " + tribeControllerAID.getLocalName());
+            log.info(LOG_PREFIX + "Sent initial resources to " + tribeControllerAID.getLocalName());
         } catch (Codec.CodecException | OntologyException e) {
-            log.severe("Failed to encode message: " + e.getMessage());
+            log.severe(LOG_PREFIX + "Failed to encode message: " + e.getMessage());
         }
     }
 

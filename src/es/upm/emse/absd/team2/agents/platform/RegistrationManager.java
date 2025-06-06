@@ -33,6 +33,8 @@ public class RegistrationManager extends Agent {
     private final Ontology ontologyTeam2 = OntologyTeam2.getInstance();
 
     private int currentPhase = 0;
+
+    // Maps tribe names to their AIDs
     private final Map<String, AID> registeredTribes = new HashMap<>();
 
     @Override

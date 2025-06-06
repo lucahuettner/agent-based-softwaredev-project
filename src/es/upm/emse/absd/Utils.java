@@ -51,6 +51,9 @@ public final class Utils {
     public static final String RESOURCE_MANAGER = "resourceManager";
     public static final String MAP_MANAGER = "mapManager";
 
+    public static final String UNIT_CONTROLLER = "unitController";
+    public static final String TRIBE_CONTROLLER = "tribeController";
+
     //Conversation IDs for shared communication
     public static final String REVEAL_CELL_INFORM = "revealCellInform";
     public static final String COLLECT_RESOURCE_REQUEST = "collectResourceRequest";
@@ -64,6 +67,9 @@ public final class Utils {
 
     private static int cidCnt = 0;
     private static String cidBase;
+
+    public static final String MOVE = "MOVE";
+    public static final String COLLECT = "COLLECT";
 
     private static final String CONFIG_FILE = "game-config.properties";
     private static Properties properties = new Properties();

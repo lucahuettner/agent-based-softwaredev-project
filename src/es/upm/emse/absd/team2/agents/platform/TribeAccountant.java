@@ -464,7 +464,7 @@ public class TribeAccountant extends Agent {
                 try {
                     String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller:HOUSE"
                     if (parts.length != 2) {
-                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        log.warning(LOG_PREFIX + "FreezeOrRelease: Invalid message content: " + msg.getContent());
                         return;
                     }
 
@@ -546,7 +546,7 @@ public class TribeAccountant extends Agent {
                 try {
                     String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller"
                     if (parts.length != 1) {
-                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        log.warning(LOG_PREFIX + "FreezeUnitResources: Invalid message content: " + msg.getContent());
                         return;
                     }
 
@@ -611,7 +611,7 @@ public class TribeAccountant extends Agent {
                 try {
                     String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller:UnitController_Tribe2Controller_unit2"
                     if (parts.length != 2) {
-                        log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
+                        log.warning(LOG_PREFIX + "ConfirmUnitPayment: Invalid message content: " + msg.getContent());
                         return;
                     }
 

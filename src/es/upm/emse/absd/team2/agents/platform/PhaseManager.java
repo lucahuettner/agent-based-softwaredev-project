@@ -77,13 +77,16 @@ public class PhaseManager extends Agent {
         // Add the sequence to the agent
         addBehaviour(phaseSequence);
 
-        MessageTemplate template = MessageTemplate.MatchProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
+        MessageTemplate template = MessageTemplate.MatchPerformative(ACLMessage.SUBSCRIBE);
         addBehaviour(new SubscriptionResponder(this, template, new SubscriptionResponder.SubscriptionManager() {
 
             @Override
             public boolean register(SubscriptionResponder.Subscription s) {
                 log.info(LOG_PREFIX + "Subscriber registered: " + s.getMessage().getSender().getLocalName());
                 subscribers.add(s);
+                ACLMessage reply = s.getMessage().createReply();
+                reply.setPerformative(ACLMessage.AGREE);
+                send(reply);
                 return true;
             }
 

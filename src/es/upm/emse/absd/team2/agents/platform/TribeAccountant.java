@@ -545,7 +545,7 @@ public class TribeAccountant extends Agent {
             if (msg != null) {
                 try {
                     String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller"
-                    if (parts.length != 1) {
+                    if (parts.length != 2) {
                         log.warning(LOG_PREFIX + "Invalid message content: " + msg.getContent());
                         return;
                     }

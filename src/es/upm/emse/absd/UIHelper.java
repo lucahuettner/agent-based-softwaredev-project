@@ -76,8 +76,12 @@ public class UIHelper {
         ObjectNode unitNode = mapper.createObjectNode();
         unitNode.put("player_id", tribeId);
         unitNode.put("agent_id", unitId);
-        unitNode.put("x", x);
-        unitNode.put("y", y);
+
+        ObjectNode tileNode = mapper.createObjectNode();
+        tileNode.put("x", x);
+        tileNode.put("y", y);
+
+        unitNode.set("tile", tileNode);
 
         try {
             String json = mapper.writeValueAsString(unitNode);

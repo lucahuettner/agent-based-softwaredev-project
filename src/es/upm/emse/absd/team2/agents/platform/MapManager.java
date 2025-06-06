@@ -217,6 +217,8 @@
                             position.path("x").asInt(),
                             position.path("y").asInt()
                     );
+                } else {
+                    log.severe(LOG_PREFIX + "Tribe Number not in map file: " + tribeNumber);
                 }
             } catch (IOException e) {
                 e.printStackTrace();
@@ -291,7 +293,7 @@
                         Coordinate dim = new Coordinate();
                         String tribeName = request.getTribeName();
                         int tribeNumber = Team2Utils.extractTribeNumber(tribeName);
-                        log.info(LOG_PREFIX + "TribeName:" + tribeName + registeredTribes);
+                        log.info(LOG_PREFIX + "TribeName:" + tribeName + " registered tribes: " + registeredTribes);
                         dim.setXValue(registeredTribes.get(tribeNumber).getPosition().getRow());
                         dim.setYValue(registeredTribes.get(tribeNumber).getPosition().getCol());
 

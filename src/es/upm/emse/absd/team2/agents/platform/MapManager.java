@@ -217,6 +217,8 @@
                             position.path("x").asInt(),
                             position.path("y").asInt()
                     );
+                } else {
+                    log.severe(LOG_PREFIX + "Tribe Number not in map file: " + tribeNumber);
                 }
             } catch (IOException e) {
                 e.printStackTrace();
@@ -279,7 +281,7 @@
             public void action() {
                 MessageTemplate mt = MessageTemplate.and(
                         MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
-                        MessageTemplate.MatchConversationId("request-initial-dimensions")
+                        MessageTemplate.MatchConversationId("request-initial-location")
                 );
                 ACLMessage msg = receive(mt);
                 if (msg != null) {
@@ -291,7 +293,7 @@
                         Coordinate dim = new Coordinate();
                         String tribeName = request.getTribeName();
                         int tribeNumber = Team2Utils.extractTribeNumber(tribeName);
-                        log.info(LOG_PREFIX + "TribeName:" + tribeName + registeredTribes);
+                        log.info(LOG_PREFIX + "TribeName:" + tribeName + " registered tribes: " + registeredTribes);
                         dim.setXValue(registeredTribes.get(tribeNumber).getPosition().getRow());
                         dim.setYValue(registeredTribes.get(tribeNumber).getPosition().getCol());
 
@@ -309,7 +311,7 @@
                             getContentManager().fillContent(reply, new Action(msg.getSender(), location));
 
                             send(reply);
-                            log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");
+                            log.info(LOG_PREFIX + "Sent initial Position of " + tribeName + " to UnitManager");
                         }
                     } catch (Exception e) {
                         e.printStackTrace();

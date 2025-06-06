@@ -1,18 +1,13 @@
 package es.upm.emse.absd.team2.agents.tribe;
 
-import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.actions.InformInitialResources;
-import es.upm.emse.absd.ontology.actions.InformNewBuilding;
 import es.upm.emse.absd.ontology.actions.Register;
 import es.upm.emse.absd.ontology.concepts.*;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.tribecontroller.HandleInformsBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
-import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
-import jade.content.onto.OntologyException;
 import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
@@ -34,8 +29,6 @@ public class TribeController extends Agent {
     private int currentPhase = 0;
     private Coordinate position;
 
-    AID tribeAccountant;
-
     @Override
     protected void setup() {
         tribeName = this.getLocalName();
@@ -55,14 +48,6 @@ public class TribeController extends Agent {
         // Register itself at the RegistrationManager
         AID regManager = sendRegisterRequest();
         addBehaviour(new ReceiveRegistrationResponse(regManager));
-
-        AID[] accountants = searchDF(this, TRIBE_ACCOUNTANT);
-        if (accountants != null && accountants.length > 0) {
-            tribeAccountant = accountants[0];
-            log.info(LOG_PREFIX + "TribeAccountant found: " + tribeAccountant.getLocalName());
-        } else {
-            log.warning(LOG_PREFIX + "No TribeAccountant found in Yellow Pages.");
-        }
 
         addBehaviour(new HandleInformsBehaviour(this, LOG_PREFIX, ontologyWOA));
 
@@ -84,9 +69,11 @@ public class TribeController extends Agent {
                 break;
             case 2:
                 log.info(LOG_PREFIX + "Results phase started.");
+                doDelete();
                 break;
             default:
                 log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
+                doDelete();
         }
     }
 
@@ -120,7 +107,7 @@ public class TribeController extends Agent {
 
 
     private class ReceiveRegistrationResponse extends CyclicBehaviour {
-        AID regManager = null;
+        AID regManager;
 
         public ReceiveRegistrationResponse(AID regManager) {
             this.regManager = regManager;

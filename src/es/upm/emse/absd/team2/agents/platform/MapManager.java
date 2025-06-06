@@ -279,7 +279,7 @@
             public void action() {
                 MessageTemplate mt = MessageTemplate.and(
                         MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
-                        MessageTemplate.MatchConversationId("request-initial-dimensions")
+                        MessageTemplate.MatchConversationId("request-initial-location")
                 );
                 ACLMessage msg = receive(mt);
                 if (msg != null) {
@@ -309,7 +309,7 @@
                             getContentManager().fillContent(reply, new Action(msg.getSender(), location));
 
                             send(reply);
-                            log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");
+                            log.info(LOG_PREFIX + "Sent initial Position of " + tribeName + " to UnitManager");
                         }
                     } catch (Exception e) {
                         e.printStackTrace();

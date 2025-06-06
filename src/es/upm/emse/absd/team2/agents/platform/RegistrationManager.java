@@ -142,9 +142,10 @@ public class RegistrationManager extends Agent {
                     inform.setContent("Tribe " + tribeName + " successfully registered.");
                     send(inform);
                     log.info(LOG_PREFIX + "Tribe " + tribeName + " successfully registered.");
+
                     sendInformToAccountant(tribeAID);
                     sendInformToMapManager(tribeAID);
-                    sendInformToUnitManager(tribeName, tribeAID);
+                    sendInformToUnitManager(tribeAID);
 
                 } catch (Exception e) {
                     ACLMessage notUnderstood = msg.createReply();
@@ -162,21 +163,28 @@ public class RegistrationManager extends Agent {
         return currentPhase == 0;
     }
 
-    private void sendInformToUnitManager(String tribeName, AID tribeAID) {
+    private void sendInformToUnitManager(AID tribeAID) {
         AID[] unitManagers = Utils.searchDF(this, UNIT_MANAGER);
 
         if (unitManagers != null && unitManagers.length > 0) {
             AID unitManager = unitManagers[0]; // Take the first found
 
+            InformRegistration informAction = new InformRegistration();
+            informAction.setTribeAID(tribeAID);
+
             ACLMessage msg = new ACLMessage(ACLMessage.INFORM);
             msg.addReceiver(unitManager);
+            msg.setOntology(ontologyTeam2.getName());
+            msg.setLanguage(codec.getName());
             msg.setConversationId("new-tribe-registration");
 
-            // Send tribe name and AID in plain text format (e.g., separated by comma)
-            msg.setContent("TribeName:" + tribeName + ",AID:" + tribeAID.getName());
-
-            send(msg);
-            log.info(LOG_PREFIX + "informed UnitManager about new tribe: " + tribeName);
+            try {
+                getContentManager().fillContent(msg, new Action(unitManager, informAction));
+                send(msg);
+                log.info(LOG_PREFIX + "informed TribeAccountant about new tribe " + tribeAID.getLocalName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         } else {
             log.severe(LOG_PREFIX + " could not find any UnitManager");
         }

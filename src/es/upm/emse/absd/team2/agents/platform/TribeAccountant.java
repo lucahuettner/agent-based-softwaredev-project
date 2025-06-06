@@ -251,7 +251,7 @@ public class TribeAccountant extends Agent {
 
                         //TODO check if this how and where number of units of a tribe shall be stored
                         tribeResourcesMap.get(tribeNumber).getUnits().add(unitId);
-                        log.info(LOG_PREFIX + "received tribe registration: " + unitId.getLocalName());
+                        log.info(LOG_PREFIX + "received unit creation: " + unitId.getLocalName());
                     }
                 } catch (Exception e) {
                     e.printStackTrace();

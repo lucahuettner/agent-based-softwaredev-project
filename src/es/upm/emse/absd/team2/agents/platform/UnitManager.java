@@ -5,9 +5,7 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleRequestsFromUnitController;
-import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.UnitCreationTimerBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import es.upm.emse.absd.team2.ontology.actions.RequestUnitDimensions;
@@ -198,23 +196,9 @@ public class UnitManager extends Agent {
                     String tribeName = tribeLocation.getTribeName();
                     AID tribeControllerAID = pendingTribes.get(tribeName);
 
-                    int durationUnitCreation = Integer.parseInt(Utils.getConfigProperty("duration_unit_creation"));
-                    long durationUnitCreationMs = Team2Utils.convertToMs(durationUnitCreation);
-
                     if (tribeControllerAID != null) {
                         //log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
-                        createUnits(tribeName, tribeControllerAID, coordinate);
-                        addBehaviour(
-                                new UnitCreationTimerBehaviour(
-                                        UnitManager.this,
-                                        durationUnitCreationMs, // timeout in ms
-                                        LOG_PREFIX,
-                                        null, // or pass the original ACLMessage if you want replies
-                                        tribeName,
-                                        tribeControllerAID,
-                                        coordinate
-                                )
-                        );
+                        createInitialUnits(tribeName, tribeControllerAID, coordinate);
                         pendingTribes.remove(tribeName);
                     } else {
                         log.warning(LOG_PREFIX + "No matching tribe found for initial location: " + tribeName);
@@ -225,98 +209,101 @@ public class UnitManager extends Agent {
             }
         }
     }
-
-    public void createUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
-
-            for (int i = 1; i <= 3; i++) {
-                String unitName = tribeName + "_unit" + i;
-                AID unitAID = new AID("UnitController_" + unitName, AID.ISLOCALNAME);
-
-                AssignNewUnit assignNewUnit = new AssignNewUnit();
-                assignNewUnit.setUnitID(unitAID);
-
-                // Store in tribeUnits map
-                tribeUnits.computeIfAbsent(tribeName, k -> new ArrayList<>()).add(unitAID);
-
-
-                //TODO set base location ?
-                ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
-                informMsg.addReceiver(tribeControllerAID);
-                informMsg.setLanguage(codec.getName());
-                informMsg.setOntology(ontologyWOA.getName());
-
-                try {
-                    getContentManager().fillContent(informMsg, new Action(tribeControllerAID, assignNewUnit));
-                    send(informMsg);
-                    log.info(LOG_PREFIX + "Created and assigned unit " + unitName + " to tribe " + tribeName);
-                } catch (Exception e) {
-                    log.severe(LOG_PREFIX + "Failed to inform tribe of new unit: " + e.getMessage());
-                }
-
-                informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
-
-                // Set the initial position of the unit
-                setUnitPosition(unitAID, baseLocation);
-
-                // Inform the UnitController about the new unit and allocate initial position
-                informMapManagerNewUnitCreated(unitAID, baseLocation);
-                createUnitControllerForTribe(unitName);
-                sendAllocateUnitToUnitController(unitName, unitAID, baseLocation);
-
-                freezeResourcesForNewUnit(tribeName, unitAID);
-
-                // Send a confirmation message to finalize the payment
-                confirmPaymentForNewUnit(tribeName, unitAID);
-            }
+    private void createInitialUnits(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
+        log.info(LOG_PREFIX + "Creating initial units for tribe: " + tribeName + " at location: " + baseLocation);
+        // Create the specified number of units
+        for (int i = 1; i <= 3; i++) {
+            createUnit(tribeName, tribeControllerAID, baseLocation, true);
+        }
     }
 
-        private void freezeResourcesForNewUnit(String tribeName, AID unitAID) {
-            AID[] accountants = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
+    public void createUnit(String tribeName, AID tribeControllerAID, Coordinate baseLocation, boolean isInitialUnit) {
+        int unitNumber = tribeUnits.getOrDefault(tribeName, new ArrayList<>()).size() + 1;
+        String unitName = tribeName + "_unit" + unitNumber;
+        AID unitAID = new AID("UnitController_" + unitName, AID.ISLOCALNAME);
 
-            if (accountants != null && accountants.length > 0) {
-                AID tribeAccountant = accountants[0];
+        AssignNewUnit assignNewUnit = new AssignNewUnit();
+        assignNewUnit.setUnitID(unitAID);
 
-                ACLMessage requestMsg = new ACLMessage(ACLMessage.REQUEST);
-                requestMsg.addReceiver(tribeAccountant);
-                requestMsg.setLanguage(codec.getName());
-                requestMsg.setOntology(ontologyTeam2.getName());
-                requestMsg.setConversationId("freeze-unit-resources");
+        // Store in tribeUnits map
+        tribeUnits.computeIfAbsent(tribeName, k -> new ArrayList<>()).add(unitAID);
 
-                String content = tribeName + ":" + unitAID.getLocalName();
-                requestMsg.setContent(content);
+        ACLMessage informMsg = new ACLMessage(ACLMessage.INFORM);
+        informMsg.addReceiver(tribeControllerAID);
+        informMsg.setLanguage(codec.getName());
+        informMsg.setOntology(ontologyWOA.getName());
 
-                send(requestMsg);
-                log.info(LOG_PREFIX + "Requested to freeze resources for new unit: " + unitAID.getLocalName());
+        try {
+            getContentManager().fillContent(informMsg, new Action(tribeControllerAID, assignNewUnit));
+            send(informMsg);
+            log.info(LOG_PREFIX + "Created and assigned unit " + unitName + " to tribe " + tribeName);
+        } catch (Exception e) {
+            log.severe(LOG_PREFIX + "Failed to inform tribe of new unit: " + e.getMessage());
+        }
+
+        informTribeAccountantNewUnitCreated(tribeName, assignNewUnit);
+
+        // Set the initial position of the unit
+        setUnitPosition(unitAID, baseLocation);
+
+        // Inform the UnitController about the new unit and allocate initial position
+        informMapManagerNewUnitCreated(unitAID, baseLocation);
+        createUnitControllerForTribe(unitName);
+        sendAllocateUnitToUnitController(unitName, unitAID, baseLocation);
+
+        if (isInitialUnit) {
+            //TODO move to the right place (probably in UnitCreationTimerBehaviour)
+            freezeResourcesForNewUnit(tribeName, unitAID);
+            // Send a confirmation message to finalize the payment
+            confirmPaymentForNewUnit(tribeName, unitAID);
             }
         }
 
-        private void confirmPaymentForNewUnit(String tribeName, AID unitAID) {
-            AID[] accountants = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
+    private void freezeResourcesForNewUnit(String tribeName, AID unitAID) {
+        AID[] accountants = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
 
-            if (accountants != null && accountants.length > 0) {
-                AID tribeAccountant = accountants[0];
+        if (accountants != null && accountants.length > 0) {
+            AID tribeAccountant = accountants[0];
 
-                ACLMessage confirmMsg = new ACLMessage(ACLMessage.INFORM);
-                confirmMsg.addReceiver(tribeAccountant);
-                confirmMsg.setLanguage(codec.getName());
-                confirmMsg.setOntology(ontologyTeam2.getName());
-                confirmMsg.setConversationId("confirm-unit-payment");
+            ACLMessage requestMsg = new ACLMessage(ACLMessage.REQUEST);
+            requestMsg.addReceiver(tribeAccountant);
+            requestMsg.setLanguage(codec.getName());
+            requestMsg.setOntology(ontologyTeam2.getName());
+            requestMsg.setConversationId("freeze-unit-resources");
 
-                String content = tribeName + ":" + unitAID.getLocalName();
-                confirmMsg.setContent(content);
+            String content = tribeName + ":" + unitAID.getLocalName();
+            requestMsg.setContent(content);
 
-                send(confirmMsg);
-                log.info(LOG_PREFIX + "Confirmed payment for new unit: " + unitAID.getLocalName());
-            }
+            send(requestMsg);
+            log.info(LOG_PREFIX + "Requested to freeze resources for new unit: " + unitAID.getLocalName());
         }
+    }
+
+    private void confirmPaymentForNewUnit(String tribeName, AID unitAID) {
+        AID[] accountants = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
+
+        if (accountants != null && accountants.length > 0) {
+            AID tribeAccountant = accountants[0];
+
+            ACLMessage confirmMsg = new ACLMessage(ACLMessage.INFORM);
+            confirmMsg.addReceiver(tribeAccountant);
+            confirmMsg.setLanguage(codec.getName());
+            confirmMsg.setOntology(ontologyTeam2.getName());
+            confirmMsg.setConversationId("confirm-unit-payment");
+
+            String content = tribeName + ":" + unitAID.getLocalName();
+            confirmMsg.setContent(content);
+
+            send(confirmMsg);
+            log.info(LOG_PREFIX + "Confirmed payment for new unit: " + unitAID.getLocalName());
+        }
+    }
 
 
     private void createUnitControllerForTribe(String unitName) {
         String agentName = "UnitController_" + unitName;
 
-
         char unitNumber = unitName.replaceAll("[^0-9]+", " ").charAt(1);
-        //TODO: Add switch here to use different UnitController classes depending on Tribe
         try {
 
             AgentController controller = switch (unitNumber) {

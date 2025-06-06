@@ -58,6 +58,7 @@
         private int mapHeight;
         private int mapWidth;
 
+        boolean addedTownHallLocation = false;
         // Map tribeNumber to TribeData
         private final Map<Integer, TribeData> registeredTribes = new HashMap<>();
         int currentPhase = 0;
@@ -75,6 +76,17 @@
         private final Map<String, Set<String>> tribeReservedCells = new HashMap<>();
         private final Map<String, Coordinate> cityTownHallLocations = new HashMap<>();
         private final Map<String, Integer> tribeCityCounters = new HashMap<>();
+
+
+    private static class CityNameResult {
+        public String cityName;
+        public boolean isNew;
+
+        public CityNameResult(String cityName, boolean isNew) {
+            this.cityName = cityName;
+            this.isNew = isNew;
+        }
+    }
 
 
 
@@ -534,7 +546,8 @@
             return parts.length >= 3 ? parts[1] : "UnknownTribe";
         }
 
-        private class HandleBuildRequest extends CyclicBehaviour {
+
+    private class HandleBuildRequest extends CyclicBehaviour {
             @Override
             public void action() {
                 MessageTemplate mt = MessageTemplate.MatchConversationId("check-map-simple");
@@ -545,6 +558,8 @@
                     String key = null;
                     HexGrid.Hex hex = null;
                     String tribeName = null;
+                    boolean createdNewCity = false;
+                    String cityName = null;
                     try {
                         String[] parts = msg.getContent().split(";");
                         int x = Integer.parseInt(parts[0].split("=")[1]);
@@ -571,14 +586,23 @@
                             valid = canBuildTownHall(target, tribeName);
                             if (valid) {
                                 // Register the Town Hall location for the tribe
+                                CityNameResult cityResult = determineCityName(x, y, tribeName);
+                                cityName = cityResult.cityName;
+                                createdNewCity = cityResult.isNew;
                                 key = x + "_" + y;
                                 hex.setUnderConstruction(true);
+                                hex.setCityName(cityName);
+                                addedTownHallLocation = true;
                             }
                         } else if (Building.BuildingTypes.STORE.equalsIgnoreCase(buildingType)) {
                             valid = canBuildStore(target, tribeName);
                             if (valid) {
+                                CityNameResult cityResult = determineCityName(x, y, tribeName);
+                                cityName = cityResult.cityName;
+
                                 key = x + "_" + y;
                                 hex.setUnderConstruction(true);
+                                hex.setCityName(cityName);
                             }
                         }
 
@@ -602,6 +626,17 @@
                             if (key != null) {
                                 removeReservation(key, tribeName);
                             }
+
+                            if (hex.getCityName() != null) {
+                                hex.setCityName(null);
+                            }
+                            if (createdNewCity && tribeCityCounters.containsKey(tribeName)) {
+                                int current = tribeCityCounters.get(tribeName);
+                                tribeCityCounters.put(tribeName, Math.max(0, current - 1)); // avoid 0 or negative
+                            }
+
+
+
                         }
                     }
                 } else {
@@ -675,9 +710,9 @@
 
             // 1. Exactly one neighboring city
             // 2. That city is own tribe's city
-            if (neighboringCities.size() != 1 || !neighboringCities.contains(tribeName)) {
+            if (neighboringCities.size() != 1 ||
+                    neighboringCities.stream().noneMatch(name -> name.startsWith(tribeName))) {
                 log.info(LOG_PREFIX + "Store cell violates adjacency conditions");
-                //does neighboringCities have to be resetted here?
                 return false;
             }
 
@@ -718,6 +753,8 @@
                     boolean originalUnderConstruction = false;
                     String originalBuildingType = null;
                     String originalCityName = null;
+                    String cityName = null;
+
 
                     try {
                         String[] parts = msg.getContent().split(";");
@@ -741,8 +778,8 @@
                             hex.setBuilding(true);
                             hex.setUnderConstruction(false); // Just in case
                             hex.setBuildingType(buildingType);
-                            String cityName = determineCityName(x, y, tribeName);
-                            hex.setCityName(cityName);
+                            cityName = hex.getCityName();
+
 
                             if (Building.BuildingTypes.TOWN_HALL.equals(buildingType)) {
                                 Coordinate targetTH = new Coordinate();
@@ -797,9 +834,13 @@
                             hex.setBuildingType(originalBuildingType);
                             hex.setCityName(originalCityName);
 
+                            if (addedTownHallLocation && cityName != null) {
+                                cityTownHallLocations.remove(cityName);
+                            }
                             // If reservation was removed before exception (unlikely here), consider re-adding it.
                             // But since removal happens after all sets, no re-add needed here.
                         }
+
                     }
                 } else {
                     block();
@@ -807,7 +848,7 @@
             }
         }
 
-        private String determineCityName(int x, int y, String tribeName) {
+        private CityNameResult determineCityName(int x, int y, String tribeName) {
             Coordinate coord = new Coordinate();
             coord.setXValue(x);
             coord.setYValue(y);
@@ -818,14 +859,15 @@
                 HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
 
                 if (neighborHex != null && neighborHex.getCityName() != null && neighborHex.getCityName().startsWith(tribeName)) {
-                    return neighborHex.getCityName(); // Join existing city
+                    return new CityNameResult(neighborHex.getCityName(), false); // Join existing city
+
                 }
             }
 
-            // No neighboring city: this is a new city
+            // No neighboring city: create a new one
             int count = tribeCityCounters.getOrDefault(tribeName, 0) + 1;
             tribeCityCounters.put(tribeName, count);
-            return tribeName + "_City" + count;
+            return new CityNameResult(tribeName + "_City" + count, true);
         }
 
 
@@ -864,9 +906,17 @@
                             if (hex != null) {
                                 hex.setUnderConstruction(false);
                                 if (!hex.hasBuilding()) {
+                                    if (Building.BuildingTypes.TOWN_HALL.equals(hex.getBuildingType())) {
+                                        String city = hex.getCityName();
+                                        if (city != null && cityTownHallLocations.containsKey(city)) {
+                                            cityTownHallLocations.remove(city);
+                                            log.info(LOG_PREFIX + "Removed town hall location for city " + city);
+                                        }
+                                    }
                                     hex.setBuildingType(null);
-                                    hex.setCityName(null); // Only clear if not already part of a city
+                                    hex.setCityName(null);
                                 }
+
                             } else {
                                 log.warning(LOG_PREFIX + "No hex found at [" + x + "," + y + "] while releasing reservation");
                             }

@@ -341,12 +341,16 @@ public class TribeAccountant extends Agent {
                                 log.info(LOG_PREFIX + "Updated resources for " + tribeName +
                                         ": +" + amount + " " + type);
 
-                                int playerId = Integer.parseInt(tribeName.replaceAll("[^0-9]", ""));
+                                int tribeNumber = extractTribeNumber(tribeName);
                                 AID agentAID = msg.getSender();
-                                int agentId = (agentAID != null) ? MapManager.getOrAssignUnitId(agentAID) : -1;
+                                int unitId = (agentAID != null) ? MapManager.getOrAssignUnitId(agentAID) : -1;
+                                if (unitId == -1) {
+                                    log.warning(LOG_PREFIX + "Failed to get agent ID for unit: " + agentAID.getLocalName());
+                                    continue;
+                                }
                                 String resourceName = type.toLowerCase(); // ensure it's "wood", "gold", etc.
 
-                                UIHelper.notifyResourceGain(playerId, agentId, resourceName, amount);
+                                UIHelper.notifyResourceGain(tribeNumber, unitId, resourceName, amount);
 
                             }
                         } else {

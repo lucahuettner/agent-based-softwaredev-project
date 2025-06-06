@@ -5,6 +5,7 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.AllocateUnit;
 import es.upm.emse.absd.ontology.actions.AssignNewUnit;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
+import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.HandleRequestsFromUnitController;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.UnitCreationTimerBehaviour;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
@@ -60,8 +61,6 @@ public class UnitManager extends Agent {
 
     @Getter
     private final Map<String, ACLMessage> requestMap = new HashMap<>();
-
-    int duration_unit_creation = Integer.parseInt(Utils.getConfigProperty("duration_unit_creation"));
 
 
     //TODO: Recheck if it's smarter to have e.g. a unitInfo object with all related info
@@ -159,6 +158,7 @@ public class UnitManager extends Agent {
                 String content = msg.getContent();
                 String[] parts = content.split(",");
                 String tribeName = parts[0].split(":")[1].trim();
+                log.info(LOG_PREFIX + "New tribe: " + tribeName);
                 String tribeControllerName = parts[1].split(":")[1].trim();
                 AID tribeControllerAID = new AID(tribeControllerName, AID.ISLOCALNAME);
 
@@ -198,13 +198,16 @@ public class UnitManager extends Agent {
                     String tribeName = tribeLocation.getTribeName();
                     AID tribeControllerAID = pendingTribes.get(tribeName);
 
+                    int durationUnitCreation = Integer.parseInt(Utils.getConfigProperty("duration_unit_creation"));
+                    long durationUnitCreationMs = Team2Utils.convertToMs(durationUnitCreation);
+
                     if (tribeControllerAID != null) {
                         //log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
                         createUnits(tribeName, tribeControllerAID, coordinate);
                         addBehaviour(
                                 new UnitCreationTimerBehaviour(
                                         UnitManager.this,
-                                        duration_unit_creation, // timeout in ms
+                                        durationUnitCreationMs, // timeout in ms
                                         LOG_PREFIX,
                                         null, // or pass the original ACLMessage if you want replies
                                         tribeName,
@@ -319,10 +322,15 @@ public class UnitManager extends Agent {
             AgentController controller = switch (unitNumber) {
                 case '3'-> getContainerController().createNewAgent(
                         agentName,
-                        "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.AgUnit",
+                        "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.AgUnitController",
                         new Object[]{unitName}
                 );
-                case '1','2' -> getContainerController().createNewAgent(
+                case '1' -> getContainerController().createNewAgent(
+                            agentName,
+                            "es.upm.emse.absd.team" + unitNumber + ".tribe.UnitController", // full class name
+                            new Object[]{unitName}
+                    );
+                case '2' -> getContainerController().createNewAgent(
                             agentName,
                             "es.upm.emse.absd.team" + unitNumber + ".agents.tribe.UnitController", // full class name
                             new Object[]{unitName}

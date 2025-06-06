@@ -1,26 +1,10 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager;
 
-import es.upm.emse.absd.Utils;
-import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.concepts.Building;
-import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.BuildingManager;
-import es.upm.emse.absd.team2.ontology.actions.RequestBuilding;
-import jade.content.ContentElement;
-import jade.content.onto.Ontology;
-import jade.content.onto.basic.Action;
-import jade.content.lang.sl.SLCodec;
-import jade.core.AID;
-import jade.domain.FIPAAgentManagement.NotUnderstoodException;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.proto.AchieveREResponder;
-import jade.content.lang.Codec;
-import es.upm.emse.absd.team2.ontology.OntologyTeam2;
 import lombok.extern.java.Log;
-
-import java.util.Objects;
 
 @Log
 public class HandleBuildingRequest extends AchieveREResponder {

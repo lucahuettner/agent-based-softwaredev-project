@@ -42,7 +42,7 @@ public class UIHelper {
         }
     }
 
-    public static void startGame(String mapFilePath, List<String> players) {
+    public static void startGame(String mapFilePath, List<Integer> players) {
         ObjectNode mapNode = null;
         try {
             mapNode = (ObjectNode) mapper.readTree(new File(mapFilePath));
@@ -53,7 +53,7 @@ public class UIHelper {
         ObjectNode requestBody = mapper.createObjectNode();
         ArrayNode playersArray = requestBody.putArray("players");
 
-        for (String player : players) {
+        for (Integer player : players) {
             playersArray.add(player);
         }
 

@@ -13,7 +13,6 @@
     import es.upm.emse.absd.team2.Team2Utils;
     import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.ResourceCost;
     import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
-    import es.upm.emse.absd.team2.agents.tribe.TribeController;
     import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
     import es.upm.emse.absd.team2.ontology.OntologyTeam2;
     import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
@@ -36,15 +35,12 @@
 
     import java.io.IOException;
     import java.io.Serializable;
-    import java.util.HashMap;
-    import java.util.HashSet;
-    import java.util.Map;
+    import java.util.*;
+
     import com.fasterxml.jackson.databind.JsonNode;
     import com.fasterxml.jackson.databind.ObjectMapper;
     import java.io.File;
-    import java.util.Set;
     import java.util.concurrent.atomic.AtomicInteger;
-    import java.util.stream.Collectors;
 
 
     import static es.upm.emse.absd.Utils.ANSI_YELLOW;
@@ -62,7 +58,8 @@
         private int mapHeight;
         private int mapWidth;
 
-        private Map<String, TribeData> registeredTribes = new HashMap<>();
+        // Map tribeNumber to TribeData
+        private final Map<Integer, TribeData> registeredTribes = new HashMap<>();
         int currentPhase = 0;
 
         private static final Map<AID, Integer> unitIdMap = new HashMap<>();
@@ -130,7 +127,8 @@
             switch (newPhase) {
                 case 1:
                     log.info(LOG_PREFIX + "Match phase started.");
-                    informGUIofUnitCreation();
+                    UIHelper.startGame(Utils.getConfigProperty("map_file"), new ArrayList<>(registeredTribes.keySet()));
+                    informGUIofUnitsOnGameStart();
                     break;
                 case 2:
                     log.info(LOG_PREFIX + "Results phase started.");
@@ -141,7 +139,7 @@
         }
 
         //iterate over unit coordinates and inform GUI
-        private void informGUIofUnitCreation() {
+        private void informGUIofUnitsOnGameStart() {
             for (Map.Entry<AID, Coordinate> entry : unitCoordinates.entrySet()) {
                 AID unitAID = entry.getKey();
                 Coordinate coordinate = entry.getValue();
@@ -264,7 +262,7 @@
                         int tribeNumber = Team2Utils.extractTribeNumber(tribeAID.getLocalName());
                         HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
                         log.info(LOG_PREFIX + "initialPosition: " + initialPosition + "tribeNumber " + tribeNumber);
-                        registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
+                        registeredTribes.put(tribeNumber, new TribeData(tribeAID, initialPosition));
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -291,9 +289,11 @@
                                 act.getAction() instanceof RequestUnitDimensions request) {
 
                         Coordinate dim = new Coordinate();
-                        log.info(LOG_PREFIX + "TribeName:" + request.getTribeName() + registeredTribes);
-                        dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
-                        dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
+                        String tribeName = request.getTribeName();
+                        int tribeNumber = Team2Utils.extractTribeNumber(tribeName);
+                        log.info(LOG_PREFIX + "TribeName:" + tribeName + registeredTribes);
+                        dim.setXValue(registeredTribes.get(tribeNumber).getPosition().getRow());
+                        dim.setYValue(registeredTribes.get(tribeNumber).getPosition().getCol());
 
                             ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
 
@@ -381,7 +381,7 @@
                 int unitId = getOrAssignUnitId(unitAID);   // e.g., Unit2  => 2
 
                 UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
-                log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
+                log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", UIUnitId " + unitId + " at (" + x + "," + y + ")");
                 String tribeName = "tribe" + tribeId;
                 revealCellIfUnseen(tribeName, coordinate);
             } catch (Exception e) {

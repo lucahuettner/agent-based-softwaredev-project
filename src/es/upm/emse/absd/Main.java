@@ -168,7 +168,7 @@ public class Main {
             //loadTribe0Agents();
             loadTribe1Agents();
             //loadTribe2Agents();
-            //loadTribe3Agents();
+            loadTribe3Agents();
             //loadTribe4Agents();
             //loadTribe5Agents();
             //loadTribe6Agents();

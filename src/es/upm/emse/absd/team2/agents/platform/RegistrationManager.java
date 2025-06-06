@@ -74,6 +74,8 @@ public class RegistrationManager extends Agent {
                 break;
             case 2:
                 log.info(LOG_PREFIX + "Results phase started.");
+                log.info(LOG_PREFIX + "Terminating agent as the Results phase has started.");
+                doDelete();
                 break;
             default:
                 log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
@@ -99,6 +101,7 @@ public class RegistrationManager extends Agent {
                         ACLMessage notUnderstood = msg.createReply();
                         notUnderstood.setPerformative(ACLMessage.NOT_UNDERSTOOD);
                         send(notUnderstood);
+                        log.severe(LOG_PREFIX + "Received invalid content in registration request: " + content);
                         return;
                     }
 

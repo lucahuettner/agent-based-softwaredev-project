@@ -13,7 +13,6 @@
     import es.upm.emse.absd.team2.Team2Utils;
     import es.upm.emse.absd.team2.agents.platform.behaviours.buildingManager.ResourceCost;
     import es.upm.emse.absd.team2.agents.platform.behaviours.mapmanager.HandleMoveUnitRequestBehaviour;
-    import es.upm.emse.absd.team2.agents.tribe.TribeController;
     import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
     import es.upm.emse.absd.team2.ontology.OntologyTeam2;
     import es.upm.emse.absd.team2.ontology.actions.InformRegistration;
@@ -36,15 +35,12 @@
 
     import java.io.IOException;
     import java.io.Serializable;
-    import java.util.HashMap;
-    import java.util.HashSet;
-    import java.util.Map;
+    import java.util.*;
+
     import com.fasterxml.jackson.databind.JsonNode;
     import com.fasterxml.jackson.databind.ObjectMapper;
     import java.io.File;
-    import java.util.Set;
     import java.util.concurrent.atomic.AtomicInteger;
-    import java.util.stream.Collectors;
 
 
     import static es.upm.emse.absd.Utils.ANSI_YELLOW;
@@ -62,7 +58,9 @@
         private int mapHeight;
         private int mapWidth;
 
-        private Map<String, TribeData> registeredTribes = new HashMap<>();
+        boolean addedTownHallLocation = false;
+        // Map tribeNumber to TribeData
+        private final Map<Integer, TribeData> registeredTribes = new HashMap<>();
         int currentPhase = 0;
 
         private static final Map<AID, Integer> unitIdMap = new HashMap<>();
@@ -78,6 +76,17 @@
         private final Map<String, Set<String>> tribeReservedCells = new HashMap<>();
         private final Map<String, Coordinate> cityTownHallLocations = new HashMap<>();
         private final Map<String, Integer> tribeCityCounters = new HashMap<>();
+
+
+    private static class CityNameResult {
+        public String cityName;
+        public boolean isNew;
+
+        public CityNameResult(String cityName, boolean isNew) {
+            this.cityName = cityName;
+            this.isNew = isNew;
+        }
+    }
 
 
 
@@ -130,7 +139,8 @@
             switch (newPhase) {
                 case 1:
                     log.info(LOG_PREFIX + "Match phase started.");
-                    informGUIofUnitCreation();
+                    UIHelper.startGame(Utils.getConfigProperty("map_file"), new ArrayList<>(registeredTribes.keySet()));
+                    informGUIofUnitsOnGameStart();
                     break;
                 case 2:
                     log.info(LOG_PREFIX + "Results phase started.");
@@ -141,7 +151,7 @@
         }
 
         //iterate over unit coordinates and inform GUI
-        private void informGUIofUnitCreation() {
+        private void informGUIofUnitsOnGameStart() {
             for (Map.Entry<AID, Coordinate> entry : unitCoordinates.entrySet()) {
                 AID unitAID = entry.getKey();
                 Coordinate coordinate = entry.getValue();
@@ -219,6 +229,8 @@
                             position.path("x").asInt(),
                             position.path("y").asInt()
                     );
+                } else {
+                    log.severe(LOG_PREFIX + "Tribe Number not in map file: " + tribeNumber);
                 }
             } catch (IOException e) {
                 e.printStackTrace();
@@ -264,7 +276,7 @@
                         int tribeNumber = Team2Utils.extractTribeNumber(tribeAID.getLocalName());
                         HexGrid.Hex initialPosition = getInitialTribePosition(tribeNumber);
                         log.info(LOG_PREFIX + "initialPosition: " + initialPosition + "tribeNumber " + tribeNumber);
-                        registeredTribes.put(tribeAID.getLocalName(), new TribeData(tribeAID, initialPosition));
+                        registeredTribes.put(tribeNumber, new TribeData(tribeAID, initialPosition));
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -281,7 +293,7 @@
             public void action() {
                 MessageTemplate mt = MessageTemplate.and(
                         MessageTemplate.MatchOntology(OntologyTeam2.getInstance().getName()),
-                        MessageTemplate.MatchConversationId("request-initial-dimensions")
+                        MessageTemplate.MatchConversationId("request-initial-location")
                 );
                 ACLMessage msg = receive(mt);
                 if (msg != null) {
@@ -291,9 +303,11 @@
                                 act.getAction() instanceof RequestUnitDimensions request) {
 
                         Coordinate dim = new Coordinate();
-                        log.info(LOG_PREFIX + "TribeName:" + request.getTribeName() + registeredTribes);
-                        dim.setXValue(registeredTribes.get(request.getTribeName()).getPosition().getRow());
-                        dim.setYValue(registeredTribes.get(request.getTribeName()).getPosition().getCol());
+                        String tribeName = request.getTribeName();
+                        int tribeNumber = Team2Utils.extractTribeNumber(tribeName);
+                        log.info(LOG_PREFIX + "TribeName:" + tribeName + " registered tribes: " + registeredTribes);
+                        dim.setXValue(registeredTribes.get(tribeNumber).getPosition().getRow());
+                        dim.setYValue(registeredTribes.get(tribeNumber).getPosition().getCol());
 
                             ACLMessage reply = new ACLMessage(ACLMessage.INFORM);
 
@@ -309,7 +323,7 @@
                             getContentManager().fillContent(reply, new Action(msg.getSender(), location));
 
                             send(reply);
-                            log.info(LOG_PREFIX + "Send initial Position of tribes to UnitManager");
+                            log.info(LOG_PREFIX + "Sent initial Position of " + tribeName + " to UnitManager");
                         }
                     } catch (Exception e) {
                         e.printStackTrace();
@@ -381,7 +395,7 @@
                 int unitId = getOrAssignUnitId(unitAID);   // e.g., Unit2  => 2
 
                 UIHelper.notifyUnitCreated(tribeId, unitId, x, y);
-                log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", Unit " + unitId + " at (" + x + "," + y + ")");
+                log.info(LOG_PREFIX + "GUI notified of new unit: Tribe " + tribeId + ", UIUnitId " + unitId + " at (" + x + "," + y + ")");
                 String tribeName = "tribe" + tribeId;
                 revealCellIfUnseen(tribeName, coordinate);
             } catch (Exception e) {
@@ -532,7 +546,8 @@
             return parts.length >= 3 ? parts[1] : "UnknownTribe";
         }
 
-        private class HandleBuildRequest extends CyclicBehaviour {
+
+    private class HandleBuildRequest extends CyclicBehaviour {
             @Override
             public void action() {
                 MessageTemplate mt = MessageTemplate.MatchConversationId("check-map-simple");
@@ -543,6 +558,8 @@
                     String key = null;
                     HexGrid.Hex hex = null;
                     String tribeName = null;
+                    boolean createdNewCity = false;
+                    String cityName = null;
                     try {
                         String[] parts = msg.getContent().split(";");
                         int x = Integer.parseInt(parts[0].split("=")[1]);
@@ -569,14 +586,23 @@
                             valid = canBuildTownHall(target, tribeName);
                             if (valid) {
                                 // Register the Town Hall location for the tribe
+                                CityNameResult cityResult = determineCityName(x, y, tribeName);
+                                cityName = cityResult.cityName;
+                                createdNewCity = cityResult.isNew;
                                 key = x + "_" + y;
                                 hex.setUnderConstruction(true);
+                                hex.setCityName(cityName);
+                                addedTownHallLocation = true;
                             }
                         } else if (Building.BuildingTypes.STORE.equalsIgnoreCase(buildingType)) {
                             valid = canBuildStore(target, tribeName);
                             if (valid) {
+                                CityNameResult cityResult = determineCityName(x, y, tribeName);
+                                cityName = cityResult.cityName;
+
                                 key = x + "_" + y;
                                 hex.setUnderConstruction(true);
+                                hex.setCityName(cityName);
                             }
                         }
 
@@ -600,6 +626,17 @@
                             if (key != null) {
                                 removeReservation(key, tribeName);
                             }
+
+                            if (hex.getCityName() != null) {
+                                hex.setCityName(null);
+                            }
+                            if (createdNewCity && tribeCityCounters.containsKey(tribeName)) {
+                                int current = tribeCityCounters.get(tribeName);
+                                tribeCityCounters.put(tribeName, Math.max(0, current - 1)); // avoid 0 or negative
+                            }
+
+
+
                         }
                     }
                 } else {
@@ -673,9 +710,9 @@
 
             // 1. Exactly one neighboring city
             // 2. That city is own tribe's city
-            if (neighboringCities.size() != 1 || !neighboringCities.contains(tribeName)) {
+            if (neighboringCities.size() != 1 ||
+                    neighboringCities.stream().noneMatch(name -> name.startsWith(tribeName))) {
                 log.info(LOG_PREFIX + "Store cell violates adjacency conditions");
-                //does neighboringCities have to be resetted here?
                 return false;
             }
 
@@ -716,6 +753,8 @@
                     boolean originalUnderConstruction = false;
                     String originalBuildingType = null;
                     String originalCityName = null;
+                    String cityName = null;
+
 
                     try {
                         String[] parts = msg.getContent().split(";");
@@ -739,8 +778,8 @@
                             hex.setBuilding(true);
                             hex.setUnderConstruction(false); // Just in case
                             hex.setBuildingType(buildingType);
-                            String cityName = determineCityName(x, y, tribeName);
-                            hex.setCityName(cityName);
+                            cityName = hex.getCityName();
+
 
                             if (Building.BuildingTypes.TOWN_HALL.equals(buildingType)) {
                                 Coordinate targetTH = new Coordinate();
@@ -795,9 +834,13 @@
                             hex.setBuildingType(originalBuildingType);
                             hex.setCityName(originalCityName);
 
+                            if (addedTownHallLocation && cityName != null) {
+                                cityTownHallLocations.remove(cityName);
+                            }
                             // If reservation was removed before exception (unlikely here), consider re-adding it.
                             // But since removal happens after all sets, no re-add needed here.
                         }
+
                     }
                 } else {
                     block();
@@ -805,7 +848,7 @@
             }
         }
 
-        private String determineCityName(int x, int y, String tribeName) {
+        private CityNameResult determineCityName(int x, int y, String tribeName) {
             Coordinate coord = new Coordinate();
             coord.setXValue(x);
             coord.setYValue(y);
@@ -816,14 +859,15 @@
                 HexGrid.Hex neighborHex = mainMap.getHex(neighborCoord.getXValue(), neighborCoord.getYValue());
 
                 if (neighborHex != null && neighborHex.getCityName() != null && neighborHex.getCityName().startsWith(tribeName)) {
-                    return neighborHex.getCityName(); // Join existing city
+                    return new CityNameResult(neighborHex.getCityName(), false); // Join existing city
+
                 }
             }
 
-            // No neighboring city: this is a new city
+            // No neighboring city: create a new one
             int count = tribeCityCounters.getOrDefault(tribeName, 0) + 1;
             tribeCityCounters.put(tribeName, count);
-            return tribeName + "_City" + count;
+            return new CityNameResult(tribeName + "_City" + count, true);
         }
 
 
@@ -862,9 +906,17 @@
                             if (hex != null) {
                                 hex.setUnderConstruction(false);
                                 if (!hex.hasBuilding()) {
+                                    if (Building.BuildingTypes.TOWN_HALL.equals(hex.getBuildingType())) {
+                                        String city = hex.getCityName();
+                                        if (city != null && cityTownHallLocations.containsKey(city)) {
+                                            cityTownHallLocations.remove(city);
+                                            log.info(LOG_PREFIX + "Removed town hall location for city " + city);
+                                        }
+                                    }
                                     hex.setBuildingType(null);
-                                    hex.setCityName(null); // Only clear if not already part of a city
+                                    hex.setCityName(null);
                                 }
+
                             } else {
                                 log.warning(LOG_PREFIX + "No hex found at [" + x + "," + y + "] while releasing reservation");
                             }
@@ -937,14 +989,30 @@
                         int y = townHallRequest.getPosition().getYValue();
 
                         //TODO(Tom) check if townhall exists in this cell and if it belongs to this tribe/unit
-                        var tribeTownHalls = mapManager.tribeTownHallLocations.get(townHallRequest);
 
-                        if (tribeTownHalls != null && (tribeTownHalls.getYValue() == y && tribeTownHalls.getXValue() == x)) {
-                            reply.setPerformative(ACLMessage.AGREE);
+                        HexGrid.Hex hex = mapManager.mainMap.getHex(x, y);
+                        if (hex == null) {
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            send(reply);
+                            return;
                         }
-                        else {
+
+                        String cityName = hex.getCityName();
+                        if (cityName == null || !mapManager.cityTownHallLocations.containsKey(cityName)) {
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            send(reply);
+                            return;
+                        }
+
+                        Coordinate townHallCoord = mapManager.cityTownHallLocations.get(cityName);
+
+                        // Make sure the request matches the actual Town Hall position
+                        if (townHallCoord.getXValue() == x && townHallCoord.getYValue() == y) {
+                            reply.setPerformative(ACLMessage.AGREE);
+                        } else {
                             reply.setPerformative(ACLMessage.FAILURE);
                         }
+
 
                         send(reply);
                     }

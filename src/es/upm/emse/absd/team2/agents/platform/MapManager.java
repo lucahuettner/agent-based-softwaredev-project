@@ -989,14 +989,30 @@
                         int y = townHallRequest.getPosition().getYValue();
 
                         //TODO(Tom) check if townhall exists in this cell and if it belongs to this tribe/unit
-                        var tribeTownHalls = mapManager.tribeTownHallLocations.get(townHallRequest);
 
-                        if (tribeTownHalls != null && (tribeTownHalls.getYValue() == y && tribeTownHalls.getXValue() == x)) {
-                            reply.setPerformative(ACLMessage.AGREE);
+                        HexGrid.Hex hex = mapManager.mainMap.getHex(x, y);
+                        if (hex == null) {
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            send(reply);
+                            return;
                         }
-                        else {
+
+                        String cityName = hex.getCityName();
+                        if (cityName == null || !mapManager.cityTownHallLocations.containsKey(cityName)) {
+                            reply.setPerformative(ACLMessage.FAILURE);
+                            send(reply);
+                            return;
+                        }
+
+                        Coordinate townHallCoord = mapManager.cityTownHallLocations.get(cityName);
+
+                        // Make sure the request matches the actual Town Hall position
+                        if (townHallCoord.getXValue() == x && townHallCoord.getYValue() == y) {
+                            reply.setPerformative(ACLMessage.AGREE);
+                        } else {
                             reply.setPerformative(ACLMessage.FAILURE);
                         }
+
 
                         send(reply);
                     }

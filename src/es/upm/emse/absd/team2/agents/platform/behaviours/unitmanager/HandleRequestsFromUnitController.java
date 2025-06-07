@@ -108,6 +108,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
 
         //ask map manager whether cell has a town hall
         try {
+            //TODO make this method not return true
             checkConditionsForCreation(position, unitAID, msg);
 
         } catch (Exception e) {
@@ -119,7 +120,13 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         var mapManager = unitManager.getMapManagerAID();
         var tribeAccountant = unitManager.getTribeAccountantAID();
 
-        unitManager.addBehaviour(new HandleParallelUnitConditions(unitManager, unitAID, rootMsg));
+        Optional<String> keyContainingAID = unitManager.getTribeUnits().entrySet().stream()
+                .filter(entry -> entry.getValue().contains(unitAID)) // Checks if the list contains the AID
+                .map(Map.Entry::getKey)
+                .findFirst();
+
+        unitManager.addBehaviour(new HandleParallelUnitConditions(unitManager, unitAID, rootMsg, position, keyContainingAID.orElse(null)));
+
 
         ACLMessage townHallMsg = new ACLMessage(ACLMessage.REQUEST);
         townHallMsg.addReceiver(mapManager);
@@ -129,10 +136,6 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         townHallRequest.setUnit(unitAID);
         townHallRequest.setPosition(position);
 
-        Optional<String> keyContainingAID = unitManager.getTribeUnits().entrySet().stream()
-                .filter(entry -> entry.getValue().contains(unitAID)) // Checks if the list contains the AID
-                .map(Map.Entry::getKey)
-                .findFirst();
 
         String tribeName = "";
 

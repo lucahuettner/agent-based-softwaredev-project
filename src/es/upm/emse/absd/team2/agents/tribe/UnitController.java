@@ -68,6 +68,11 @@ public class UnitController extends Agent {
                     Thread.currentThread().interrupt();
                 }
                 sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
+
+                //test for unit creation
+                if (tribeName.charAt(tribeName.length() - 1) == '2') {
+                    sendCreateUnitRequest();
+                }
                 //sendMoveRequest(1);
                 //requestResourceExploitation();
                 //sendCreateUnitRequest();

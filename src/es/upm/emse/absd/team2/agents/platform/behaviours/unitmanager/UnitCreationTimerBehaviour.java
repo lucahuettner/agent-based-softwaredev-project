@@ -46,14 +46,19 @@ public class UnitCreationTimerBehaviour extends WakerBehaviour {
     protected void onWake() {
         log.info(LOG_PREFIX + "Unit creation timer ended for tribe: " + tribeName);
 
-        if (!unitManager.isMatchOngoing()) {
+        //TODO(Tom)
+        // TEST!!
+        // negate this statement
+        if (unitManager.isMatchOngoing()) {
             // Game is over, fail unit creation
             log.warning(LOG_PREFIX + "Unit creation failed, match is over.");
             handleUnitCreationFailure();
         } else {
             // Game is ongoing, proceed with unit creation
-            unitManager.createUnit(tribeName, tribeControllerAID, baseLocation, false); // You may want to create a variant to create only ONE unit!
-            sendSuccessReply();
+            unitManager.createUnit(tribeName, tribeControllerAID, baseLocation); // You may want to create a variant to create only ONE unit!
+
+            //TODO(Tom) forward unit creation msg to UnitController
+            //sendSuccessReply();
         }
     }
 

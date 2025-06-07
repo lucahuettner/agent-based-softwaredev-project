@@ -19,12 +19,14 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.wrapper.AgentController;
 import lombok.Getter;
 import lombok.extern.java.Log;
 
+import javax.xml.crypto.dsig.spec.XPathFilterParameterSpec;
 import java.io.IOException;
 import java.util.*;
 
@@ -56,6 +58,9 @@ public class UnitManager extends Agent {
     private final Map<String, List<AID>> tribeUnits = new HashMap<>();
 
     private final Map<AID, Boolean> unitBlocked = new HashMap<>();
+
+    @Getter
+    private List<AID> tribeAIDs = new ArrayList<>();
 
     @Getter
     private final Map<String, ACLMessage> requestMap = new HashMap<>();
@@ -196,6 +201,9 @@ public class UnitManager extends Agent {
                     String tribeName = tribeLocation.getTribeName();
                     AID tribeControllerAID = pendingTribes.get(tribeName);
 
+                    //Needed afterward to create unit manually
+                    tribeAIDs.add(tribeControllerAID);
+
                     if (tribeControllerAID != null) {
                         //log.info(LOG_PREFIX + "Received location for tribe: " + tribeName + " -> (" + coordinate.getXValue() + "," + coordinate.getYValue() + ")");
                         createInitialUnits(tribeName, tribeControllerAID, coordinate);
@@ -213,11 +221,11 @@ public class UnitManager extends Agent {
         log.info(LOG_PREFIX + "Creating initial units for tribe: " + tribeName + " at location: " + baseLocation);
         // Create the specified number of units
         for (int i = 1; i <= 3; i++) {
-            createUnit(tribeName, tribeControllerAID, baseLocation, true);
+            createUnit(tribeName, tribeControllerAID, baseLocation);
         }
     }
 
-    public void createUnit(String tribeName, AID tribeControllerAID, Coordinate baseLocation, boolean isInitialUnit) {
+    public void createUnit(String tribeName, AID tribeControllerAID, Coordinate baseLocation) {
         int unitNumber = tribeUnits.getOrDefault(tribeName, new ArrayList<>()).size() + 1;
         String unitName = tribeName + "_unit" + unitNumber;
         AID unitAID = new AID("UnitController_" + unitName, AID.ISLOCALNAME);
@@ -250,17 +258,15 @@ public class UnitManager extends Agent {
         informMapManagerNewUnitCreated(unitAID, baseLocation);
         createUnitControllerForTribe(unitName);
         sendAllocateUnitToUnitController(unitName, unitAID, baseLocation);
+    }
 
-        if (isInitialUnit) {
-            //TODO move to the right place (probably in UnitCreationTimerBehaviour)
-            freezeResourcesForNewUnit(tribeName, unitAID);
-            // Send a confirmation message to finalize the payment
-            confirmPaymentForNewUnit(tribeName, unitAID);
-            }
-        }
-
-    private void freezeResourcesForNewUnit(String tribeName, AID unitAID) {
+    public void freezeResourcesForNewUnit(String tribeName, AID unitAID) {
         AID[] accountants = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
+
+        if (unitAID == null) {
+            log.info(LOG_PREFIX + "Tribe " + tribeName + " does not exist");
+            return;
+        }
 
         if (accountants != null && accountants.length > 0) {
             AID tribeAccountant = accountants[0];
@@ -279,7 +285,7 @@ public class UnitManager extends Agent {
         }
     }
 
-    private void confirmPaymentForNewUnit(String tribeName, AID unitAID) {
+    public void confirmPaymentForNewUnit(String tribeName, AID unitAID) {
         AID[] accountants = Utils.searchDF(this, Utils.TRIBE_ACCOUNTANT);
 
         if (accountants != null && accountants.length > 0) {

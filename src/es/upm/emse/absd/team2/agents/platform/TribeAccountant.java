@@ -539,13 +539,15 @@ public class TribeAccountant extends Agent {
     private class HandleFreezeUnitResourcesBehaviour extends CyclicBehaviour {
         @Override
         public void action() {
-            MessageTemplate mt = MessageTemplate.MatchConversationId("freeze-unit-resources");
+            MessageTemplate mt = MessageTemplate.or(MessageTemplate.MatchConversationId("freeze-unit-resources"),
+                    MessageTemplate.MatchConversationId("release-unit-resources"));
+
             ACLMessage msg = receive(mt);
 
             if (msg != null) {
                 try {
                     String[] parts = msg.getContent().split(":"); // Format: "Tribe2Controller"
-                    if (parts.length != 1) {
+                    if (parts.length != 2) {
                         log.warning(LOG_PREFIX + "FreezeUnitResources: Invalid message content: " + msg.getContent());
                         return;
                     }
@@ -572,18 +574,26 @@ public class TribeAccountant extends Agent {
                                 resources.setWood(resources.getWood() - cost.getOrDefault("wood", 0));
                                 resources.setStone(resources.getStone() - cost.getOrDefault("stone", 0));
 
-                            log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
-                            informTribeControllerResourceChanged(tribeNumber);
+                                log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
+                                informTribeControllerResourceChanged(tribeNumber);
+
+                                ACLMessage reply = msg.createReply();
+                                reply.setPerformative(ACLMessage.AGREE);
+                                reply.setConversationId("freeze-unit-resources-reply");
+                                reply.setContent("SUFFICIENT RESOURCES");
+                                send(reply);
                             } else {
                                 log.warning(LOG_PREFIX + "Not enough resources for unit creation by " + tribe);
                                 ACLMessage reply = msg.createReply();
+                                reply.setConversationId("freeze-unit-resources-reply");
                                 reply.setPerformative(ACLMessage.FAILURE);
                                 reply.setContent("INSUFFICIENT_RESOURCES");
                                 send(reply);
                                 log.info(LOG_PREFIX + "Resources deducted for unit creation by " + tribe);
                             }
-                        } else {
-                            // Refund
+                        }
+                        // if match phase is over and creation is not finished --> refund
+                        else if (msg.getConversationId().equals("release-unit-resources")) {
                             resources.setGold(resources.getGold() + cost.getOrDefault("gold", 0));
                             resources.setWood(resources.getWood() + cost.getOrDefault("wood", 0));
                             resources.setStone(resources.getStone() + cost.getOrDefault("stone", 0));

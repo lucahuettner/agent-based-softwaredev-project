@@ -67,16 +67,20 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         try {
             Action action = (Action) unitManager.getContentManager().extractContent(msg);
 
-            if (action.getAction() instanceof CollectResource collectResource) {
+            //TODO Replace with MOVE, BUILD, CREATE_UNIT etc
+            if (msg.getConversationId().equals(Utils.COLLECT)) {
                 handleResource(responseToUnitController, msg);
             }
-            else if (action.getAction() instanceof Move move) {
+            else if (msg.getConversationId().equals(Utils.MOVE)) {
+                Move move = (Move) action.getAction();
                 handleMove(move, msg);
-            } else if (action.getAction() instanceof ConstructBuilding constructBuilding) {
+            } else if (msg.getConversationId().equals(Utils.BUILD)) {
+                ConstructBuilding constructBuilding = (ConstructBuilding) action.getAction();
                 handleConstructBuilding(constructBuilding, msg);
-            } else if (action.getAction() instanceof CreateUnit createUnit) {
+            } else if (msg.getConversationId().equals(Utils.UNIT_CREATION)) {
                 handleUnitCreation(msg);
             }
+
 
             else {
                     log.severe(LOG_PREFIX + "Received invalid request." + msg);
@@ -97,6 +101,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         // Blocked?
         if (unitManager.isUnitBlocked(unitAID)) {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
+            refuse.setConversationId(Utils.UNIT_CREATION);
             refuse.setContent("Unit is currently blocked.");
             log.info(LOG_PREFIX + "Refused move from " + unitAID.getLocalName());
 
@@ -171,6 +176,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
 
         if (unitManager.isUnitBlocked(unitAID)) {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
+            refuse.setConversationId(Utils.BUILD);
             refuse.setContent("Unit is currently blocked.");
             log.info(LOG_PREFIX + "Refused building request from " + unitAID.getLocalName());
             unitManager.send(refuse);
@@ -187,7 +193,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
 
 
             ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-            request.setConversationId(Utils.genCID(myAgent));
+            request.setConversationId(Utils.BUILD);
             request.setLanguage(codec.getName());
             request.setOntology(ontologyTeam2.getName());
             request.addReceiver(unitManager.getBuildingManagerAID());
@@ -200,6 +206,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         }
 
         ACLMessage reply = createReply(msg, ACLMessage.AGREE);
+        reply.setConversationId(Utils.BUILD);
         unitManager.send(reply);
     }
 
@@ -214,6 +221,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
             refuse.setContent("Unit is currently blocked.");
             log.info(LOG_PREFIX + "Refused move from " + unitAID.getLocalName());
+            refuse.setConversationId(Utils.MOVE);
 
             unitManager.send(refuse);
             return;
@@ -227,6 +235,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         log.info(LOG_PREFIX + "Accepted move request from " + unitAID.getLocalName());
 
         reply = createReply(msg, ACLMessage.AGREE);
+        reply.setConversationId(Utils.MOVE);
         unitManager.send(reply);
     }
 
@@ -234,7 +243,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
     // what happens with responseToUnitController - necessary?
     private void handleResource(ACLMessage responseToUnitController, ACLMessage msg) {
         responseToUnitController.addReceiver(msg.getSender());
-
+        responseToUnitController.setConversationId(Utils.COLLECT);
         if(unitManager.isUnitBlocked(msg.getSender())) {
             //REFUSE
             responseToUnitController.setPerformative(ACLMessage.REFUSE);
@@ -310,7 +319,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
                     notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
                     notifyUnit.setLanguage(codec.getName());
                     notifyUnit.setOntology(ontologyWOA.getName());
-                    notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
+                    notifyUnit.setConversationId(Utils.COLLECT);
 
 
                     if (reply.getPerformative() == ACLMessage.INFORM) {

@@ -158,6 +158,7 @@ public class UnitController extends Agent {
             request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
+            request.setConversationId(Utils.MOVE);
             getContentManager().fillContent(request, new Action(unitManager, move));
 
             //Add behavior to send the request and handle the response
@@ -181,6 +182,7 @@ public class UnitController extends Agent {
             request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
+            request.setConversationId(Utils.BUILD);
             getContentManager().fillContent(request, new Action(unitManager, constructBuilding));
 
             //Add behavior to send the request and handle the response
@@ -202,6 +204,7 @@ public class UnitController extends Agent {
             request.addReceiver(unitManager);
             request.setOntology(ontologyWOA.getName());
             request.setLanguage(codec.getName());
+            request.setConversationId(Utils.UNIT_CREATION);
             getContentManager().fillContent(request, new Action(unitManager, createUnit));
 
             //Add behavior to send the request and handle the response
@@ -273,6 +276,7 @@ public class UnitController extends Agent {
             msg.setLanguage(codec.getName());
             msg.setOntology(ontologyWOA.getName());
             msg.addReceiver(unitManager);
+            msg.setConversationId(Utils.COLLECT);
 
             try {
                 getContentManager().fillContent(msg, new Action(unitManager, collectResource));
@@ -293,7 +297,7 @@ public class UnitController extends Agent {
         public void action() {
             ACLMessage msg = myAgent.receive(
                     MessageTemplate.and(
-                            MessageTemplate.MatchConversationId(Utils.COLLECT_RESOURCE_REQUEST),
+                            MessageTemplate.MatchConversationId(Utils.COLLECT),
                             MessageTemplate.MatchOntology(ontologyWOA.getName())
                     )
             );

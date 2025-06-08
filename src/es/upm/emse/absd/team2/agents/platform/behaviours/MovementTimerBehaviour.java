@@ -1,5 +1,6 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours;
 
+import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.Team2Utils;
@@ -69,6 +70,7 @@ public class MovementTimerBehaviour extends WakerBehaviour {
         if (!unitManager.isMatchOngoing()) {
             // Match ended — send FAILURE to controller
             ACLMessage failure = originalRequest.createReply();
+            failure.setConversationId(Utils.MOVE);
             failure.setPerformative(ACLMessage.FAILURE);
             failure.setContent("Match is over. Cannot complete movement.");
             myAgent.send(failure);

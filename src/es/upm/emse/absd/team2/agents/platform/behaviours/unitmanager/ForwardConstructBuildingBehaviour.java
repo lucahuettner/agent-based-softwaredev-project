@@ -1,5 +1,6 @@
 package es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager;
 
+import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import jade.core.AID;
 import jade.core.Agent;
@@ -35,6 +36,7 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
         log.info(LOG_PREFIX + "Building construction request completed: " + inform.getContent() + "of " + unitAID.getLocalName());
         ACLMessage reply = originalRequest.createReply();
         reply.setPerformative(ACLMessage.INFORM);
+        reply.setContent(Utils.BUILD);
         reply.setContent("Building constructed successfully.");
         myAgent.send(reply);
     }
@@ -45,6 +47,7 @@ public class ForwardConstructBuildingBehaviour extends AchieveREInitiator {
         log.warning(LOG_PREFIX + "Building construction request failed: " + failure.getContent());
         ACLMessage reply = originalRequest.createReply();
         reply.setPerformative(ACLMessage.FAILURE);
+        reply.setContent(Utils.BUILD);
         reply.setContent("Building construction failed: " + failure.getContent());
         myAgent.send(reply);
     }

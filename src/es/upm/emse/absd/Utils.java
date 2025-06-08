@@ -68,8 +68,12 @@ public final class Utils {
     private static int cidCnt = 0;
     private static String cidBase;
 
+
+    // used for UnitManager-UnitController Conversation
     public static final String MOVE = "MOVE";
     public static final String COLLECT = "COLLECT";
+    public static final String BUILD = "BUILD";
+    public static final String UNIT_CREATION = "UNIT_CREATION";
 
     private static final String CONFIG_FILE = "game-config.properties";
     private static Properties properties = new Properties();

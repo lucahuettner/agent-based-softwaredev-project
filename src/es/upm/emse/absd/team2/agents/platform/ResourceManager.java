@@ -130,7 +130,14 @@ public class ResourceManager extends Agent {
                         if (resourceInformation != null && resourceInformation.getResourceType().equals("Ground")) {
                             // Empty Cell (no resource)
                             log.info(LOG_PREFIX + "Cell at " + coordinate + " has no resource.");
-                            //TODO(Leon?): It should send a message back here
+
+                            ACLMessage refuse = new ACLMessage(ACLMessage.FAILURE);
+                            refuse.addReceiver(unitManager);
+                            refuse.setLanguage(codec.getName());
+                            refuse.setOntology(ontologyTeam2.getName());
+                            refuse.setConversationId("forward-resource-request-to-um");
+
+                            send(refuse);
                         } else if (resourceInformation != null &&
                                 (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Forest"))) {
 
@@ -174,7 +181,7 @@ public class ResourceManager extends Agent {
                                             refuse.addReceiver(unitManager);
                                             refuse.setLanguage(codec.getName());
                                             refuse.setOntology(ontologyTeam2.getName());
-                                            refuse.setConversationId("forward-resource-request-to-rm");
+                                            refuse.setConversationId("forward-resource-request-to-um");
 
                                             send(refuse);
 
@@ -201,7 +208,7 @@ public class ResourceManager extends Agent {
                                             response.addReceiver(unitManager);
                                             response.setLanguage(codec.getName());
                                             response.setOntology(ontologyTeam2.getName());
-                                            response.setConversationId("forward-resource-request-to-rm");
+                                            response.setConversationId("forward-resource-request-to-um");
 
                                             send(response);
 
@@ -268,16 +275,7 @@ public class ResourceManager extends Agent {
                                 });
                             }
                         }
-                        else if (resourceInformation != null && resourceInformation.getResourceType().equals("Ground")) {
-                            //TODO (Tom) is FAILURE correct here?
-                            ACLMessage refuse = new ACLMessage(ACLMessage.FAILURE);
-                            refuse.addReceiver(unitManager);
-                            refuse.setLanguage(codec.getName());
-                            refuse.setOntology(ontologyTeam2.getName());
-                            refuse.setConversationId("forward-resource-request-to-rm");
 
-                            send(refuse);
-                        }
                     }
                 } catch (Exception e) {
                     log.severe(LOG_PREFIX + "Error processing resource request: " + e.getMessage());

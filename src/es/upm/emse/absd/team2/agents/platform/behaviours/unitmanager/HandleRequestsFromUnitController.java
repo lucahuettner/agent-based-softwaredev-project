@@ -24,6 +24,7 @@ import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.behaviours.Behaviour;
 import jade.core.behaviours.CyclicBehaviour;
+import jade.core.behaviours.OneShotBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
@@ -289,7 +290,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         }
     }
 
-    private class HandleResourceManagerReply extends CyclicBehaviour {
+    private class HandleResourceManagerReply extends OneShotBehaviour {
 
         private ResourceRequest resourceRequest;
 
@@ -300,7 +301,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         @Override
         public void action() {
             // Nachricht empfangen
-            ACLMessage reply = unitManager.receive(MessageTemplate.MatchConversationId("forward-resource-request-to-rm"));
+            ACLMessage reply = unitManager.blockingReceive(MessageTemplate.MatchConversationId("forward-resource-request-to-um"));
 
             if (reply != null) {
                 try {
@@ -309,6 +310,8 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
                     notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
                     notifyUnit.setLanguage(codec.getName());
                     notifyUnit.setOntology(ontologyWOA.getName());
+                    notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
+
 
                     if (reply.getPerformative() == ACLMessage.INFORM) {
                         // successful resource collection
@@ -329,6 +332,11 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
 
                         notifyUnit.setPerformative(ACLMessage.REFUSE);
 
+                        unitManager.send(notifyUnit);
+                    } else if (reply.getPerformative() == ACLMessage.FAILURE) {
+                        log.warning(LOG_PREFIX + "Resource Extraction failed. Cell has no resource: " + resourceRequest.getUnit().getLocalName());
+                        unitManager.unblockUnit(resourceRequest.getUnit());
+                        notifyUnit.setPerformative(ACLMessage.FAILURE);
                         unitManager.send(notifyUnit);
                     }
                 } catch (Exception e) {

@@ -116,7 +116,7 @@ public class HandleParallelUnitConditions extends ParallelBehaviour {
 
         @Override
         public void action() {
-            MessageTemplate mt = MessageTemplate.or(MessageTemplate.MatchConversationId("freeze-unit-resources-reply"),
+            MessageTemplate mt = MessageTemplate.and(MessageTemplate.MatchConversationId("freeze-unit-resources-reply"),
                     MessageTemplate.MatchPerformative(ACLMessage.INFORM));
             ACLMessage reply = unitManager.blockingReceive(mt);
 

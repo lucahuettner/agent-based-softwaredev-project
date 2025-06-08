@@ -115,6 +115,7 @@ public class ResourceManager extends Agent {
             ACLMessage msg = receive(mt);
 
             if (msg != null) {
+                log.info(LOG_PREFIX + "Received resource response from " + msg.getSender().getLocalName());
                 try {
                     ContentElement content = getContentManager().extractContent(msg);
                     AID unitManager = msg.getSender();
@@ -126,9 +127,10 @@ public class ResourceManager extends Agent {
                         // Fetch resource info, either from map manager or cached info
                         var resourceInformation = reservedResources.getOrDefault(coordinate, askMapManagerForResourceAmount(coordinate));
 
-                        if (resourceInformation != null && resourceInformation.getResourceType().isEmpty()) {
+                        if (resourceInformation != null && resourceInformation.getResourceType().equals("Ground")) {
                             // Empty Cell (no resource)
                             log.info(LOG_PREFIX + "Cell at " + coordinate + " has no resource.");
+                            //TODO(Leon?): It should send a message back here
                         } else if (resourceInformation != null &&
                                 (resourceInformation.getResourceType().equals("Ore") || resourceInformation.getResourceType().equals("Forest"))) {
 

@@ -93,15 +93,12 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         AID unitAID = msg.getSender();
         Coordinate position = unitManager.getUnitPosition(unitAID);
 
-        String conversationId = "unit-creation-manager-reply";
-
         // Blocked?
         if (unitManager.isUnitBlocked(unitAID)) {
             ACLMessage refuse = createReply(msg, ACLMessage.REFUSE);
             refuse.setContent("Unit is currently blocked.");
             log.info(LOG_PREFIX + "Refused move from " + unitAID.getLocalName());
 
-            refuse.setConversationId(conversationId);
             unitManager.send(refuse);
             return;
         }
@@ -244,7 +241,6 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
             responseToUnitController.setOntology(ontologyWOA.getName());
 
             responseToUnitController.setLanguage(codec.getName());
-            responseToUnitController.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
 
             unitManager.send(responseToUnitController);
 
@@ -313,7 +309,6 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
                     notifyUnit.addReceiver(resourceRequest.getUnit()); // UnitController's AID
                     notifyUnit.setLanguage(codec.getName());
                     notifyUnit.setOntology(ontologyWOA.getName());
-                    notifyUnit.setConversationId(Utils.COLLECT_RESOURCE_REQUEST);
 
                     if (reply.getPerformative() == ACLMessage.INFORM) {
                         // successful resource collection

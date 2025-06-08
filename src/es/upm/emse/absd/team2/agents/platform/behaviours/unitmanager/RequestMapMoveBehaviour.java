@@ -16,43 +16,41 @@ import java.util.Map;
 @Log
 public class RequestMapMoveBehaviour extends AchieveREInitiator {
 
-    private final Map<String, ACLMessage> requestMap;
     private final Ontology ontology;
     private final Codec codec;
+    private final ACLMessage originalRequest;
     private final String LOG_PREFIX;
     private final UnitManager unitManager;
 
     public RequestMapMoveBehaviour(Agent agent,
                                    ACLMessage request,
-                                   Map<String, ACLMessage> requestMap,
+                                   ACLMessage originalRequest,
                                    Ontology ontology,
                                    Codec codec,
                                    String logPrefix
     ) {
         super(agent, request);
-        this.requestMap = requestMap;
         this.ontology = ontology;
         this.codec = codec;
         this.LOG_PREFIX = logPrefix;
         this.unitManager = (UnitManager) agent;
+        this.originalRequest = originalRequest;
     }
 
     @Override
     protected void handleInform(ACLMessage inform) {
-        String convId = inform.getConversationId();
         try {
-            ACLMessage original = requestMap.remove(convId);
 
             ContentElement ce = myAgent.getContentManager().extractContent(inform);
             if (ce instanceof Action action && action.getAction() instanceof Destination destination) {
-                log.info(LOG_PREFIX + "Received Destination for " + original.getSender().getLocalName() + " from MapManager. Forwarding to controller.");
+                log.info(LOG_PREFIX + "Received Destination for " + originalRequest.getSender().getLocalName() + " from MapManager. Forwarding to controller.");
 
                 //Save unit postition in the unit manager
-                unitManager.setUnitPosition(original.getSender(), destination.getNewDest());
+                unitManager.setUnitPosition(originalRequest.getSender(), destination.getNewDest());
 
-                ACLMessage reply = original.createReply();
+                ACLMessage reply = originalRequest.createReply();
                 reply.setPerformative(ACLMessage.INFORM);
-                myAgent.getContentManager().fillContent(reply, new Action(original.getSender(), destination));
+                myAgent.getContentManager().fillContent(reply, new Action(originalRequest.getSender(), destination));
                 myAgent.send(reply);
             } else {
                 log.warning(LOG_PREFIX + "Unexpected INFORM content.");
@@ -60,7 +58,6 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
 
         } catch (Exception e) {
             log.severe(LOG_PREFIX + "Failed to handle MapManager INFORM: " + e.getMessage());
-            log.info(LOG_PREFIX + "ConvId was: " + convId + " and requestMap was: " + requestMap);
             e.printStackTrace();
         }
     }
@@ -77,10 +74,7 @@ public class RequestMapMoveBehaviour extends AchieveREInitiator {
 
     private void handleError(ACLMessage msg, int performative, String fallbackMsg) {
         try {
-            String convId = msg.getConversationId();
-            ACLMessage original = requestMap.remove(convId);
-
-            ACLMessage errorReply = original.createReply();
+            ACLMessage errorReply = originalRequest.createReply();
             errorReply.setPerformative(performative);
             errorReply.setContent(msg.getContent() != null ? msg.getContent() : fallbackMsg);
             myAgent.send(errorReply);

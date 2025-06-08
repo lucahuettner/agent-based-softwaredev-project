@@ -221,7 +221,7 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
         // Start movement timer
         unitManager.addBehaviour(new MovementTimerBehaviour(unitManager, unitAID, position, direction, msg,
                 Team2Utils.convertToMs(Integer.parseInt(Utils.getConfigProperty("duration_movement"))),
-                LOG_PREFIX, codec, ontologyTeam2, unitManager.getRequestMap(), unitManager.getMapManagerAID()));
+                LOG_PREFIX, codec, ontologyTeam2, unitManager.getMapManagerAID()));
 
         log.info(LOG_PREFIX + "Accepted move request from " + unitAID.getLocalName());
 

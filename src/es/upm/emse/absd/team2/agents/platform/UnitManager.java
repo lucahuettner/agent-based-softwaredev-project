@@ -63,10 +63,6 @@ public class UnitManager extends Agent {
     @Getter
     private List<AID> tribeAIDs = new ArrayList<>();
 
-    @Getter
-    private final Map<String, ACLMessage> requestMap = new HashMap<>();
-
-
     //TODO: Recheck if it's smarter to have e.g. a unitInfo object with all related info
     // Maps unit AID.getLocalName() to its position
     @Getter

@@ -2,6 +2,7 @@ package es.upm.emse.absd.team2.agents.platform.behaviours;
 
 import es.upm.emse.absd.ontology.concepts.Coordinate;
 import es.upm.emse.absd.ontology.concepts.Direction;
+import es.upm.emse.absd.team2.Team2Utils;
 import es.upm.emse.absd.team2.agents.platform.UnitManager;
 import es.upm.emse.absd.team2.agents.platform.behaviours.unitmanager.RequestMapMoveBehaviour;
 import es.upm.emse.absd.team2.ontology.actions.MoveUnit;
@@ -29,7 +30,6 @@ public class MovementTimerBehaviour extends WakerBehaviour {
     private final Direction direction;
     private final Codec codec;
     private final Ontology ontology;
-    private final Map<String, ACLMessage> requestMap;
     private final AID mapManagerAID;
 
     public MovementTimerBehaviour(UnitManager agent,
@@ -41,7 +41,6 @@ public class MovementTimerBehaviour extends WakerBehaviour {
                                   String logPrefix,
                                   Codec codec,
                                   Ontology ontology,
-                                  Map<String, ACLMessage> requestMap,
                                   AID mapManagerAID
     ) {
         super(agent, moveDurationMs);
@@ -53,7 +52,6 @@ public class MovementTimerBehaviour extends WakerBehaviour {
         this.LOG_PREFIX = logPrefix;
         this.codec = codec;
         this.ontology = ontology;
-        this.requestMap = requestMap;
         this.mapManagerAID = mapManagerAID;
     }
 
@@ -92,20 +90,16 @@ public class MovementTimerBehaviour extends WakerBehaviour {
             request.setOntology(ontology.getName());
             request.setLanguage(codec.getName());
 
-            String convId = "map-move-" + UUID.randomUUID();
-            request.setConversationId(convId);
+
+            request.setConversationId(Team2Utils.FORWARD_MOVE_UNIT);
 
             unitManager.getContentManager().fillContent(request, new Action(mapManagerAID, moveUnit));
-
-            // Store the controller's request for later reply
-            requestMap.put(convId, originalRequest);
-            //log.info(LOG_PREFIX + "Conversation ID: " + convId + " for unit " + unitID.getLocalName());
 
             // Send move request to MapManager
             unitManager.addBehaviour(new RequestMapMoveBehaviour(
                     unitManager,
                     request,
-                    requestMap,
+                    originalRequest,
                     ontology,
                     codec,
                     LOG_PREFIX

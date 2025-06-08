@@ -11,6 +11,7 @@ public class Team2Utils {
     //ConversationIds
     public static final String FORWARD_CONSTRUCT_BUILDING = "forwardConstructBuilding";
     public static final String INFORM_CONSTRUCTION_COMPLETE= "informConstructionComplete";
+    public static final String FORWARD_MOVE_UNIT = "forwardMoveUnit";
 
     public static int convertToMs(int gameHours) {
         int hourLengthInSeconds = Integer.parseInt(Utils.getConfigProperty("hour_length"));

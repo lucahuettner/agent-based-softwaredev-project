@@ -117,15 +117,9 @@
                     this::onPhaseChanged
             );
 
-            /**
-             TODO (Luca)
-             using this mt, requests from {@link HandleRequestsFromUnitController#checkConditionsForCreation(Coordinate, AID, ACLMessage)} (ACLMessage)}
-             get caught here
-             *
-             */
             MessageTemplate moveRequestTemplate = MessageTemplate.and(
                     MessageTemplate.MatchOntology(ontologyTeam2.getName()),
-                    MessageTemplate.MatchPerformative(ACLMessage.REQUEST)
+                    MessageTemplate.MatchConversationId(Team2Utils.FORWARD_MOVE_UNIT)
             );
 
             addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));

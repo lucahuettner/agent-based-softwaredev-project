@@ -56,11 +56,6 @@ public class HandleParallelUnitConditions extends ParallelBehaviour {
         reply.setPerformative((mapAgreed && tribeAgreed) ? ACLMessage.AGREE : ACLMessage.FAILURE);
         reply.setConversationId(Utils.UNIT_CREATION);
 
-        // TODO(Tom) Remove this!!!
-        // TODO(Tom) test if mapAgreed and tribeAgreed are actually changed
-        mapAgreed = true;
-        tribeAgreed = true;
-
         if (mapAgreed && tribeAgreed) {
 
             String tribeName = unitAID.getLocalName().split("_")[1];

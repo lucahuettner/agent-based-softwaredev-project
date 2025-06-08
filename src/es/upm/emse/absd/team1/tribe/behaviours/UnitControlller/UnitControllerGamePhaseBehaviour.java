@@ -28,10 +28,10 @@ import static es.upm.emse.absd.Utils.*;
 public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
 
     //Conversation-ids
-    public static final String MOVE = "MOVE";
-    public static final String COLLECT = "COLLECT";
-    public static final String BUILD = "BUILD";
-    public static final String UNIT_CREATION = "UNIT_CREATION";
+    public static final String MOVE = "Move";
+    public static final String COLLECT = "CollectResource";
+    public static final String BUILD = "Build";
+    public static final String UNIT_CREATION = "UnitCreation";
 
     private final AID unitManager;
     private final UnitController unitController;
@@ -53,9 +53,9 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
     @Override
     public void action() {
         if (unitController.getPhase() == 1) {
-            requestCollectResource();
-            requestConstruction();
-            requestNewUnit();
+//            requestCollectResource();
+//            requestConstruction();
+//            requestNewUnit();
             requestUnitMovement();
         }else if(unitController.getPhase() == 2){
             unitController.doDelete();
@@ -96,7 +96,10 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                                                         MessageTemplate.MatchPerformative(ACLMessage.AGREE),
                                                         MessageTemplate.or(
                                                                 MessageTemplate.MatchPerformative(ACLMessage.NOT_UNDERSTOOD),
-                                                                MessageTemplate.MatchPerformative(ACLMessage.REFUSE)
+                                                                MessageTemplate.or(
+                                                                        MessageTemplate.MatchPerformative(ACLMessage.FAILURE),
+                                                                        MessageTemplate.MatchPerformative(ACLMessage.REFUSE)
+                                                                )
                                                         )
                                                 )
                                         )
@@ -114,6 +117,9 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                 break;
             case ACLMessage.REFUSE:
                 log.severe(ANSI_CYAN+this.getAgent().getLocalName()+": Refuse received"+ANSI_RESETGRAY);
+                break;
+            case ACLMessage.FAILURE:
+                log.severe(ANSI_CYAN + this.getAgent().getLocalName()+": Failure received"+ANSI_RESETGRAY);
                 break;
         }
     }
@@ -417,6 +423,8 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
             case ACLMessage.REFUSE:
                 log.severe(ANSI_CYAN+this.getAgent().getLocalName()+": Refuse received for creation"+ANSI_RESETGRAY);
                 break;
+            case ACLMessage.FAILURE:
+                log.severe(ANSI_CYAN + this.getAgent().getLocalName()+": FAILURE received for creation"+ANSI_RESETGRAY);
         }
     }
 

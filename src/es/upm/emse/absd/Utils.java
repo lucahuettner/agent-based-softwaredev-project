@@ -70,10 +70,10 @@ public final class Utils {
 
 
     // used for UnitManager-UnitController Conversation
-    public static final String MOVE = "MOVE";
-    public static final String COLLECT = "COLLECT";
-    public static final String BUILD = "BUILD";
-    public static final String UNIT_CREATION = "UNIT_CREATION";
+    public static final String MOVE = "Move";
+    public static final String COLLECT = "CollectResource";
+    public static final String BUILD = "Build";
+    public static final String UNIT_CREATION = "UnitCreation";
 
     private static final String CONFIG_FILE = "game-config.properties";
     private static Properties properties = new Properties();

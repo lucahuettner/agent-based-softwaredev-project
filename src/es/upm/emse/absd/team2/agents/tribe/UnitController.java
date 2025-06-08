@@ -9,6 +9,7 @@ import es.upm.emse.absd.ontology.concepts.Direction;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.MoveBehaviour;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.RequestBuildBehaviour;
 import es.upm.emse.absd.team2.agents.tribe.behaviours.RequestUnitCreationBehaviour;
+import es.upm.emse.absd.team2.agents.tribe.behaviours.unitcontroller.UnitControllerFSM;
 import es.upm.emse.absd.team2.helpers.PhaseSubscriptionHelper;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -35,6 +36,8 @@ public class UnitController extends Agent {
     private String tribeName = "Unknown";
     private AID unitManager;
     private int currentPhase = 0;
+    private volatile boolean gameStarted = false;
+    private volatile boolean isUnitFree = true;
 
     @Getter @Setter
     private Coordinate position;
@@ -53,32 +56,28 @@ public class UnitController extends Agent {
 
         registerInYellowPages(tribeName);
         addBehaviour(new HandleResourceExploitationResponse());
+        addBehaviour(new UnitControllerFSM(this));
 
-        SequentialBehaviour seq = new SequentialBehaviour(this);
-        seq.addSubBehaviour(new HandleAllocationMessages(this));
-        seq.addSubBehaviour(new OneShotBehaviour() {
-            @Override
-            public void action() {
-                try {
-                    // waiting for a random delay so the unitmanagers don't have the same message ids (time based ids)
-                    long randomDelay = (long) (Math.random() * 1000); // Random delay between 0 and 1000 ms
-                    Thread.sleep(randomDelay);
-                } catch (InterruptedException e) {
-                    log.warning(LOG_PREFIX + "Random delay interrupted: " + e.getMessage());
-                    Thread.currentThread().interrupt();
-                }
-                sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
-
-                //test for unit creation
-                if (tribeName.charAt(tribeName.length() - 1) == '2') {
-                    sendCreateUnitRequest();
-                }
-                //sendMoveRequest(1);
-                //requestResourceExploitation();
-                //sendCreateUnitRequest();
-            }
-        });
-        addBehaviour(seq);
+//        SequentialBehaviour seq = new SequentialBehaviour(this);
+//        seq.addSubBehaviour(new HandleAllocationMessages(this));
+//        seq.addSubBehaviour(new OneShotBehaviour() {
+//            @Override
+//            public void action() {
+//                try {
+//                    // waiting for a random delay so the unitmanagers don't have the same message ids (time based ids)
+//                    long randomDelay = (long) (Math.random() * 1000); // Random delay between 0 and 1000 ms
+//                    Thread.sleep(randomDelay);
+//                } catch (InterruptedException e) {
+//                    log.warning(LOG_PREFIX + "Random delay interrupted: " + e.getMessage());
+//                    Thread.currentThread().interrupt();
+//                }
+//                sendBuildRequest(Building.BuildingTypes.TOWN_HALL);
+//                //sendMoveRequest(1);
+//                //requestResourceExploitation();
+//                //sendCreateUnitRequest();
+//            }
+//        });
+//        addBehaviour(seq);
 
         unitManager = searchUnitManager();
 
@@ -93,6 +92,18 @@ public class UnitController extends Agent {
 
         log.info(LOG_PREFIX + "UnitController for tribe " + tribeName + " is ready.");
 
+    }
+
+    public void logInfo(String message) {
+        log.info(LOG_PREFIX + message);
+    }
+
+    public boolean isGameStarted() {
+        return gameStarted;
+    }
+
+    private void setGameStarted(boolean started) {
+        this.gameStarted = started;
     }
 
 
@@ -112,9 +123,11 @@ public class UnitController extends Agent {
         switch (newPhase) {
             case 1:
                 log.info(LOG_PREFIX + "Match phase started.");
+                setGameStarted(true);
                 break;
             case 2:
                 log.info(LOG_PREFIX + "Results phase started.");
+                doDelete();
                 break;
             default:
                 log.severe(LOG_PREFIX + "Unknown phase received: " + newPhase);
@@ -132,7 +145,7 @@ public class UnitController extends Agent {
         }
     }
 
-    private void sendMoveRequest(int direction) {
+    public void sendMoveRequest(int direction) {
         try {
             //Build the Move action
             Move move = new Move();
@@ -156,7 +169,7 @@ public class UnitController extends Agent {
         }
     }
 
-    private void sendBuildRequest(String buildingType) {
+    public void sendBuildRequest(String buildingType) {
         try {
             ConstructBuilding constructBuilding = new ConstructBuilding();
             Building building = new Building();
@@ -248,7 +261,7 @@ public class UnitController extends Agent {
         }
     }
 
-    private void requestResourceExploitation() {
+    public void requestResourceExploitation() {
         AID[] unitManagers = Utils.searchDF(this, Utils.UNIT_MANAGER);
 
         if (unitManagers != null && unitManagers.length > 0) {
@@ -265,6 +278,7 @@ public class UnitController extends Agent {
                 getContentManager().fillContent(msg, new Action(unitManager, collectResource));
                 send(msg);
                 log.info(LOG_PREFIX + "Request Resource Collection");
+                setUnitFree(false);
 
 
             } catch (Exception e) {
@@ -287,15 +301,16 @@ public class UnitController extends Agent {
             if (msg != null) {
                 if (msg.getPerformative() == ACLMessage.INFORM) {
                     log.info(LOG_PREFIX + "RESOURCE EXTRACTION completed. Unit is unblocked.");
-                    // TODO: Trigger next action here (e.g., sendMoveRequest, decide next target, etc.)
-
+                    setUnitFree(true);
                 } else if (msg.getPerformative() == ACLMessage.REFUSE) {
                     log.warning(LOG_PREFIX + "RESOURCE EXTRACTION refused. Handling fallback...");
-                    // Optionally, retry or change strategy
+                    setUnitFree(true);
                 } else if (msg.getPerformative() == ACLMessage.FAILURE) {
                     log.warning(LOG_PREFIX + "RESOURCE EXTRACTION failed. Reason: " + msg.getContent());
+                    setUnitFree(true);
                 } else if (msg.getPerformative() == ACLMessage.NOT_UNDERSTOOD) {
                     log.warning(LOG_PREFIX + "RESOURCE EXTRACTION request not understood: " + msg.getContent());
+                    setUnitFree(true);
                 }
             } else {
                 block();

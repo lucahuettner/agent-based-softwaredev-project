@@ -14,11 +14,11 @@ public class MoveBehaviour extends AchieveREInitiator {
     private final String LOG_PREFIX;
     private final UnitController unitController;
 
-    public MoveBehaviour(Agent a, ACLMessage request, String logPrefix) {
+    public MoveBehaviour(UnitController a, ACLMessage request, String logPrefix) {
         super(a, request);
         LOG_PREFIX = logPrefix;
-        unitController = (UnitController) a;
-
+        unitController = a;
+        unitController.setUnitFree(false);
     }
 
     @Override
@@ -29,21 +29,25 @@ public class MoveBehaviour extends AchieveREInitiator {
     @Override
     protected void handleRefuse(ACLMessage refuse) {
         log.info(LOG_PREFIX + "Move request REFUSED: unit is blocked.");
+        unitController.setUnitFree(true);
     }
 
     @Override
     protected void handleNotUnderstood(ACLMessage notUnderstood) {
         log.info(LOG_PREFIX + "Move request NOT UNDERSTOOD by UnitManager.");
+        unitController.setUnitFree(true);
     }
 
     @Override
     protected void handleFailure(ACLMessage failure) {
         log.info(LOG_PREFIX + "Move request FAILED: maybe game ended?");
+        unitController.setUnitFree(true);
     }
 
     @Override
     protected void handleInform(ACLMessage inform) {
         log.info(LOG_PREFIX + "Move COMPLETED successfully!");
+        unitController.setUnitFree(true);
         try {
             Action action = (Action) myAgent.getContentManager().extractContent(inform);
             if (action.getAction() instanceof Destination dest) {

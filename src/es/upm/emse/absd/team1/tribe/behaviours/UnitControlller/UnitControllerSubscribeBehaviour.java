@@ -4,7 +4,6 @@ import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.ChangePhase;
 import es.upm.emse.absd.ontology.concepts.NewPhase;
-import es.upm.emse.absd.team1.tribe.TribeControllerAgent;
 import es.upm.emse.absd.team1.tribe.UnitController;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
@@ -125,56 +124,6 @@ public class UnitControllerSubscribeBehaviour extends SequentialBehaviour {
                         case 2:
                             log.info(ANSI_GREEN + this.getAgent().getLocalName() + ": Received end of Game Phase." + ANSI_RESETGRAY);
                             ((UnitController) this.getAgent()).setPhase(2);
-                            this.getAgent().doDelete();
-                            break;
-                        default:
-                            log.info(this.getAgent().getLocalName() + ": Received message from " +
-                                    msg.getSender().getLocalName() + " with performative " +
-                                    ACLMessage.getPerformative(msg.getPerformative()) +
-                                    " and content: " + msg.getContent() + ANSI_RESETGRAY);
-                            break;
-                    }
-                } catch (Exception e) {
-                    log.warning(ANSI_RED + "Error extracting phase: " + e.getMessage() + ANSI_RESETGRAY);
-                }
-            }
-            default -> {
-                log.info(ANSI_RED + this.getAgent().getLocalName() + ": Not understood getting the phase..." + ANSI_RESETGRAY);
-            }
-        }
-    }
-
-    /* Manage the logic for the inform response. */
-//    private void getPhaseResponse() {
-//        ACLMessage msg = null;
-//        MessageTemplate msgTemplate = MessageTemplate.and(
-//                MessageTemplate.MatchLanguage(codec.getName()),
-//                MessageTemplate.and(
-//                        MessageTemplate.MatchOntology(ontology.getName()),
-//                        MessageTemplate.MatchSender(phaseManager)
-//                )
-//        );
-//
-//        while (msg == null){
-//            msg = this.getAgent().receive(msgTemplate);
-//            if (msg != null){
-//                phaseLogic(msg);
-//            }
-//        }
-//    }
-
-    private void phaseLogic(ACLMessage msg){
-        switch (msg.getPerformative()) {
-            case ACLMessage.INFORM -> {
-                try {
-                    int phase = extractPhase(msg);
-                    ((UnitController)this.getAgent()).setPhase(phase);
-                    switch (phase){
-                        case 1:
-                            log.info(ANSI_CYAN + this.getAgent().getLocalName() + ": Received end of Registration Phase." + ANSI_RESETGRAY);
-                            break;
-                        case 2:
-                            log.info(ANSI_CYAN + this.getAgent().getLocalName() + ": Received end of Game Phase." + ANSI_RESETGRAY);
                             this.getAgent().doDelete();
                             break;
                         default:

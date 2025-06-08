@@ -5,7 +5,6 @@ import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.actions.ChangePhase;
 import es.upm.emse.absd.ontology.concepts.NewPhase;
 import es.upm.emse.absd.team1.tribe.TribeControllerAgent;
-import es.upm.emse.absd.team1.tribe.UnitController;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -85,7 +84,6 @@ public class TribeControllerSubscribeBehaviour extends SequentialBehaviour {
                 log.info(ANSI_RED + this.getAgent().getLocalName() + ": Subscription refused." + ANSI_RESETGRAY);
             }
             default -> {
-                log.info("Performative--" + String.valueOf(msg.getPerformative()));
                 log.info(ANSI_RED + this.getAgent().getLocalName() + ": Not understood..." + ANSI_RESETGRAY);
             }
         }

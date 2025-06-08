@@ -3,8 +3,8 @@ package es.upm.emse.absd.team1.tribe;
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
 import es.upm.emse.absd.ontology.concepts.Coordinate;
-import es.upm.emse.absd.team1.platform.model.Resources;
 import es.upm.emse.absd.team1.tribe.behaviours.UnitControlller.*;
+import es.upm.emse.absd.team1.tribe.model.ResourcesTribe;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -23,6 +23,19 @@ public class UnitController extends Agent {
     private final Ontology ontology = OntologyWOA.getInstance();
 
     @Getter
+    private final int blockingTimeExploitWood = 6000;
+    @Getter
+    private final int blockingTimeExploitStoneGold = 8000;
+
+    @Getter
+    private final int blockingTimeConstructTH = 10000;
+    @Getter
+    private final int blockingTimeConstructS = 5000;
+
+    @Getter
+    private final int blockingTimeUnitH = 8000;
+
+    @Getter
     @Setter
     public int phase = 0;
 
@@ -32,13 +45,13 @@ public class UnitController extends Agent {
 
     @Getter
     @Setter
-    private Resources resources;
+    private ResourcesTribe resources;
 
 
     @Override
     protected void setup() {
         super.setup();
-        resources = new Resources();
+        resources = new ResourcesTribe();
         // Register ontology and language
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontology);

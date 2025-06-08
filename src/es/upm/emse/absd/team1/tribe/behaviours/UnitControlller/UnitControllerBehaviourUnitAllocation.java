@@ -69,7 +69,7 @@ public class UnitControllerBehaviourUnitAllocation extends CyclicBehaviour {
                     log.info(ANSI_GREEN + this.getAgent().getLocalName() + ": Unit allocated at position: " + unitController.getUnitPosition() + ANSI_RESETGRAY);
                 }
             }
-        } catch (OntologyException | jade.content.lang.Codec.CodecException e) {
+        } catch (OntologyException | Codec.CodecException e) {
             log.severe(ANSI_RED + this.getAgent().getLocalName() + ": Error processing allocation message: " + e.getMessage() + ANSI_RESETGRAY);
         }
     }

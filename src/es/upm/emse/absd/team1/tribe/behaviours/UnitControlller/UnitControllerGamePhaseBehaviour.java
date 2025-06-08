@@ -2,15 +2,12 @@ package es.upm.emse.absd.team1.tribe.behaviours.UnitControlller;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.ontology.actions.CollectResource;
-import es.upm.emse.absd.ontology.actions.CreateUnit;
-import es.upm.emse.absd.ontology.actions.InformInitialResources;
-import es.upm.emse.absd.ontology.actions.Move;
+import es.upm.emse.absd.ontology.actions.*;
 import es.upm.emse.absd.ontology.concepts.Building;
 import es.upm.emse.absd.ontology.concepts.Destination;
 import es.upm.emse.absd.ontology.concepts.Direction;
-import es.upm.emse.absd.team1.platform.model.Resources;
 import es.upm.emse.absd.team1.tribe.UnitController;
+import es.upm.emse.absd.team1.tribe.model.ResourcesTribe;
 import jade.content.ContentElement;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
@@ -29,11 +26,21 @@ import static es.upm.emse.absd.Utils.*;
 
 @Log
 public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
+
+    //Conversation-ids
+    public static final String MOVE = "MOVE";
+    public static final String COLLECT = "COLLECT";
+    public static final String BUILD = "BUILD";
+    public static final String UNIT_CREATION = "UNIT_CREATION";
+
     private final AID unitManager;
     private final UnitController unitController;
     private final Codec codec = new SLCodec();
     private final Ontology ontology = OntologyWOA.getInstance();
     private Direction chosenDirection;
+    private int buildingsConstructed = 0;
+    private String buildingCheck = "";
+
 
     public UnitControllerGamePhaseBehaviour(Agent a, AID unitManager) {
         this.unitController = (UnitController) a;
@@ -47,11 +54,11 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
     public void action() {
         if (unitController.getPhase() == 1) {
             requestCollectResource();
-            requestUnitMovement();
             requestConstruction();
             requestNewUnit();
-            //ESTO ES PARA VER LO QUE HACE MÁS LENTO. SI SE QUITA HACE EL FLUJO NORMAL
-            this.getAgent().doWait(2000);
+            requestUnitMovement();
+        }else if(unitController.getPhase() == 2){
+            unitController.doDelete();
         }
     }
 
@@ -132,7 +139,9 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                 break;
             case ACLMessage.INFORM:
                 InformInitialResources resources = extractResources(msg);
+                assert resources != null;
                 if (resources.getGold() != null || resources.getWood() != null || resources.getStone() != null) {
+                    checkExploitationType(resources);
                     updateResources(resources);
                     log.info(ANSI_CYAN + this.getAgent().getLocalName() + ": Received Wood: " + resources.getWood().getAmountW() + ", Stone: " + resources.getStone().getAmountS() + " Gold: " + resources.getGold().getAmountG() + ANSI_RESETGRAY);
                 }else{
@@ -142,12 +151,27 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
         }
     }
 
+    private void checkExploitationType(InformInitialResources resources) {
+        if (resources.getWood().getAmountW() > 0) {
+            try {
+                Thread.sleep(unitController.getBlockingTimeExploitWood());
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        } else if (resources.getStone().getAmountS() > 0 || resources.getGold().getAmountG() > 0) {
+            try {
+                Thread.sleep(unitController.getBlockingTimeExploitStoneGold());
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
     private void updateResources(InformInitialResources resourcesMsg){
-        Resources resources = unitController.getResources();
+        ResourcesTribe resources = unitController.getResources();
         resources.setGold(resources.getGold() + resourcesMsg.getGold().getAmountG());
         resources.setStone(resources.getStone() + resourcesMsg.getStone().getAmountS());
         resources.setWood(resources.getWood() + resourcesMsg.getWood().getAmountW());
-        log.info("RESOURCES: " + resources.toString());
     }
 
     private InformInitialResources extractResources(ACLMessage msg) {
@@ -266,14 +290,16 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
         msg.addReceiver(unitManager);
         msg.setLanguage(codec.getName());
         msg.setOntology(ontology.getName());
+        msg.setConversationId(BUILD);
 
-        Building building = chooseBuildingType();
-        Action movementAction = new Action(unitManager, building);
+        ConstructBuilding constructBuilding = new ConstructBuilding();
+        constructBuilding.setBuilding(chooseBuildingType());
+        Action movementAction = new Action(unitManager, constructBuilding);
 
         try {
             this.getAgent().getContentManager().fillContent(msg, movementAction);
             this.getAgent().send(msg);
-            log.info(ANSI_CYAN + getAgent().getLocalName() + ": Sent building construction request of a " + building.getType() + "to UnitManager: " + unitManager.getLocalName() + ANSI_RESETGRAY);
+            log.info(ANSI_CYAN + getAgent().getLocalName() + ": Sent building construction request of a " + constructBuilding.getBuilding().getType() + " to UnitManager: " + unitManager.getLocalName() + ANSI_RESETGRAY);
             waitForFirstResponseOfConstruction();
         } catch (Codec.CodecException | OntologyException ce) {
             log.severe(ANSI_RED + getAgent().getLocalName() + ": something went wrong with the ontology... " + ANSI_RESETGRAY);
@@ -298,9 +324,11 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                 break;
             case ACLMessage.NOT_UNDERSTOOD:
                 log.severe(ANSI_RED+this.getAgent().getLocalName()+": Not understood received for construction"+ANSI_RESETGRAY);
+                buildingsConstructed -= 1;
                 break;
             case ACLMessage.REFUSE:
                 log.severe(ANSI_CYAN+this.getAgent().getLocalName()+": Refuse received for construction"+ANSI_RESETGRAY);
+                buildingsConstructed -= 1;
                 break;
         }
     }
@@ -311,7 +339,11 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                         MessageTemplate.MatchLanguage(codec.getName()),
                         MessageTemplate.and(
                                 MessageTemplate.MatchOntology(ontology.getName()),
-                                MessageTemplate.MatchSender(unitManager)
+                                MessageTemplate.and(
+                                        MessageTemplate.MatchConversationId(BUILD),
+                                        MessageTemplate.MatchSender(unitManager)
+                                )
+
                         )
                 )
         );
@@ -319,8 +351,22 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
         switch (msg.getPerformative()){
             case ACLMessage.FAILURE:
                 log.info(ANSI_CYAN+this.getAgent().getLocalName()+": No resource or end of game for construction, or not appropriate cell."+ ANSI_RESETGRAY);
+                buildingsConstructed -= 1;
                 break;
             case ACLMessage.INFORM:
+                if (buildingCheck.equals(Building.BuildingTypes.TOWN_HALL)){
+                    try {
+                        Thread.sleep(unitController.getBlockingTimeConstructTH());
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                } else if (buildingCheck.equals(Building.BuildingTypes.STORE)) {
+                    try {
+                        Thread.sleep(unitController.getBlockingTimeConstructS());
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
                 log.severe(ANSI_CYAN+this.getAgent().getLocalName()+": Received new building construction success."+ANSI_RESETGRAY);
                 break;
         }
@@ -331,12 +377,13 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
         msg.addReceiver(unitManager);
         msg.setLanguage(codec.getName());
         msg.setOntology(ontology.getName());
+        msg.setConversationId(UNIT_CREATION);
 
         CreateUnit createUnit = new CreateUnit();
-        Action movementAction = new Action(unitManager, createUnit);
+        Action createUnitAction = new Action(unitManager, createUnit);
 
         try {
-            this.getAgent().getContentManager().fillContent(msg, movementAction);
+            this.getAgent().getContentManager().fillContent(msg, createUnitAction);
             this.getAgent().send(msg);
             log.info(ANSI_CYAN + getAgent().getLocalName() + ": Sent a create new unit request to UnitManager: " + unitManager.getLocalName() + ANSI_RESETGRAY);
             waitForFirstResponseOfCreation();
@@ -351,8 +398,11 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                 MessageTemplate.and(
                         MessageTemplate.MatchLanguage(codec.getName()),
                         MessageTemplate.and(
-                                MessageTemplate.MatchOntology(ontology.getName()),
-                                MessageTemplate.MatchSender(unitManager)
+                                MessageTemplate.and(
+                                        MessageTemplate.MatchOntology(ontology.getName()),
+                                        MessageTemplate.MatchSender(unitManager)
+                                ),
+                                MessageTemplate.MatchConversationId(UNIT_CREATION)
                         )
                 )
         );
@@ -375,42 +425,47 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                 MessageTemplate.and(
                         MessageTemplate.MatchLanguage(codec.getName()),
                         MessageTemplate.and(
-                                MessageTemplate.MatchOntology(ontology.getName()),
-                                MessageTemplate.MatchSender(unitManager)
+                                MessageTemplate.and(
+                                        MessageTemplate.MatchOntology(ontology.getName()),
+                                        MessageTemplate.MatchSender(unitManager)
+                                ),
+                                MessageTemplate.MatchConversationId(UNIT_CREATION)
                         )
                 )
         );
-
-        switch (msg.getPerformative()){
-            case ACLMessage.FAILURE:
-                log.info(ANSI_CYAN+this.getAgent().getLocalName()+": No resource or end of game for creation, or not appropriate cell."+ ANSI_RESETGRAY);
-                break;
-            case ACLMessage.INFORM:
-                log.severe(ANSI_CYAN+this.getAgent().getLocalName()+": Received success of unit creation."+ANSI_RESETGRAY);
-                break;
-        }
+        try {
+            switch (msg.getPerformative()) {
+                case ACLMessage.FAILURE:
+                    log.info(ANSI_CYAN + this.getAgent().getLocalName() + ": No resource or end of game for creation, or not appropriate cell." + ANSI_RESETGRAY);
+                    break;
+                case ACLMessage.INFORM:
+                    log.info(ANSI_CYAN + this.getAgent().getLocalName() + ": Received success of unit creation." + ANSI_RESETGRAY);
+                    Thread.sleep(unitController.getBlockingTimeUnitH());
+                    break;
+            }
+        } catch (InterruptedException ce) {
+        log.severe(ANSI_RED + getAgent().getLocalName() + ": something went wrong with the thread... " + ANSI_RESETGRAY);
+        log.warning(ce.getMessage());
+    }
     }
 
     private Building chooseBuildingType() {
-        // For now, we will just return a random building type
-        // In the future, we might want to implement a more complex strategy
+        //Strategy: 1 Town Hall and 6 stores; Cyclic.
         Building building = new Building();
-        int buildingType = (int) (Math.random() * 2);
-        switch (buildingType) {
-            case 0:
-                building.setType(Building.BuildingTypes.TOWN_HALL);
-                break;
-            case 1:
-                building.setType(Building. BuildingTypes.STORE);
-                break;
-            default:
-                break;
+
+        int cyclePosition = buildingsConstructed % 7; // To know the step 1: Town Hall, 2-7: Stores and so on.
+        if (cyclePosition == 0) {
+            building.setType(Building.BuildingTypes.TOWN_HALL);
+            buildingCheck = Building.BuildingTypes.TOWN_HALL; //For the timer
+        } else {
+            building.setType(Building.BuildingTypes.STORE);
+            buildingCheck = Building.BuildingTypes.STORE;
         }
+
+        buildingsConstructed++;
         return building;
     }
 
-    // Note: Since we might change this method later for our strategy, I just asked chatGPT to create an interesting movement pattern
-// so we can properly test movement and resource collection.
     private Direction chooseNextDirection() {
         // Get current time to seed some time-based decisions
         long currentTime = System.currentTimeMillis();

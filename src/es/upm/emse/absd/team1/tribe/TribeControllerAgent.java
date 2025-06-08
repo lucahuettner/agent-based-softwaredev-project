@@ -2,9 +2,10 @@ package es.upm.emse.absd.team1.tribe;
 
 import es.upm.emse.absd.Utils;
 import es.upm.emse.absd.ontology.OntologyWOA;
-import es.upm.emse.absd.team1.tribe.behaviours.TribeController.TribeControllerBehaviour;
 import es.upm.emse.absd.team1.tribe.behaviours.TribeController.TribeControllerRegistrationBehaviour;
 import es.upm.emse.absd.team1.tribe.behaviours.TribeController.TribeControllerSubscribeBehaviour;
+import es.upm.emse.absd.team1.tribe.behaviours.TribeController.TribeControllerUpdateResources;
+import es.upm.emse.absd.team1.tribe.model.ResourcesTribe;
 import jade.content.lang.Codec;
 import jade.content.lang.sl.SLCodec;
 import jade.content.onto.Ontology;
@@ -26,16 +27,21 @@ public class TribeControllerAgent extends Agent {
     @Setter
     private int phase = 0;
 
+    @Getter
+    @Setter
+    private ResourcesTribe resourcesTribe;
+
     protected void setup() {
         // Register ontology and languaje
         getContentManager().registerLanguage(codec);
         getContentManager().registerOntology(ontology);
 
+        resourcesTribe = new ResourcesTribe();
+
         Utils.register(this, TRIBE_CONTROLLER);
         log.info(ANSI_PURPLE + getLocalName() + ": has entered into the system" + ANSI_RESETGRAY);
 
         // Search agents yellow pages
-        this.doWait(2000);
         AID registrationManager = Utils.findAgentOrTerminate(this,REGISTRATION_MANAGER, "RegistrationManager");
         AID phaseManager = Utils.findAgentOrTerminate(this,PHASE_MANAGER, "PhaseManager");
         AID tribeAccountant = Utils.findAgentOrTerminate(this,TRIBE_ACCOUNTANT, "TribeAccountant");
@@ -43,7 +49,8 @@ public class TribeControllerAgent extends Agent {
 
         // Add the behaviour
         addBehaviour(new TribeControllerSubscribeBehaviour(this, phaseManager));
-        addBehaviour(new TribeControllerRegistrationBehaviour(this, registrationManager, phaseManager, tribeAccountant, unitManager));
+        addBehaviour(new TribeControllerRegistrationBehaviour(this, registrationManager, tribeAccountant));
+        addBehaviour(new TribeControllerUpdateResources(this));
     }
 
     protected void takeDown() {

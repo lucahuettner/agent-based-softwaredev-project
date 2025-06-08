@@ -17,7 +17,6 @@ import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
-import static es.upm.emse.absd.Utils.*;
 import static es.upm.emse.absd.Utils.ANSI_PURPLE;
 import static es.upm.emse.absd.Utils.ANSI_RED;
 import static es.upm.emse.absd.Utils.ANSI_RESETGRAY;
@@ -25,19 +24,15 @@ import static es.upm.emse.absd.Utils.ANSI_RESETGRAY;
 @Log
 public class TribeControllerRegistrationBehaviour extends OneShotBehaviour {
     private final AID registrationManager;
-    private final AID phaseManager;
     private final AID tribeAccountant;
-    private final AID unitManager;
     private final Codec codec = new SLCodec();
     private final Ontology ontology = OntologyWOA.getInstance();
 
 
-    public TribeControllerRegistrationBehaviour(Agent agent, AID registrationManager, AID phaseManager, AID tribeAccountant, AID unitManager) {
+    public TribeControllerRegistrationBehaviour(Agent agent, AID registrationManager, AID tribeAccountant) {
         super(agent);
         this.registrationManager = registrationManager;
-        this.phaseManager = phaseManager;
         this.tribeAccountant = tribeAccountant;
-        this.unitManager = unitManager;
     }
 
     @Override
@@ -46,7 +41,6 @@ public class TribeControllerRegistrationBehaviour extends OneShotBehaviour {
         waitForAuthorization();
         waitForAdditionalInformation();
         waitInitialResources();
-        //receiveInitialUnit();
     }
 
     //THIRD: We send a registration request because we want to play
@@ -156,12 +150,5 @@ public class TribeControllerRegistrationBehaviour extends OneShotBehaviour {
                 }
             }
         }
-    }
-
-    private void receiveInitialUnit() {
-        MessageTemplate mt = MessageTemplate.and(
-                MessageTemplate.MatchSender(unitManager),
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM)
-        );
     }
 }

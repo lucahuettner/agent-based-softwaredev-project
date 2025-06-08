@@ -287,14 +287,15 @@ public class TribeAccountant extends Agent {
                             if (inform.getBuildingType().equals(Building.BuildingTypes.STORE)) {
                                 resources.setStorageCapacity(resources.getStorageCapacity() + store_storage_size);
                                 resources.setStoreBuildingsCount(resources.getStoreBuildingsCount() + 1);
+                                log.info(LOG_PREFIX + "Updated resources for " + tribeName +
+                                        ": Storage Capacity now " + resources.getStorageCapacity());
                             } else if (inform.getBuildingType().equals(Building.BuildingTypes.TOWN_HALL)) {
                                 resources.setTownHallBuildingsCount(resources.getTownHallBuildingsCount() + 1);
+                                log.info(LOG_PREFIX + "Updated resources for " + tribeName +
+                                        ": Town Hall Buildings Count now " + resources.getTownHallBuildingsCount());
                             } else {
                                 log.warning(LOG_PREFIX + "Unknown building type: " + inform.getBuildingType());
                             }
-
-                            log.info(LOG_PREFIX + "Updated resources for " + tribeName +
-                                    ": Storage Capacity now " + resources.getStorageCapacity());
 
                         } else {
                             log.info(LOG_PREFIX + tribeResourcesMap);

@@ -125,6 +125,9 @@
             addBehaviour(new HandleMoveUnitRequestBehaviour(this, moveRequestTemplate, LOG_PREFIX));
 
         }
+        private boolean hasGameStarted() {
+            return currentPhase == 1;
+        }
 
         private void onPhaseChanged(int newPhase) {
             currentPhase = newPhase;
@@ -362,7 +365,9 @@
                             unitCoordinates.put(unitAID, baseLocation);
                             log.info(LOG_PREFIX + "Received new unit creation: " +
                                     unitAID.getLocalName() + " at " + baseLocation);
-
+                            if (hasGameStarted()) {
+                                informGUIofCreationNewUnit(unitAID, baseLocation);
+                            }
 
                         } else {
                             log.warning(LOG_PREFIX + "Received malformed content for unit creation.");
@@ -377,7 +382,6 @@
         }
 
 
-        //TODO(Ambre or Tom) trigger this function at the right point. Also it should use the actual position of the created unit (maybe as parameter?)
         private void informGUIofCreationNewUnit(AID unitAID, Coordinate coordinate) {
             try {
                 int x = coordinate.getXValue();

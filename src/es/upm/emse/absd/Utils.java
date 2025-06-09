@@ -41,6 +41,7 @@ public final class Utils {
     public static final String ANSI_GREENISH  = "\u001B[38;5;34m";  // greenish
     public static final String ANSI_DEEP_ORANGE = "\u001B[38;5;202m"; // deep orange
     public static final String ANSI_RESETGRAY = "\u001B[0m";
+    public static final String ANSI_DARKGREEN = "\u001B[38;5;22m"; // dark green
 
     public static final String PHASE_MANAGER = "phaseManager";
     public static final String REGISTRATION_MANAGER = "registrationManager";

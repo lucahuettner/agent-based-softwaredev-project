@@ -81,7 +81,6 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
                 handleUnitCreation(msg);
             }
 
-
             else {
                     log.severe(LOG_PREFIX + "Received invalid request." + msg);
                     unitManager.send(createReply(msg, ACLMessage.NOT_UNDERSTOOD));
@@ -256,7 +255,9 @@ public class HandleRequestsFromUnitController extends CyclicBehaviour {
 
         } else {
             unitManager.blockUnit(msg.getSender());
-            responseToUnitController.setPerformative(ACLMessage.AGREE);
+
+            ACLMessage reply = createReply(msg, ACLMessage.AGREE);
+            unitManager.send(reply);
 
             // Send ResourceRequest instead of AllocateUnit --> also includes unitName
             ResourceRequest resourceRequest = new ResourceRequest();

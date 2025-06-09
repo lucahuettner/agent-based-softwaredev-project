@@ -16,8 +16,7 @@ import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import lombok.extern.java.Log;
 
-import static es.upm.emse.absd.Utils.genCID;
-import static es.upm.emse.absd.Utils.searchDF;
+import static es.upm.emse.absd.Utils.*;
 
 @Log
 public abstract class PhaseListenerBehaviour extends CyclicBehaviour {
@@ -50,7 +49,7 @@ public abstract class PhaseListenerBehaviour extends CyclicBehaviour {
             try {
                 myAgent.getContentManager().fillContent(subscribe, new Action(phaseManager, changePhase));
                 myAgent.send(subscribe);
-                log.info(myAgent.getLocalName() + ": Sent SUBSCRIBE(ChangePhase) to " + phaseManager.getLocalName());
+                log.info(ANSI_DARKGREEN + myAgent.getLocalName() + ": Sent SUBSCRIBE(ChangePhase) to " + phaseManager.getLocalName());
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -71,20 +70,20 @@ public abstract class PhaseListenerBehaviour extends CyclicBehaviour {
             try {
                 switch (msg.getPerformative()) {
                     case ACLMessage.AGREE:
-                        log.info(myAgent.getLocalName() + ": Subscription accepted by PhaseManager.");
+                        log.info(ANSI_DARKGREEN + myAgent.getLocalName() + ": Subscription accepted by PhaseManager.");
                         break;
                     case ACLMessage.REFUSE:
-                        log.warning(myAgent.getLocalName() + ": Subscription refused: " + msg.getContent());
+                        log.warning(ANSI_RED + myAgent.getLocalName() + ": Subscription refused: " + msg.getContent());
                         break;
                     case ACLMessage.NOT_UNDERSTOOD:
-                        log.warning(myAgent.getLocalName() + ": PhaseManager did not understand subscription.");
+                        log.warning(ANSI_RED + myAgent.getLocalName() + ": PhaseManager did not understand subscription.");
                         break;
                     case ACLMessage.INFORM:
                         if (OntologyWOA.ONTOLOGY_NAME.equals(msg.getOntology())) {
                             ContentElement ce = myAgent.getContentManager().extractContent(msg);
                             if (ce instanceof Action action && action.getAction() instanceof NewPhase newPhase) {
                                 int phase = newPhase.getPhase();
-                                log.info(myAgent.getLocalName() + ": Received NewPhase(" + phase + ").");
+                                log.info(ANSI_DARKGREEN + myAgent.getLocalName() + ": Received NewPhase(" + phase + ").");
                                 onPhaseAdvance(phase);
                             }
                         }

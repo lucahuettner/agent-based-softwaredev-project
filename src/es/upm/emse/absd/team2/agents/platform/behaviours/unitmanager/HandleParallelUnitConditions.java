@@ -81,7 +81,7 @@ public class HandleParallelUnitConditions extends ParallelBehaviour {
             AID mapManager = Utils.searchDF(myAgent, Utils.MAP_MANAGER)[0];
 
             ACLMessage msg = myAgent.blockingReceive(
-                    MessageTemplate.MatchSender(mapManager));
+                    MessageTemplate.and(MessageTemplate.MatchSender(mapManager), MessageTemplate.MatchConversationId("town-hall-request-reply")));
             mapAgreed = (msg.getPerformative() == ACLMessage.AGREE);
         }
     }

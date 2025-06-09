@@ -276,11 +276,14 @@ public class UnitControllerGamePhaseBehaviour extends CyclicBehaviour {
                         break;
                     case ACLMessage.INFORM:
                         try {
-                            Destination receiveDestination = (Destination) msg.getContentObject();
-                            unitController.setUnitPosition(receiveDestination.getNewDest());
-                            log.info(ANSI_CYAN+this.getAgent().getLocalName()+": Received new destination: " + receiveDestination + ANSI_RESETGRAY);
 
-                        } catch (UnreadableException e) {
+                            ContentElement contentElement = getAgent().getContentManager().extractContent(msg);
+                            if (contentElement instanceof Action action && action.getAction() instanceof Destination destination) {
+                                Destination receiveDestination = destination;
+                                unitController.setUnitPosition(receiveDestination.getNewDest());
+                                log.info(ANSI_CYAN+this.getAgent().getLocalName()+": Received new destination: " + receiveDestination + ANSI_RESETGRAY);
+                            }
+                        } catch (Exception e) {
                             throw new RuntimeException(e);
                         }
                         break;

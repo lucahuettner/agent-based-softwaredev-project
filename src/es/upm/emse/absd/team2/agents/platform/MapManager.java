@@ -986,7 +986,6 @@
                         int x = townHallRequest.getPosition().getXValue();
                         int y = townHallRequest.getPosition().getYValue();
 
-                        //TODO(Tom) check if townhall exists in this cell and if it belongs to this tribe/unit
 
                         HexGrid.Hex hex = mapManager.mainMap.getHex(x, y);
                         if (hex == null) {

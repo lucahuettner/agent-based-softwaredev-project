@@ -60,7 +60,6 @@ public class HandleParallelUnitConditions extends ParallelBehaviour {
 
             String tribeName = unitAID.getLocalName().split("_")[1];
 
-            // TODO (Tom) this is sketchy, find better solution if possible
             Optional<AID> tribeControllerAID = unitManager.getTribeAIDs().stream().filter(e -> e.getLocalName().contains(tribeName)).findFirst();
 
 
